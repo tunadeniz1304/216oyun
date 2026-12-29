@@ -17,6 +17,6 @@
 /* Yeni mekânın rehberi: kaçıncı adım ve atlama. */
 .fn-foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8px; }
 .fn-count { font-size: 18px; margin: 0 24px 0 0; padding: 0; color: #6B5220; }
-.btn.fn-skip { margin: 0 -8px 0 auto; padding: 4px 14px; background-color: #FBE7B4; border-color: #FFF2CF; border-bottom-color: #B98F35; color: #3A2C10; }
+.btn.fn-skip { min-height: 48px; margin: 0 -8px 0 auto; padding: 4px 14px; background-color: #FBE7B4; border-color: #FFF2CF; border-bottom-color: #B98F35; color: #3A2C10; }
 .btn.fn-skip:hover { background-color: #FFF2CF; border-color: #FFFFFF; }
 .fn-skip > .hint-text { font-size: 18px; margin: 0; padding: 0; color: #3A2C10; }
