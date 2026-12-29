@@ -83,6 +83,12 @@ namespace Casino.EditorTools
             Check(Says("Half power") && Zones.Power(G) == SecurityRoom.HalfPower, "fedai gidince yarım güç yazmıyor"); Shot("993/camera_half"); yield return 3;
             staff.Assign(guard, item.data.id); BuildController.I.Select(null); yield return 5;
 
+            // haksız oyun uyarısı sert kuralda yazar, yumuşakta yazmaz (#1166)
+            var dice = Catalog.Get("barbut").NewData(); (dice.x, dice.z) = (0, 0); HouseEdge.SetRule(dice, 1); World.I.Add(dice); yield return 5;
+            BuildController.I.Select(World.I.items[dice.id]); yield return 30;
+            Check(Says("Over 10% average"), "sert masada haksız oyun uyarısı yok"); Shot("993/unfair"); yield return 3;
+            BuildController.I.Select(null); World.I.Remove(dice.id); yield return 5;
+
             // oda penceresi ve personel
             Click(MenuButton("Rooms")); yield return 10;
             var name = Root.Query<Label>(className: "rooms-name").ToList().Find(l => l.text == "Security room"); Check(name != null, "oda kartı yok");
