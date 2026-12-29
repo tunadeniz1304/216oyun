@@ -83,12 +83,12 @@ namespace Casino.Tycoon
                 boards.Box(new Vector3(side * .6f, 0, 1.2f), new Vector3(.08f, .14f, 2.4f), Pal.WoodRed, .01f);
             plank = Mats.Spawn("Gangway", boards, body, new Vector3(0, 0, Beam)).transform;
             var puff = new MeshKit();
-            puff.Ellipsoid(Vector3.zero, Vector3.one, Pal.PlasterDark, 8, 5);
+            puff.Ellipsoid(Vector3.zero, Vector3.one, Pal.White, 10, 7);
             var mesh = puff.ToMesh("Smoke", out var subs);
             for (int i = 0; i < smoke.Length; i++) smoke[i] = Mats.Spawn("Smoke", mesh, subs, body).transform;
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
-                life.Dress(r);
+                if (r.name != "Floor") life.Dress(r); // halının kendi dokusu var
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             foreach (var c in root.GetComponentsInChildren<Collider>(true)) c.enabled = false;
