@@ -65,6 +65,32 @@ namespace Casino.Tests
             Assert.AreEqual(2, SaveUI.Latest(new[] { At(2, "2026-12-29 09:00", null, Police.Ending) }).slot, "başka oyun yoksa özeti açılır");
         }
 
+        // ---------- duraklat menüsünün onayları (#1232) ----------
+        static void Click(VisualElement at, string text) => ((Action)at.Query(className: "btn").ToList().Single(b => b.Q<Label>().text == text).userData)();
+
+        [Test] public void Saving_over_a_game_asks_first()
+        {
+            Slot(2, 7);
+            var host = new VisualElement(); int cancelled = 0, saved = 0;
+            SaveUI.DrawOverwriteConfirm(host, Saves.Inspect(2), () => cancelled++, () => saved++);
+            CollectionAssert.Contains(Texts(host), "Slot 2 already has Night 7. Overwrite it?");
+            Click(host, "Cancel"); Assert.AreEqual((1, 0), (cancelled, saved));
+            Click(host, "Overwrite"); Assert.AreEqual((1, 1), (cancelled, saved));
+        }
+
+        [TestCase(Phase.Night, "Load Slot 2, Night 7? Your night is not saved.")]
+        [TestCase(Phase.Closing, "Load Slot 2, Night 7? Your night is not saved.")]
+        [TestCase(Phase.Day, "Load Slot 2, Night 7? Anything since your last save is lost.")]
+        public void Loading_over_a_running_game_asks_first(Phase now, string says)
+        {
+            Slot(2, 7);
+            var host = new VisualElement(); int cancelled = 0, loaded = 0;
+            SaveUI.DrawLoadConfirm(host, Saves.Inspect(2), now, () => cancelled++, () => loaded++);
+            CollectionAssert.Contains(Texts(host), says);
+            Click(host, "Cancel"); Assert.AreEqual((1, 0), (cancelled, loaded));
+            Click(host, "Load"); Assert.AreEqual((1, 1), (cancelled, loaded));
+        }
+
         // ---------- kartın içindeki kayıtlar ----------
         [Test] public void Saves_opens_inside_the_same_card_and_back_returns()
         {

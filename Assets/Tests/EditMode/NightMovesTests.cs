@@ -83,6 +83,33 @@ namespace Casino.Tests
             Assert.AreEqual(cash - cost, g.Cash);
         }
 
+        // ---------- iki adımlı onay (#1233) ----------
+        [Test] public void The_first_click_only_asks_and_the_second_pays()
+        {
+            Start(); g.OpenNight(); Run(20);
+            int cost = moves.Cost, cash = g.Cash;
+            Assert.IsFalse(moves.Press(NightMove.Round, 100)); Assert.AreEqual(cash, g.Cash);
+            Assert.IsTrue(moves.Sure(NightMove.Round, 104)); Assert.AreEqual("Sure? " + Lang.Money(cost), moves.SureText(NightMove.Round));
+            Assert.IsTrue(moves.Press(NightMove.Round, 104)); Assert.AreEqual(cash - cost, g.Cash);
+        }
+        [Test] public void The_question_goes_away_after_five_seconds()
+        {
+            Start(); g.OpenNight(); Run(20);
+            int cash = g.Cash;
+            moves.Press(NightMove.Round, 100);
+            Assert.IsFalse(moves.Sure(NightMove.Round, 105));
+            Assert.IsFalse(moves.Press(NightMove.Round, 105)); Assert.AreEqual(cash, g.Cash);
+        }
+        [Test] public void One_question_at_a_time_and_quiet_hour_never_asks()
+        {
+            Start(); g.OpenNight(); Run(20);
+            float heat = g.Get(Stat.Heat); int cash = g.Cash;
+            moves.Press(NightMove.Round, 100);
+            Assert.IsFalse(moves.Press(NightMove.Raise, 101)); Assert.AreEqual(heat, g.Get(Stat.Heat)); Assert.AreEqual("Sure? Heat +1", moves.SureText(NightMove.Raise));
+            Assert.IsFalse(moves.Press(NightMove.Round, 102)); Assert.AreEqual(cash, g.Cash);
+            Assert.IsTrue(moves.Press(NightMove.Quiet, 103));
+        }
+
         [Test] public void The_round_needs_the_cash()
         {
             Start();

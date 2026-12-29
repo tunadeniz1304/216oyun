@@ -2,6 +2,8 @@ using System.Collections;
 using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 using static Casino.EditorTools.PlayGallery;
@@ -16,6 +18,15 @@ namespace Casino.EditorTools
         static VisualElement Panel => Root.Q(className: "he-dev");
         static void Press(string text, VisualElement parent = null) =>
             Click((parent ?? Panel).Query(className: "btn").ToList().Find(b => b.Q<Label>()?.text == text));
+
+        /// Gerçek tuş: basılır ve bırakılır.
+        static IEnumerator Esc()
+        {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.Escape));
+            yield return 4;
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            yield return 4;
+        }
 
         static IEnumerator Walk()
         {
@@ -38,6 +49,23 @@ namespace Casino.EditorTools
                 PlayGallery.Shot("dev_" + tab.name.ToLowerInvariant());
                 yield return 3;
             }
+            // Esc önce aramadan çıkar, sonra paneli kapatır; arkada duraklat menüsü açılmaz (#1242)
+            Panel.Q<TextField>().Focus();
+            yield return 4;
+            Check(DevMenu.Typing, "arama kutusu odağı almadı");
+            for (var e = Esc(); e.MoveNext();) yield return e.Current;
+            Check(Panel != null && !DevMenu.Typing && !PauseMenu.On, "ilk Esc aramadan çıkmadı");
+            for (var e = Esc(); e.MoveNext();) yield return e.Current;
+            Check(Panel == null && !PauseMenu.On, "ikinci Esc paneli kapatmadı ya da duraklat menüsünü açtı");
+            for (var e = Esc(); e.MoveNext();) yield return e.Current;
+            Check(PauseMenu.On, "panel kapalıyken Esc duraklat menüsünü açmadı");
+            PauseMenu.I.Close();
+            dev.Toggle();
+            Click(Panel.Q(className: "x"));
+            yield return 3;
+            Check(Panel == null, "X paneli kapatmadı");
+            dev.Toggle();
+            yield return 4;
             Press("Venues & Nights");
             var venue = Panel.Query(className: "dev-venue").ToList().Single(r => r.Q<Label>().text == VenueDefs.Of(3).name);
             Press("Ready", venue);

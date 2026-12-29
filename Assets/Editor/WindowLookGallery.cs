@@ -52,6 +52,8 @@ namespace Casino.EditorTools
         static VisualElement Tip(string text) => Root.Query<VisualElement>().ToList().FirstOrDefault(v => v.tooltip == text);
         static VisualElement Pause => PauseMenu.I.GetComponent<UIDocument>().rootVisualElement;
 
+        static void Slot(string text) => Click(Pause.Query(className: "sv-pick-btn").ToList().Find(b => b.Q<Label>().text == text));
+
         /// Resmini çeker; kutu ekrana sığar, başlığı kutunun iki kenarına ve tepesine kadar gider.
         static void Look(string name, string box)
         {
@@ -131,6 +133,18 @@ namespace Casino.EditorTools
                 {
                     Click(Pause.Query(className: "menu").ToList().Find(m => m.Q<Label>().text == page)); yield return 10;
                     Look(page.ToLowerInvariant() + end, "sv-picker"); yield return 3;
+                    // dolu yuva önce sorar, vazgeçen listeye döner (#1232)
+                    if (page == "Save" && !Saves.SlotExists(2))
+                    {
+                        Slot("Save slot 2"); yield return 10;
+                        Check(Saves.ActiveSlot == 2 && Saves.SlotExists(2), $"save{end}: boş yuvaya sormadan yazmadı");
+                        Check(System.IO.File.Exists(Saves.MorningPathOf(2)), $"save{end}: sabah dosyası gelmedi");
+                    }
+                    string before = System.IO.File.ReadAllText(Saves.SlotPath(2));
+                    Slot(page + " slot 2"); yield return 10;
+                    Look(page.ToLowerInvariant() + "_ask" + end, "sv-modal"); yield return 3;
+                    Click(Pause.Q(className: "sv-cancel")); yield return 10;
+                    Check(Pause.Q(className: "sv-picker") != null && before == System.IO.File.ReadAllText(Saves.SlotPath(2)), $"{page}{end}: vazgeçince listeye dönmedi ya da kayıt değişti");
                     PauseMenu.I.Back(); yield return 5;
                 }
                 PauseMenu.I.Close(); PauseMenu.I.OpenSettings(); yield return 10;
@@ -148,6 +162,10 @@ namespace Casino.EditorTools
                 Check(Game.I.OpenNight(), "gece açılmadı: " + Game.I.WhyClosed()); yield return 20;
                 PauseMenu.I.Open(); yield return 10;
                 Look("pause_night" + end, "ps-box"); yield return 3;
+                Click(Pause.Query(className: "menu").ToList().Find(m => m.Q<Label>().text == "Load")); yield return 10;
+                Slot("Load slot 2"); yield return 10;
+                Look("load_ask_night" + end, "sv-modal"); yield return 3;
+                PauseMenu.I.Back(); yield return 5;
                 Click(Pause.Query(className: "menu").ToList().Find(m => m.Q<Label>().text.StartsWith("Leave"))); yield return 10;
                 Look("leave" + end, "sv-modal"); yield return 3;
                 // bırakılan gece ana menüye değil, aynı akşama döner (#1155)
