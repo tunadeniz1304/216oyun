@@ -111,33 +111,33 @@ namespace Casino
         /// Eşyanın altına gölge eklenir. Boş yerin rengi eşyanın ortalamasıdır, resim küçülürken kenara başka renk karışmaz.
         static void Finish(Color32[] pixels, FloorShade shade, Vector3 eye, Quaternion rot, float size)
         {
-            Vector3 right = rot * Vector3.right, up = rot * Vector3.up, ahead = rot * Vector3.forward;
             float step = 2 * size / H; // bir piksel kaç metre
+            Vector3 up = rot * Vector3.up * step, ahead = rot * Vector3.forward, across = rot * Vector3.right * step; // kamera yana yatmaz: across yere paraleldir
             shade?.Soften();
-            long r = 0, g = 0, b = 0, solid = 0;
+            int r = 0, g = 0, b = 0, solid = 0;
             foreach (var c in pixels) if (c.a == 255) { r += c.r; g += c.g; b += c.b; solid++; }
             var plain = solid > 0 ? new Color32((byte)(r / solid), (byte)(g / solid), (byte)(b / solid), 0) : new Color32(0, 0, 0, 0);
             for (int y = 0, i = 0; y < H; y++)
             {
-                var row = eye + up * ((y + .5f - H / 2f) * step);
-                for (int x = 0; x < W; x++, i++)
+                var at = eye + up * (y + .5f - H / 2f) + across * (.5f - W / 2f);
+                at -= ahead * (at.y / ahead.y); // bakış yere değdiği noktaya iner
+                float px = at.x, pz = at.z;
+                for (int x = 0; x < W; x++, i++, px += across.x, pz += across.z)
                 {
                     var c = pixels[i];
                     if (c.a == 255) continue;
-                    float own = c.a / 255f, dark = 0;
-                    if (shade != null)
+                    float dark = shade == null ? 0 : shade.At(px, pz);
+                    if (c.a == 0)
                     {
-                        var at = row + right * ((x + .5f - W / 2f) * step);
-                        at -= ahead * (at.y / ahead.y); // bakış yere değdiği noktaya iner
-                        dark = shade.At(at.x, at.z);
+                        pixels[i] = dark < .004f ? plain : new Color32(0, 0, 0, (byte)(dark * 255 + .5f));
+                        continue;
                     }
-                    float all = own + (1 - own) * dark;
-                    if (all < .004f) { pixels[i] = plain; continue; }
-                    byte Clean(byte v) => (byte)(gamma[(int)(Mathf.Min(1, linear[v] / all) * (gamma.Length - 1))] + .5f);
-                    pixels[i] = c.a == 0 ? new Color32(0, 0, 0, (byte)(all * 255 + .5f)) : new Color32(Clean(c.r), Clean(c.g), Clean(c.b), (byte)(all * 255 + .5f));
+                    float own = c.a / 255f, all = own + (1 - own) * dark;
+                    pixels[i] = new Color32(Clean(c.r, all), Clean(c.g, all), Clean(c.b, all), (byte)(all * 255 + .5f));
                 }
             }
         }
+        static byte Clean(byte v, float all) => (byte)(gamma[(int)(Mathf.Min(1, linear[v] / all) * (gamma.Length - 1))] + .5f);
 
         /// Eşyanın yere düşen yumuşak gölgesi. Yere yakın parça koyu ve dar, yüksekteki parça açık ve geniş iz bırakır.
         internal sealed class FloorShade
@@ -207,8 +207,10 @@ namespace Casino
                 float fx = (x - x0) / cell - .5f, fz = (z - z0) / cell - .5f;
                 if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) return 0;
                 int ix = (int)fx, iz = (int)fz, i = iz * N + ix; fx -= ix; fz -= iz;
-                float Of(float[] m) => Mathf.Lerp(Mathf.Lerp(m[i], m[i + 1], fx), Mathf.Lerp(m[i + N], m[i + N + 1], fx), fz);
-                return 1 - (1 - Of(near) * NearDark) * (1 - Of(far) * FarDark);
+                float a = (1 - fx) * (1 - fz), b = fx * (1 - fz), c = (1 - fx) * fz, d = fx * fz;
+                float close = near[i] * a + near[i + 1] * b + near[i + N] * c + near[i + N + 1] * d;
+                float wide = far[i] * a + far[i + 1] * b + far[i + N] * c + far[i + N + 1] * d;
+                return 1 - (1 - close * NearDark) * (1 - wide * FarDark);
             }
         }
 

@@ -9,7 +9,8 @@
 .btn.paper-btn.cr-keep, .btn.paper-btn.cr-menu { margin: 0 8px; }
 .btn.paper-btn.cr-menu { background-color: #F3E9CF; color: #2A2622; border-bottom-color: #2A2622; }
 .btn.paper-btn.cr-menu:hover { background-color: #EADFC6; }
-.career-window { width: 1160px; max-width: 94%; max-height: 92%; }
+/* "Stats" penceresi de aynı defterdir: başlığı öteki pencerelerle aynı, sayfası krem kâğıt (#1154) */
+.panel.career-window { width: 1160px; max-width: 94%; max-height: 92%; background-color: #F3E9CF; color: #2A2622; }
 
 /* Sayfalar ve süzgeçler (#672) */
 .cr-tabs { flex-direction: row; flex-shrink: 0; margin-top: 10px; }

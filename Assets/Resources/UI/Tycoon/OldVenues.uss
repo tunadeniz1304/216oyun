@@ -6,6 +6,8 @@
 .old-pick { flex-grow: 1; flex-basis: 0; justify-content: center; margin-right: 8px; padding: 6px 10px; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
 .old-pick:hover { background-color: var(--slate-light); }
 .old-pick.on { border-color: var(--buy-line); background-color: var(--good-soft); }
+/* kendi müdürün kalınca seçim kapanır: yazısı yine okunur */
+.old-pick:disabled { opacity: 0.8; }
 .old-pick-name { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
 .old-pick-line { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); }
 .old-own { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: var(--text-soft); }

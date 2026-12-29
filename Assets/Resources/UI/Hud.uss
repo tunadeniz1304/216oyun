@@ -297,7 +297,7 @@
 .he-tray .card.fx.poor .card-price, .he-tray .card.fx.shut .card-price { background-color: var(--ruby); color: var(--text); }
 /* uzun kilit nedeni (#993) kartın enine sığsın diye iki satıra bölünür */
 .he-tray .card.fx.shut .card-price.card-why { left: 4px; white-space: normal; -unity-text-align: middle-center; }
-.he-tray .lock { color: var(--text); background-color: var(--slate-deep); }
+.he-tray .lock { color: var(--text); }
 /* yeni açılan paket eşyası (#959): dükkân düğmesinde ve kartın köşesinde New */
 .bl.he-tools .btn .shop-new { position: absolute; top: -6px; right: -4px; font-size: 18px; margin: 0; padding: 0 6px; height: 24px; border-radius: 12px; background-color: var(--ruby); color: var(--text); -unity-text-align: middle-center; }
 .he-tray .card.fx .card-new { position: absolute; left: 4px; top: 5px; font-size: 18px; margin: 0; padding: 0 6px; height: 24px; border-radius: 12px; background-color: var(--ruby); color: var(--text); -unity-text-align: middle-center; }
