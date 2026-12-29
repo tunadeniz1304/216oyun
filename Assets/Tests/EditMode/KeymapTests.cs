@@ -59,11 +59,17 @@ namespace Casino.Tests
             string said = Keymap.Set(KeyAct.Speed1, 0, Key.V); StringAssert.Contains("the only key for", said); Assert.AreEqual(Key.Digit1, Keymap.Get(KeyAct.Speed1, 0)); Whole();
         }
 
-        [TestCase(Key.Escape)] [TestCase(Key.Enter)] [TestCase(Key.Slash)] [TestCase(Key.F1)] [TestCase(Key.LeftShift)] [TestCase(Key.RightCtrl)] [TestCase(Key.LeftMeta)] [TestCase(Key.Digit4)]
+        [TestCase(Key.Escape)] [TestCase(Key.Enter)] [TestCase(Key.F1)] [TestCase(Key.LeftShift)] [TestCase(Key.RightCtrl)] [TestCase(Key.LeftMeta)] [TestCase(Key.Digit4)]
         public void Keys_with_a_fixed_job_are_refused(Key k)
         {
             var before = Now; StringAssert.EndsWith("is used by the game", Keymap.Set(KeyAct.Walls, 0, k)); CollectionAssert.AreEqual(before, Now);
         }
+
+        /// Aramayı açan / tuşu verilmez; Türkçe klavyede o yerde nokta vardır, nokta verilir.
+        [Test] public void The_search_key_is_found_by_its_name() => Assert.AreEqual(Keymap.Name(Key.Slash) != "/", Keymap.Allowed(Key.Slash, KeyAct.Walls));
+
+        [TestCase("ı", true, "I")] [TestCase("i", true, "İ")] [TestCase("i", false, "I")] [TestCase("ş", true, "Ş")] [TestCase("q", false, "Q")] [TestCase("Page Up", false, "Page Up")]
+        public void The_letter_on_the_key_is_a_capital(string key, bool turkish, string shown) => Assert.AreEqual(shown, Keymap.Capital(key, turkish));
 
         [Test] public void Any_order_of_changes_keeps_the_map_whole()
         {

@@ -75,15 +75,19 @@ namespace Casino.Tycoon
                 case Key.Space or Key.Delete or Key.Backspace or Key.Tab: return k.ToString();
             }
             string name = Keyboard.current?[k].displayName;
-            if (string.IsNullOrWhiteSpace(name)) name = k is >= Key.Digit1 and <= Key.Digit0 ? k.ToString()[5..] : k.ToString();
-            return name.Length == 1 ? name.ToUpperInvariant() : name;
+            if (string.IsNullOrWhiteSpace(name)) name = k is >= Key.Digit1 and <= Key.Digit0 ? k.ToString()[5..] : k == Key.Slash ? "/" : k.ToString();
+            return Capital(name, Keyboard.current?[Key.I].displayName == Dotless || Keyboard.current?[Key.Quote].displayName == "i");
         }
+        /// Tuşun üstünde büyük harf yazar. Türkçe klavyede ı ile i ayrı tuşlardır, ikisi de I olmasın.
+        const string Dotless = "\u0131";
+        internal static string Capital(string name, bool turkish) => name.Length != 1 ? name : name == Dotless ? "I" : name == "i" && turkish ? "\u0130" : name.ToUpperInvariant();
 
         // ---------- değiştirme ----------
         /// Her yerde aynı işi gören tuşlar atanmaz. 1-5 kartları cevaplar, yalnız hız düğmelerine verilir: kart açıkken hız zaten değişmez.
-        public static bool Allowed(Key k, KeyAct a) => k switch
+        public static bool Allowed(Key k, KeyAct a) => Free(k, a) && Name(k) != "/"; // aramayı açan tuşun yeri klavyeye göre değişir
+        static bool Free(Key k, KeyAct a) => k switch
         {
-            Key.None or Key.Escape or Key.Enter or Key.NumpadEnter or Key.Slash or Key.F1 or Key.CapsLock or Key.NumLock or Key.ScrollLock or Key.PrintScreen or Key.ContextMenu => false,
+            Key.None or Key.Escape or Key.Enter or Key.NumpadEnter or Key.F1 or Key.CapsLock or Key.NumLock or Key.ScrollLock or Key.PrintScreen or Key.ContextMenu => false,
             >= Key.LeftShift and <= Key.RightCommand => false,
             >= Key.Digit1 and <= Key.Digit5 => a is KeyAct.Speed1 or KeyAct.Speed2 or KeyAct.Speed3,
             _ => true
@@ -141,7 +145,7 @@ namespace Casino.Tycoon
                 for (int slot = 0; slot < Slots; slot++)
                 {
                     var k = now[(int)a, slot] = (Key)PlayerPrefs.GetInt(Pref(a, slot), (int)Usual(a, slot));
-                    ok &= k == Key.None ? slot > 0 : Enum.IsDefined(typeof(Key), k) && Allowed(k, a) && used.Add(k);
+                    ok &= k == Key.None ? slot > 0 : Enum.IsDefined(typeof(Key), k) && Free(k, a) && used.Add(k); // klavye henüz bağlanmamış olabilir: adına bakılmaz
                 }
             if (!ok) Reset(); else Version++;
         }
