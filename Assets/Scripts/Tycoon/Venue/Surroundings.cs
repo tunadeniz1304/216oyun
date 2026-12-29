@@ -31,6 +31,7 @@ namespace Casino.Tycoon
         bool open;
         HostDesk desk;
         readonly GameObject[] tall = new GameObject[4];
+        GameObject town;
         readonly GameObject[,] windows = new GameObject[4, 3];
         readonly List<Light> lamps = new();
         readonly List<(Material mat, float share, float night)> faded = new();
@@ -111,6 +112,7 @@ namespace Casino.Tycoon
             Spawn("Water", site.water, sea = Faded(Sea, SeaByNight));
             Spawn("Props", site.props, props);
             var far = Faded(Tall);
+            town = site.town.Empty ? null : Spawn("Town", site.town, far);
             for (int i = 0; i < 4; i++)
             {
                 tall[i] = site.tall[i].Empty ? null : Spawn("Tall" + i, site.tall[i], far);
@@ -280,6 +282,7 @@ namespace Casino.Tycoon
             Cover(root.transform.Find("Props"));
             if (life) Cover(life.Kiosk);
             foreach (var t in tall) if (t) Cover(t.transform);
+            if (town) Cover(town.transform);
         }
         /// Şeklin yukarı bakan yüzleri, biraz yukarıda ve bembeyaz.
         public static Mesh SnowCap(Mesh from)

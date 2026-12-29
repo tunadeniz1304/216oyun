@@ -129,7 +129,7 @@ namespace Casino.Tests
                         Assert.Fail($"eşya {p} yürüyüş çizgisi {a}-{b} üstünde");
             }
 
-            int Total(Site site) => site.tall.Append(site.props).Append(site.ground).Sum(VertexCount);
+            int Total(Site site) => site.tall.Append(site.props).Append(site.ground).Append(site.town).Sum(VertexCount);
             Assert.Less(Total(s), 275000, "Coast: çok ağır");
             Assert.Less(Total(Make(3, 9)), 340000, "Coast +9: çok ağır");
         }
