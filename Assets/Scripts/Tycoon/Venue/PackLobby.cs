@@ -172,20 +172,53 @@ namespace Casino
         public static void Aquarium(Shape s)
         {
             FromFile(s, "aquarium");
-            var k = s.k; const float y = 1.09f, h = .8f;
-            // Ön ve arka cam iki yönden de görünür; yan camlar ince.
-            foreach (float z in new[] { -.24f, .24f })
+            var k = s.k;
+            // Tam cam duvarı yok (#1208): arkayı soluklaştırmasın diye tankın sınırı ince cam kenarlar
+            // ve birkaç parıltı şeridiyle okunur; içindeki su, balıklar ve yosun açıkta kalır.
+            const float edge = .905f, side = .912f, zF = -.262f, zB = .262f, y0 = .715f, y1 = 1.455f;
+            float mid = (y0 + y1) / 2, tall = y1 - y0;
+            foreach (float z in new[] { zF, zB })
             {
-                k.GlassPane(V(0, y, z + .001f), V(1.82f, 0, 0), V(0, h, 0));
-                k.GlassPane(V(0, y, z - .001f), V(-1.82f, 0, 0), V(0, h, 0));
+                ThinGlass(k, V(0, y1, z), V(1.80f, 0, 0), V(0, .020f, 0));
+                ThinGlass(k, V(0, y0, z), V(1.80f, 0, 0), V(0, .018f, 0));
+                foreach (float x in new[] { -edge, edge }) ThinGlass(k, V(x, mid, z), V(.012f, 0, 0), V(0, tall, 0));
             }
-            foreach (float x in new[] { -.91f, .91f })
+            foreach (float x in new[] { -side, side })
             {
-                k.GlassPane(V(x + .001f, y, 0), V(0, 0, .48f), V(0, h, 0));
-                k.GlassPane(V(x - .001f, y, 0), V(0, 0, -.48f), V(0, h, 0));
+                ThinGlass(k, V(x, y1, 0), V(0, 0, .50f), V(0, .020f, 0));
+                ThinGlass(k, V(x, y0, 0), V(0, 0, .50f), V(0, .018f, 0));
             }
+            Glint(k, V(-.74f, 1.30f, zF - .003f), -24, .20f);
+            Glint(k, V(-.67f, 1.34f, zF - .003f), -24, .10f);
+            Glint(k, V(.74f, 1.30f, zB + .003f), 24, .20f);
+            Glint(k, V(.67f, 1.34f, zB + .003f), 24, .10f);
+            AddAquariumLife(s);
             s.Light(V(0, 1.1f, 0), Pal.GlowBlue, 2.8f, 1.4f);
             s.Foot(1.9f, .6f); s.o.nav = new List<Rect> { new(-.95f, -.3f, 1.9f, .6f) }; s.o.height = 1.6f; // içinden yürünmez
+        }
+
+        /// İki yüzü de görünen ince cam şerit.
+        static void ThinGlass(MeshKit k, Vector3 c, Vector3 right, Vector3 up)
+        {
+            k.GlassPane(c, right, up);
+            k.GlassPane(c, -right, up);
+        }
+
+        /// Camın yüzündeki ince, iki yönlü parıltı şeridi.
+        static void Glint(MeshKit k, Vector3 c, float angle, float len)
+        {
+            float a = angle * Mathf.Deg2Rad;
+            var along = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * len;
+            var across = new Vector3(Mathf.Sin(a), -Mathf.Cos(a), 0) * .011f;
+            GlintQuad(k, c, along, across, Pal.MirrorBlue);
+            GlintQuad(k, c, -along, across, Pal.MirrorBlue);
+        }
+
+        static void GlintQuad(MeshKit k, Vector3 c, Vector3 right, Vector3 up, Pal p)
+        {
+            var a = c - right / 2 - up / 2; var b = c + right / 2 - up / 2; var d = c - right / 2 + up / 2; var e = c + right / 2 + up / 2;
+            var uv = Palette.UV(p); var n = Vector3.Cross(right, up).normalized;
+            k.Raw(new List<Vector3> { a, d, e, b }, new List<Vector2> { uv, uv, uv, uv }, new List<int> { 0, 2, 1, 0, 3, 2 }, n);
         }
 
         public static void GoldPalm(Shape s)
