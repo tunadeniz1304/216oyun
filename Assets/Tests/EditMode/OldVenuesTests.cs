@@ -489,13 +489,112 @@ namespace Casino.Tests
             var panel = new VisualElement();
             old.Chosen = Manager();
             old.MovePanel(VenueDefs.Of(2), panel);
-            Assert.IsNull(old.Chosen, "baştaki seçim satmak");
-            CollectionAssert.IsSubsetOf(new[] { "What happens to the back room?", "Sell it", "+$900", "Its items, its rooms and anyone who stays go with it." }, Texts(panel));
+            Assert.IsNull(old.Chosen, "eski seçim unutulur");
+            CollectionAssert.IsSubsetOf(new[] { "What happens to the back room?", "Sell it", "+$900", "Pick a manager to keep it, or sell it." }, Texts(panel));
             Assert.AreEqual(4, panel.Query(className: "old-pick").ToList().Count);
             var mine = staff.ForceHire(Role.Manager);
             panel.Clear();
             old.MovePanel(VenueDefs.Of(2), panel);
             CollectionAssert.Contains(Texts(panel), $"If {mine.name} stays, you keep the back room and {mine.name} runs it.");
+        }
+
+        // ---------- taşınma ekranının kasası (#1140) ----------
+        CityMap map;
+        VisualElement MoveScreen(int cash)
+        {
+            map = new CityMap();
+            Open(1000, map);
+            foreach (var w in staff.All.ToArray()) staff.Fire(w); // yüzler sahnesiz çekilemez
+            g.Set(Stat.Cash, cash, "test");
+            g.OpenMap();
+            var page = new VisualElement();
+            MoveView.Open(page, map, VenueDefs.Of(2));
+            return page;
+        }
+        static string Go(VisualElement page) => page.Q(className: "move-go").Q<Label>().text;
+        static bool Shut(VisualElement page) => page.Q(className: "move-go").ClassListContains("off");
+
+        [Test] public void Nothing_is_chosen_and_nothing_can_be_paid_until_the_player_picks()
+        {
+            var page = MoveScreen(8000);
+            Assert.IsFalse(old.Picked);
+            Assert.IsEmpty(page.Query(className: "old-pick").ToList().FindAll(p => p.ClassListContains("on")));
+            Assert.IsTrue(Shut(page));
+            Assert.AreEqual("Pick a manager or sell first", Go(page));
+            old.Pick(Manager());
+            Assert.IsFalse(Shut(page));
+            Assert.AreEqual("Pay $6,000 and move in", Go(page));
+        }
+
+        [Test] public void The_sale_is_counted_and_matches_what_you_have_after_moving()
+        {
+            var page = MoveScreen(8000);
+            CollectionAssert.Contains(Texts(page), "$8,000  →  $2,000");
+            old.Pick(null);
+            CollectionAssert.Contains(Texts(page), "$8,000  →  $2,900");
+            old.Pick(Manager());
+            CollectionAssert.Contains(Texts(page), "$8,000  →  $2,000");
+            old.Pick(null);
+            Assert.IsTrue(g.MoveIn(Venue(2), 6000));
+            Assert.AreEqual(2900, g.Cash);
+            Assert.IsFalse(old.Picked, "seçim sonraki taşınmaya kalmaz");
+        }
+
+        [Test] public void The_bribe_warning_counts_the_sale_too()
+        {
+            var page = MoveScreen(7000);
+            string Note() => page.Q<Label>(className: "move-note").text;
+            StringAssert.Contains("you will have $1,000.", Note());
+            old.Pick(null);
+            Assert.AreEqual(1900 < PoliceNumbers.Bribe(2, MoveNumbers.HeatAfter(g.Get(Stat.Heat))), Note().Contains("you will have $1,900."));
+            Assert.IsFalse(Note().Contains("$1,000."));
+        }
+
+        /// Satış parası taşınınca gelir: bedele yetmeyen kasayı o kurtarmaz.
+        [Test] public void The_sale_does_not_help_to_pay_the_price()
+        {
+            var page = MoveScreen(5500);
+            old.Pick(null);
+            Assert.IsTrue(Shut(page));
+            StringAssert.StartsWith("You are $500 short.", page.Q<Label>(className: "move-note").text);
+        }
+
+        [Test] public void Your_own_manager_who_stays_needs_no_choice()
+        {
+            Open();
+            var mine = staff.ForceHire(Role.Manager);
+            Assert.AreSame(mine, old.Stayer(new List<Worker>()));
+            Assert.IsNull(old.Stayer(new List<Worker> { mine }));
+            old.Pick(null);
+            Assert.AreEqual(0, old.SaleOnMove(new List<Worker>()), "o kalınca satılmaz");
+            Assert.AreEqual(900, old.SaleOnMove(new List<Worker> { mine }));
+        }
+
+        /// Önce "Sell it" seçilip sonra kendi müdür bırakılırsa ekran satılıyor gibi görünmez.
+        [Test] public void The_choice_goes_away_while_your_own_manager_stays()
+        {
+            Open();
+            var mine = staff.ForceHire(Role.Manager);
+            var panel = new VisualElement();
+            old.MovePanel(VenueDefs.Of(2), panel);
+            old.Pick(null);
+            panel.Query(className: "old-pick").Last().AddToClassList("on");
+            OldVenuesView.Stays(panel, mine);
+            Assert.IsFalse(old.Picked);
+            Assert.IsEmpty(panel.Query(className: "old-pick").ToList().FindAll(p => p.ClassListContains("on")));
+            Assert.IsFalse(panel.Q(className: "old-picks").enabledSelf);
+            CollectionAssert.Contains(Texts(panel), $"{mine.name} stays and runs it. Nothing to pick.");
+            OldVenuesView.Stays(panel, null);
+            Assert.IsTrue(panel.Q(className: "old-picks").enabledSelf);
+            CollectionAssert.Contains(Texts(panel), "Pick a manager to keep it, or sell it.");
+        }
+
+        [Test] public void The_manager_cards_show_loyalty()
+        {
+            Open();
+            var panel = new VisualElement();
+            old.MovePanel(VenueDefs.Of(2), panel);
+            foreach (var w in old.Candidates) CollectionAssert.Contains(Texts(panel), $"Skill {w.skill}, loyalty {w.loyalty}");
         }
 
         [Test] public void The_real_game_finds_it() => Assert.IsTrue(Game.FindSystems().Exists(s => s is OldVenues));
