@@ -54,6 +54,7 @@ namespace Casino.EditorTools
             Check(Root.Query(className: "entering").ToList().Count > 0, "adaylar sırayla açılmıyor");
             yield return 60;
             Check(Root.Query(className: "entering").ToList().Count == 0, "aday kartı gizli kaldı");
+            Check(Root.Query(className: "staff-card").ToList().All(c => c.resolvedStyle.opacity > .99f), "aday kartı saydam kaldı: " + string.Join(" ", Root.Query(className: "staff-card").ToList().Select(c => c.resolvedStyle.opacity)));
             Check(RoleMark("Dealer") == staff.Count(Role.Dealer).ToString(), "rol düğmesi sayıyı göstermiyor");
             Check(RoleButton("Dealer")?.tooltip == $"{staff.Count(Role.Dealer)} hired", "rol sayısının ipucu yok");
             Check(RoleMark("Bouncer") == "✓", "dolu rol tik göstermiyor");

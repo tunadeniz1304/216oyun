@@ -468,11 +468,13 @@ namespace Casino.Tycoon
                 var b = TycoonHud.Box("staff-role-btn", roles, true);
                 b.EnableInClassList("on", r == role && !ShowsCrew);
                 b.EnableInClassList("locked", locked);
-                var title = TycoonHud.Box("staff-role-title", b);
-                title.Add(RoleIcon(r, 22));
+                b.Add(RoleIcon(r, 34));
+                var words = TycoonHud.Box("staff-role-words", b);
+                var title = TycoonHud.Box("staff-role-title", words);
                 title.Add(Hud.Text(StaffTuning.Title(r), "staff-role-name"));
                 title.Add(Hud.Text(count.ToString(), "staff-role-why staff-role-count"));
-                if (locked || full) b.Add(Hud.Text(full ? "✓" : why, "staff-role-why staff-role-status"));
+                if (full) title.Add(Hud.Text("✓", "staff-role-why staff-role-status"));
+                else if (locked) words.Add(Hud.Text(why, "staff-role-why staff-role-status"));
                 if (!locked && count > 0) b.tooltip = $"{count} hired";
                 b.RegisterCallback<ClickEvent>(_ =>
                 {

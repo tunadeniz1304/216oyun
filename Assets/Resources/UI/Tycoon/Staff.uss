@@ -74,9 +74,11 @@
 /* Hire */
 .staff-roles { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .staff-role-title { flex-direction: row; align-items: center; }
-.staff-role-title .staff-role-icon { margin-right: 5px; }
+.staff-role-btn .staff-role-icon { margin-right: 8px; flex-shrink: 0; }
+.staff-role-words { flex-shrink: 1; }
+.staff-role-title .staff-role-status { margin-left: 6px; }
 .staff-role-title .staff-role-count { margin-left: 6px; -unity-font-style: bold; }
-.staff-role-btn { width: 180px; height: 48px; margin-bottom: 5px; align-items: center; justify-content: center; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
+.staff-role-btn { width: 190px; height: 54px; margin-bottom: 6px; padding: 0 8px; flex-direction: row; align-items: center; justify-content: flex-start; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
 .staff-role-btn:hover { border-color: var(--card-line); background-color: var(--slate-light); }
 /* kilitli: zemini çukur, yazısı okunur kalır */
 .staff-role-btn.locked, .staff-role-btn.locked:hover { background-color: var(--slate-deep); border-color: var(--card-line); }
@@ -116,7 +118,7 @@
 .btn.staff-btn.book { width: 246px; flex-shrink: 0; height: 40px; margin: 0; padding: 0 10px; }
 
 /* hazır ekip (#941): düğmesi son sırada soldan dizilsin diye boşluk */
-.staff-role-gap { width: 180px; height: 0; }
+.staff-role-gap { width: 190px; height: 0; }
 
 /* masanın paneli */
 .staff-seat { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 4px; }
