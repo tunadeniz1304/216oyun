@@ -120,7 +120,7 @@ namespace Casino.Tests
         {
             var k = new MeshKit();
             k.Box(Vector3.zero, Vector3.one, Pal.Red);
-            var cap = Surroundings.SnowCap(k.ToMesh("box", out _));
+            var cap = SnowCover.Lay(new SnowCover.Shape(k.ToMesh("box", out _))).ToMesh();
             Assert.Greater(cap.vertexCount, 0);
             foreach (var p in cap.vertices) Assert.Greater(p.y, .4f, "yan yüze kar yapıştı");
             Object.DestroyImmediate(cap);
