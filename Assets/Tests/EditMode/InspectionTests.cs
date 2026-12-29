@@ -290,8 +290,8 @@ namespace Casino.Tests
             Assert.IsNull(events.Open("5.1") ? null : "kart açılmadı");
             var pay = Option("pay");
             Assert.AreEqual(drop == 0 ? "No Heat to lower" : null, pay.why);
+            if (drop == 0) { Assert.IsEmpty(pay.effects); return; }
             Assert.AreEqual(-drop, pay.effects.Single().amount, .001f);
-            if (drop == 0) return;
             events.Pick("pay");
             Assert.AreEqual(heat - drop, g.Get(Stat.Heat), .001f);
         }
