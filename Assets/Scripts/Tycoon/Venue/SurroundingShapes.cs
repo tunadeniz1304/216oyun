@@ -993,7 +993,12 @@ namespace Casino.Tycoon
             Flat(s.ground, x0, x1, z0, z1, OverPave, Pal.Leaf);
             Flat(s.ground, x - .7f, x + .7f, z0, z1, OverPave + .01f, Pal.Beige);
             Flat(s.ground, x0, x1, z - .7f, z + .7f, OverPave + .01f, Pal.Beige);
-            for (int i = 0; i < 4; i++) Green(s.props, V(x + (i % 2 == 0 ? -2.6f : 2.6f), Pave, z + (i < 2 ? -2.6f : 2.6f)), i, coast);
+            var dice = new System.Random(4);
+            for (int i = 0; i < 4; i++)
+            {
+                var at = V(x + (i % 2 == 0 ? -2.6f : 2.6f), Pave, z + (i < 2 ? -2.6f : 2.6f));
+                if (coast) FarPalm(s.props, at, dice); else Green(s.props, at, i, false);
+            }
             Bench(s.props, V(x + 1.6f, Pave, z + 1.15f), 0);
             Planter(s.props, V(x, Pave, z), 1);
         }
