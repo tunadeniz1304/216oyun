@@ -93,6 +93,8 @@ namespace Casino.EditorTools
         [MenuItem("Casino/Gemi Yanaşması Galerisi")]
         public static void Landing() => PlayGallery.Run("YANASMA", Dock);
 
+        static bool Boat => GameObject.Find("BoatLanding");
+
         static IEnumerator Dock()
         {
             GameRunner.I.StartNew(); yield return 10;
@@ -131,8 +133,29 @@ namespace Casino.EditorTools
                 }
                 cam.close = new CloseView { at = pier.berth + Vector3.up * .5f, yaw = cam.Yaw, pitch = 52, size = 5.6f };
                 yield return 4; Shot("landing_hall");
+
+                // gece atlanır: sabah gemi yoktur, kimse iskelede kalmaz
+                cam.closer = 0; Sim.Speed = 1; cam.Frame();
+                Skip(); yield return 20;
+                Check(!OnPier(), "Someone stayed on the pier"); G.NextDay(); yield return 10; Clear();
+                Check(!Boat, "The boat stayed by day");
+                // gemi günü kayıttan sürer; 3x hızda da herkes içeri girer
+                Check(G.Find<BoatNight>().Call() && G.Save(), "Save failed");
+                int due = G.Find<BoatNight>().Visitors; GameRunner.I.Continue(); yield return 20; Clear();
+                Check(G.Find<BoatNight>().Docked && G.Find<BoatNight>().Visitors == due, "The save forgot the boat");
+                Check(G.OpenNight(), G.WhyClosed() ?? "Open failed"); Sim.Speed = 3; int most = 0;
+                while (G.Clock < 28 && G.Phase == Phase.Night) { Clear(); if (G.Clock > 5) most = Mathf.Max(most, Crowd.I.all.Count(a => a.Pos.y < Surroundings.I.pier.walk.y)); yield return 1; }
+                Check(Boat && most > 0, "Nobody landed after loading"); Check(!OnPier(), "Someone stayed on the pier at 3x");
+                // yolcular iskeledeyken atlanır
+                Skip(); yield return 10; G.NextDay(); yield return 10; Clear();
+                Check(G.Find<BoatNight>().Call() && G.OpenNight(), "Third night failed"); Sim.Speed = 1;
+                while (G.Clock < 6.5f && G.Phase == Phase.Night) { Clear(); yield return 1; }
+                Check(OnPier(), "Nobody on the pier at 6.5"); Skip(); yield return 20; Check(!OnPier(), "Skipping left someone on the pier");
             }
             finally { cam.closer = 0; Settings.CloseUps = close; Sim.Speed = speed; }
+
+            static bool OnPier() => Crowd.I.all.Any(a => a.Pos.y < Surroundings.I.pier.walk.y);
+            static void Skip() { for (int i = 0; i < 50 && !G.SkipNight(); i++) Clear(); }
         }
 
         [MenuItem("Casino/Nehir Gemisi Yolculuğu Galerisi")]
