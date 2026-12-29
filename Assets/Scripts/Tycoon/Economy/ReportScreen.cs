@@ -337,6 +337,10 @@ namespace Casino.Tycoon
         }
 
         public const string UnhappyDealer = "Chips go missing more often around a dealer marked May steal.",
+            CheatNoCamera = "A cheat took most of it. Put a camera over the tables or hire a doorman.",
+            CheatCamera = "A cheat took most of it. Put a camera over the tables.",
+            CheatUnseen = "A cheat took most of it. Your cameras don't see every table.",
+            CheatFlagged = "A cheat took most of it. Act fast when a camera flags one.",
             BrokenItem = "A few chips may have rolled under something broken.", LostChips = "On a busy night, chips get lost under the tables.",
             NoSafe = "A steel safe keeps part of the cash out of reach.", MoreSecurity = "Better security keeps more of the cash in.";
         /// Hırsızın notunun altındaki tek cümle ipucu (#912).
@@ -357,8 +361,16 @@ namespace Casino.Tycoon
             var hall = PlaceOf(r)?.hall;
             bool Has(System.Predicate<ItemData> which) => hall != null && hall.items.Exists(which);
             return r.countHint = r.CashShort > r.TablesShort ? Has(d => d.type == "safe") ? MoreSecurity : NoSafe
+                : r.CheatsTook * 2 > r.TablesShort ? CheatHint(hall)
                 : r.DealersTook > 0 && G.Find<Staff>()?.All.Any(w => w.Role == Role.Dealer && w.loyalty <= StaffEventTuning.ThiefLoyalty) == true ? UnhappyDealer
                 : Has(Wear.IsBroken) ? BrokenItem : LostChips;
+        }
+
+        /// Eksiğin çoğunu hileci aldıysa çaresi söylenir (#1141): kamera yoksa kamera ya da kapı görevlisi, varsa görmediği masa.
+        string CheatHint(LayoutData hall)
+        {
+            if (hall == null || !hall.items.Exists(d => d.type == "camera")) return G.Find<Staff>()?.Has(Role.Doorman) == true ? CheatCamera : CheatNoCamera;
+            return hall.items.Exists(d => HouseEdge.Of(d.type) != null && !VipRoom.Holds(d) && !Zones.Sees(G, d.id)) ? CheatUnseen : CheatFlagged; // hileci VIP masaya oturmaz
         }
 
         /// Rapor hangi mekânın gecesi? Taşınılan sabah dün gece hâlâ eskisinindir.

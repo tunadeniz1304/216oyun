@@ -61,6 +61,15 @@ namespace Casino.EditorTools
             Shot("2_hire"); yield return 5;
             Click(Root.Query(className: "hire").ToList()[0]); yield return 1;
             Check(Root.Query(className: "entering").ToList().Count == 0, "onay sorusu kartları yeniden oynattı");
+
+            // liste üç kez yenilenir, yan yana iki aday aynı yüzle çıkmaz (#1143)
+            for (int i = 1; i <= 3; i++)
+            {
+                for (int k = 0; k < 2; k++) { Click(Root.Query(className: "refresh").ToList()[0]); yield return 2; }
+                yield return 60;
+                Check(staff.Pool(Role.Dealer).Select(w => PersonCast.Of(w.MakeLook())).Distinct().Count() == StaffTuning.Candidates, "iki adayın yüzü aynı");
+                Shot("faces_" + i); yield return 5;
+            }
         }
     }
 }

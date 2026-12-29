@@ -23,6 +23,9 @@ namespace Casino.Tycoon
             "plinko" => MachineGames.PlinkoPays[0],
             _ => GamePacks.Of(game.key)?.BigPay ?? game.wins.Max(w => w.pays)
         };
+
+        /// Öneri (#1139): kasa en büyük kazancın bu katından azsa kapı uyarır. Tek kazanca yeten kasa, arka arkaya gelen kazançlara yetmiyor.
+        public const float SafeWins = 1.5f;
     }
 
     /// Gece sonunun giderleri: kira, elektrik ve maaş. Bakım fonunu Wear, rüşvet ve haracı olaylar kendisi yazar; rapor hepsini beş satırda toplar.
@@ -81,24 +84,27 @@ namespace Casino.Tycoon
 
         /// Seçilen bakım fonu (Wear). Gece çıkan arızanın parası önceden bilinmez.
         public int UpkeepDue => G.Find<Wear>()?.FundTonight ?? 0;
+        /// Bu gece istenecek borç taksitleri, banka ve tefeci birlikte. Raporda giderlerden ayrı durur (#1139).
+        public int LoansDue => G.Find<Debt>()?.Tonight ?? 0;
         string Hotel => G.Find<CityNights>()?.Data.hotel;
         /// Otel servisinin gecelik tabanı (9.6). Taşınan turist başı bedel ve otelin payı gece sonunda belli olur.
         public int DealsDue => Hotel == CityNights.Shuttle ? CityTuning.Shuttle : 0;
 
-        /// Kapı düğmesindeki tek satır: gece sonunda kasadan düşecekler, raporun beş gideri (#501, #539).
-        /// Düğme iki köşe kutusunun arasına sığmalı: fon varsa son ikisi "other" diye toplanır. Otelin payı ve servisin yolcu parası önceden bilinmediği için adı yazılır.
+        /// Bu gecenin giderlerinin dökümü: raporun beş gideri (#501, #539) ve borç varsa taksidi (#1139). Olağan gecede düğmede yalnız toplam yazar, bu üstüne gelince çıkar.
+        /// Fon varsa son ikisi "other" diye toplanır. Otelin payı ve servisin yolcu parası önceden bilinmediği için adı yazılır.
         public string Bill
         {
             get
             {
-                if (BoatNight.Tonight) return $"No rent tonight. Wages {Lang.Money(WagesDue)}";
+                string loan = LoansDue > 0 ? $" + loan {Lang.Money(LoansDue)}" : "";
+                if (BoatNight.Tonight) return $"No rent tonight. Wages {Lang.Money(WagesDue)}{loan}";
                 if (Hotel == CityNights.Deal) return $"Costs tonight: {Lang.Money(Tonight)} and the hotel's share";
                 if (Hotel == CityNights.Shuttle) return $"Costs tonight: {Lang.Money(Tonight)} and the shuttle's fares";
                 int more = UpkeepDue + DealsDue + Service.FoodDue(G);
-                return $"Rent {Lang.Money(RentDue)} + wages {Lang.Money(WagesDue)} + {(more > 0 ? "other" : "electricity")} {Lang.Money(PowerDue + more)} = {Lang.Money(Tonight)}";
+                return $"Rent {Lang.Money(RentDue)} + wages {Lang.Money(WagesDue)} + {(more > 0 ? "other" : "electricity")} {Lang.Money(PowerDue + more)}{loan} = {Lang.Money(Tonight)}";
             }
         }
-        public int Tonight => RentDue + WagesDue + PowerDue + UpkeepDue + DealsDue + Service.FoodDue(G);
+        public int Tonight => RentDue + WagesDue + PowerDue + UpkeepDue + DealsDue + Service.FoodDue(G) + LoansDue;
 
         // ---------- kasa kazananı öder mi? ----------
         /// Bu gece bir masaya konabilecek en büyük bahis: gelenlerin en zengininin cebi × oyunun bahis payı. Açık oyun yoksa 0.
@@ -106,6 +112,8 @@ namespace Casino.Tycoon
         public int BiggestBet => Biggest(_ => 1);
         /// Bu gece kasadan bir elde çıkabilecek büyük ödeme: en büyük bahis × oyunun büyük kazancı. Açık oyun yoksa 0.
         public int BiggestWin => Biggest(CostNumbers.BigPay);
+        /// Kapının "Low cash" sınırı: kazananlar için kasada durması iyi olan para (#1139).
+        public int SafeCash => Mathf.CeilToInt(BiggestWin * CostNumbers.SafeWins);
 
         int Biggest(System.Func<HouseEdge.GameInfo, float> pays)
         {
@@ -214,8 +222,8 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
-            m.Row("Costs tonight", () => $"{Lang.Money(RentDue)} + {Lang.Money(PowerDue)} + {Lang.Money(WagesDue)} + {Lang.Money(UpkeepDue)} + {Lang.Money(DealsDue)}");
-            m.Row("Biggest bet and win", () => $"{Lang.Money(BiggestBet)}, {Lang.Money(BiggestWin)}");
+            m.Row("Costs tonight", () => $"{Lang.Money(RentDue)} + {Lang.Money(PowerDue)} + {Lang.Money(WagesDue)} + {Lang.Money(UpkeepDue)} + {Lang.Money(DealsDue)} + loan {Lang.Money(LoansDue)}");
+            m.Row("Biggest bet and win", () => $"{Lang.Money(BiggestBet)}, {Lang.Money(BiggestWin)}, warns below {Lang.Money(SafeCash)}");
             m.Button("Cash below zero (−$500)", () => G.Set(Stat.Cash, -500, "Dev menu"));
             m.Button("A $5,000 bonus after wages tonight", () => lateMoney = true);
         }

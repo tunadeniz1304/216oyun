@@ -33,7 +33,7 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered; rounder = null;
+            bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered; rounder = null; unpaidTold = false;
             ClearTable(); cooldown.Clear(); toasts.Clear();
             derby = G.Find<CityNights>() is { DerbyTonight: true } city && (city.HasTv || city.TakesBets) ? city : null;
             nextMatch = 12;
@@ -406,7 +406,20 @@ namespace Casino.Tycoon
                 if (a.Using && a.seat.item == b.seat?.item) b.body.SlideTo(a.body); else a.body.GiveGlass(PersonBody.GlassSeconds, g.no % PersonBody.FullTray);
             });
         }
-        void NotPaid(Guest g, int owed) { if (!Hidden && BodyOf(g) is { } a) { Icon(a, Ico.Bang); Sfx.Play("no"); } }
+        void NotPaid(Guest g, int owed)
+        {
+            if (Hidden) return;
+            if (BodyOf(g) is { } a) { Icon(a, Ico.Bang); Sfx.Play("no"); }
+            if (UnpaidNews(owed) is { } news && Hud.I) Hud.I.Toast(news);
+        }
+        bool unpaidTold;
+        /// Gecenin ilk ödenemeyen kazancında tek kısa bildirim (#1139). Aynı gece bir daha söylenmez: null.
+        internal string UnpaidNews(int owed)
+        {
+            if (unpaidTold) return null;
+            unpaidTold = true;
+            return $"No cash for a {Lang.Money(owed)} win. Guests trust you less.";
+        }
         void Left(Guest g)
         {
             var a = BodyOf(g); bodies.Remove(g); if (!a) return; a.body.DropGlass(); if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); if (g.why == Leave.Done && g.wallet > 0 && !g.paidAtMachine) a.KeepChips(); a.SendOut();
