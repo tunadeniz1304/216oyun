@@ -2,9 +2,9 @@
 
 /* Üst çubuk: yedi kapsül (#827). Çerçeve görseli arayüz setinden, simge soldan taşar. */
 .he-topbar { flex-direction: row; align-items: center; }
-.he-stat { flex-direction: row; flex-shrink: 0; align-items: center; height: 48px; margin: 0 5px 0 21px; padding: 0 16px 0 0; border-radius: 20px; background-image: resource("UI/Sprites/Capsule"); -unity-background-image-tint-color: var(--edge); background-color: var(--baize); transition-property: background-color; transition-duration: 0.25s; }
-.he-stat.flash-good { background-color: #8FD6AC; }
-.he-stat.flash-bad { background-color: #F09AA2; }
+.he-stat { flex-direction: row; flex-shrink: 0; align-items: center; height: 48px; margin: 0 5px 0 21px; padding: 0 16px 0 0; border-radius: 20px; background-image: resource("UI/Sprites/Capsule"); -unity-background-image-tint-color: var(--edge); background-color: var(--slate); transition-property: background-color; transition-duration: 0.25s; }
+.he-stat.flash-good { background-color: var(--buy); }
+.he-stat.flash-bad { background-color: var(--ruby); }
 .he-gauge-ico { margin: -6px 4px -6px -18px; }
 .he-stat-body { justify-content: center; }
 .he-stat-row { flex-direction: row; align-items: baseline; justify-content: center; }
@@ -12,7 +12,7 @@
 
 /* Isı: 30, 60 ve 80 sınırlarını koruyan beş parça */
 .he-heat { flex-direction: row; align-self: stretch; height: 8px; min-width: 100px; }
-.he-heat-part { flex-grow: 1; flex-basis: 0; margin: 0 1px; border-radius: 3px; overflow: hidden; background-color: var(--baize-deep); }
+.he-heat-part { flex-grow: 1; flex-basis: 0; margin: 0 1px; border-radius: 3px; overflow: hidden; background-color: var(--slate-deep); }
 .he-heat-fill { height: 8px; }
 .he-heat-fill.hp0, .he-heat-fill.hp1 { background-color: #5FC487; }
 .he-heat-fill.hp2 { background-color: #F0BE55; }
@@ -21,23 +21,23 @@
 
 /* göstergelerin yanındaki simge düğmesi: karton kutu (#974) */
 .he-top-btn { flex-shrink: 0; margin: -4px 0 -4px 12px; padding: 2px; border-radius: 12px; }
-.he-top-btn:hover { background-color: var(--baize-light); }
+.he-top-btn:hover { background-color: var(--slate-light); }
 .he-top-btn.off { opacity: 0.45; }
 
-.he-tip { position: absolute; background-color: rgba(20, 30, 43, 0.94); border-radius: 10px; padding: 9px 14px; }
-.he-tip-text { font-size: 18px; color: #EAF0F5; margin: 0; padding: 0; white-space: normal; }
+.he-tip { position: absolute; background-color: var(--slate-deep); border-radius: 10px; padding: 9px 14px; border-width: 1px; border-color: var(--slate-line); }
+.he-tip-text { font-size: 18px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
 
-/* Solda casino-chip rayı (#828): üst çubukla alt köşe kutusunun arasında, ortalı */
+/* Soldaki ray (#828): üst çubukla alt köşe kutusunun arasında, ortalı. Fiş zemini yok, simge düz kutuda durur (#1154) */
 .he-side { position: absolute; left: 16px; top: 80px; bottom: 100px; align-items: center; justify-content: center; }
 .btn.he-menu { margin: 0; }
-.btn.he-chip { width: 72px; height: 72px; margin: 0 0 14px 0; padding: 0; border-width: 2px; border-radius: 50%; background-image: resource("UI/Sprites/Chip"); }
-.btn.he-chip:hover { background-image: resource("UI/Sprites/ChipHover"); }
-.btn.he-chip:active { background-image: resource("UI/Sprites/ChipPressed"); }
-.he-chip-ico { width: 46px; height: 46px; margin-top: -4px; border-radius: 50%; background-color: rgba(246, 237, 217, 0.24); }
-.he-chip .btn-text { position: absolute; bottom: -10px; margin: 0; padding: 0 8px; border-radius: 8px; background-color: var(--baize-deep); color: var(--ivory); }
+.btn.he-chip { width: 72px; height: 72px; margin: 0 0 14px 0; padding: 0; border-width: 0; border-radius: 12px; background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: var(--edge); }
+.btn.he-chip:hover { background-image: resource("UI/Sprites/ButtonHover"); }
+.btn.he-chip:active { background-image: resource("UI/Sprites/ButtonPressed"); }
+.he-chip-ico { width: 48px; height: 48px; margin-top: -8px; }
+.he-chip .btn-text { position: absolute; bottom: -10px; margin: 0; padding: 0 8px; border-radius: 8px; background-color: var(--slate-deep); color: var(--text); }
 .he-chip .he-badge { position: absolute; top: -5px; left: 48px; }
 .he-side.he-tight .btn.he-chip { width: 56px; height: 56px; margin-bottom: 11px; }
-.he-side.he-tight .he-chip-ico { width: 36px; height: 36px; }
+.he-side.he-tight .he-chip-ico { width: 38px; height: 38px; }
 .he-side.he-tight .he-chip .he-badge { left: 36px; }
 .he-badge { font-size: 18px; margin: 0; padding: 0 6px; min-width: 24px; height: 24px; border-radius: 12px; -unity-text-align: middle-center; }
 
@@ -53,85 +53,116 @@
 /* Last night ve Poster: küçük simge kapsül, adı üstüne gelince (#839) */
 .btn.he-mini { height: 46px; min-width: 54px; margin: 0 0 0 8px; padding: 0 12px; border-radius: 23px; }
 
-/* kapı: bordo, ekranın en büyük düğmesi (#839). Uyarı satırı uzunsa alt satıra geçer */
-.he-actions .open { min-width: 300px; max-width: 440px; border-color: var(--edge); border-bottom-color: var(--oxblood-deep); }
-.he-actions .open:hover { border-color: var(--ivory-soft); }
+/* kapı: yakut, ekranın en büyük düğmesi (#839). Uyarı satırı uzunsa alt satıra geçer */
+.he-actions .open { min-width: 300px; max-width: 440px; border-color: var(--edge); border-bottom-color: var(--ruby-deep); }
+.he-actions .open:hover { border-color: var(--amber-light); }
 .he-actions .open-text { flex-shrink: 1; }
-.he-actions .open-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 26px; color: var(--ivory); }
+.he-actions .open-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 26px; color: var(--text); }
 .he-actions .open-sub { white-space: normal; }
 
-.he-actions .open.he-shut { background-color: #4A5864; border-color: #8694A2; border-bottom-color: #2F3A45; }
-.open.he-ask { background-color: #985A0C; }
-.he-actions .open.he-ask { border-color: #E2A24E; border-bottom-color: #8A5412; }
+.he-actions .open.he-shut { background-color: var(--card-shut); border-color: var(--card-over); border-bottom-color: var(--card-edge); }
+.open.he-ask { background-color: var(--ask); }
+.he-actions .open.he-ask { border-color: var(--ask-line); border-bottom-color: var(--ask-deep); }
 .open.he-ask .open-sub { color: #FFF1DC; }
 
-/* ---------- ana ekranın rengi: üç mekânda aynı çuha, mekâna göre yalnız ince kenar (--edge) değişir (#816) ---------- */
-.he-gauge-ico, .he-stat .he-state { color: var(--ivory-soft); }
-.he-stat .stat-value { color: var(--ivory); }
+/* ---------- ana ekranın rengi: üç mekânda aynı arduvaz, mekâna göre yalnız ince kenar (--edge) değişir (#816, #1154) ---------- */
+.he-gauge-ico, .he-stat .he-state { color: var(--text-soft); }
+.he-stat .stat-value { color: var(--text); }
 .he-stat .he-low { color: var(--alarm); }
-.btn.he-menu { background-color: var(--baize); border-color: var(--edge); border-bottom-color: var(--baize-deep); color: var(--ivory); }
-.btn.he-menu:hover { background-color: var(--baize-light); border-color: var(--ivory-soft); color: var(--ivory); }
-.btn.he-chip, .btn.he-chip:hover { background-color: rgba(0, 0, 0, 0); border-color: var(--edge); }
-.he-badge { background-color: var(--oxblood); color: var(--ivory); }
-.he-badge.warn { background-color: #A82330; color: #FFFFFF; }
-.he-badge.good { background-color: #1E6E42; color: #FFFFFF; }
-/* parlayan gösterge açık renge döner, yazısı koyulaşır */
-.he-stat.flash-good .stat-value, .he-stat.flash-bad .stat-value,
-.he-stat.flash-good .he-state, .he-stat.flash-bad .he-state { color: var(--ink); }
-.he-stat.flash-good .he-low, .he-stat.flash-bad .he-low { color: var(--ink-alarm); }
+.btn.he-menu { background-color: var(--slate); border-color: var(--edge); border-bottom-color: var(--card-edge); color: var(--text); }
+.btn.he-menu:hover { background-color: var(--slate-light); border-color: var(--card-over); color: var(--text); }
+.btn.he-chip { background-color: var(--card); }
+.btn.he-chip:hover { background-color: var(--slate-light); }
+.he-badge { background-color: var(--ruby); color: var(--text); }
+.he-badge.warn { background-color: var(--ruby); color: #FFFFFF; }
+.he-badge.good { background-color: var(--buy-light); color: #FFFFFF; }
+/* parlayan gösterge koyu yeşile ya da yakuta döner: yazı hep açık kalır, geçişte de okunur */
+.he-stat.flash-good .he-state, .he-stat.flash-bad .he-state, .he-stat.flash-good .he-low, .he-stat.flash-bad .he-low { color: var(--text); }
 
 .scrim.he-dim { background-color: rgba(10, 16, 24, 0.72); }
 .he-window { min-width: 640px; max-width: 1200px; max-height: 90%; padding: 20px 24px; }
-/* ---------- pencereler ve kartlar (#847): fildişi zemin, çuha başlık, mekânın ince kenarı. Düzen Hud.uss'teki gibidir ---------- */
-.panel { background-color: var(--ivory); border-color: var(--edge); }
-.move-window > .side-head, .he-window > .side-head { margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--baize); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
-.move-window > .side-head > .side-title, .he-window > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
-.move-window > .side-head > .x, .he-window > .side-head > .x { color: var(--ivory); }
-.move-window > .side-head > .x:hover, .he-window > .side-head > .x:hover { background-color: var(--baize-light); }
-/* küçük pencere (#907): ayarlar, kayıt ve onaylar. Aynı çuha başlık, kendi iç boşluğuyla */
+/* ---------- pencereler ve kartlar (#847, #1154): arduvaz zemin, koyu başlık, mekânın ince kenarı. Düzen Hud.uss'teki gibidir ---------- */
+.panel { background-color: var(--slate); border-color: var(--edge); color: var(--text); }
+.move-window > .side-head, .he-window > .side-head { margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--slate-deep); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.move-window > .side-head > .side-title, .he-window > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--text); }
+.move-window > .side-head > .x, .he-window > .side-head > .x { color: var(--text); }
+.move-window > .side-head > .x:hover, .he-window > .side-head > .x:hover { background-color: var(--slate-light); }
+/* küçük pencere (#907): ayarlar, kayıt ve onaylar. Aynı başlık, kendi iç boşluğuyla */
 .he-box { padding: 24px 28px 26px 28px; }
-.he-box > .side-head { min-height: 54px; margin: -24px -28px 12px -28px; padding: 8px 16px 8px 28px; flex-shrink: 0; background-color: var(--baize); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
-.he-box > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
-.he-box > .side-head > .x { color: var(--ivory); }
-.he-box > .side-head > .x:hover { background-color: var(--baize-light); }
-.btn { background-color: var(--sheet-card); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--ink); }
-.btn:hover { background-color: #FFFFFF; border-color: var(--sheet-edge); }
-.tab:hover { background-color: var(--sheet-soft); }
-.tab.on, .tab.on:hover { background-color: var(--baize); color: var(--ivory); }
-.btn.on, .btn.on:hover { background-color: var(--baize); border-color: var(--baize); border-bottom-color: var(--baize-deep); color: var(--ivory); }
-/* gece defteri krem kâğıt kalır, yalnız düğmesi uyar */
-.btn.paper-btn { background-color: var(--baize); border-color: var(--baize); border-bottom-color: var(--baize-deep); color: var(--ivory); }
-.btn.paper-btn:hover { background-color: var(--baize-light); }
-/* başlığın içindeki sekmeler: seçili olan fildişi */
-.he-window > .side-head .btn.vs-tab { background-color: var(--baize-light); border-color: var(--baize-line); border-bottom-color: var(--baize-deep); }
-.he-window > .side-head .btn.vs-tab .hint-text { color: var(--ivory); }
-.he-window > .side-head .btn.vs-tab.on { background-color: var(--ivory); border-color: var(--ivory); border-bottom-color: var(--sheet-edge); }
+.he-box > .side-head { min-height: 54px; margin: -24px -28px 12px -28px; padding: 8px 16px 8px 28px; flex-shrink: 0; background-color: var(--slate-deep); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.he-box > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--text); }
+.he-box > .side-head > .x { color: var(--text); }
+.he-box > .side-head > .x:hover { background-color: var(--slate-light); }
+.btn { background-color: var(--card); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text); }
+.btn:hover { background-color: var(--slate-light); border-color: var(--card-over); }
+/* kapalı düğme: yazısı solmaz, zemini söner (#1154) */
+.btn.off, .btn.off:hover { opacity: 1; translate: 0 0; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
+.btn.off .ico-3d { opacity: 0.45; }
+/* Hud.uss'in açık zemin için yazılmış ortak parçaları */
+.group, .stat-name, .rule-say, .decor-detail, .end-line { color: var(--text-soft); }
+.decor-note { color: var(--amber); }
+.x { color: var(--text); }
+.x:hover { background-color: var(--slate-light); }
+.opt { background-color: var(--card); border-color: var(--card-line); color: var(--text); }
+.opt:hover { border-color: var(--card-over); }
+.opt.on { background-color: var(--amber); border-color: var(--amber); color: var(--ink); }
+.tab { color: var(--text-soft); }
+.rig { background-color: var(--card); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text); }
+.rig:hover { background-color: var(--slate-light); border-color: var(--card-over); }
+.rig-state { opacity: 1; color: var(--text-soft); }
+.bar-line, .meter { background-color: var(--card-line); }
+.sw { border-color: var(--card-line); }
+.sw:hover { border-color: var(--card-over); }
+.sw.on { border-color: var(--amber); }
+/* kaydırma çubuğu: ince, oksuz, zemine gömülü (#1154) */
+.unity-scroller { opacity: 1; }
+.unity-scroller--vertical { width: 12px; min-width: 12px; margin-left: 4px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.unity-repeat-button { display: none; }
+.unity-scroller__slider { margin: 0; }
+.unity-base-slider__tracker { border-width: 0; border-radius: 6px; background-color: var(--slate-deep); }
+.unity-base-slider__dragger { border-width: 0; border-radius: 6px; background-color: var(--slate-line); }
+.unity-base-slider__dragger:hover { background-color: var(--card-over); }
+/* basılan her yer 1280x720'de en az 32 piksel (#1154). Deneme menüsü sıkışık kalır, onu oyuncu görmez */
+.btn, .tab, .opt, .step, .menu, .sw { min-height: var(--press); }
+.x, .sw { min-width: var(--press); min-height: var(--press); }
+.opt, Label.tab { -unity-text-align: middle-center; }
+.he-dev .btn, .he-dev .step { min-height: 34px; }
+.tab:hover { background-color: var(--slate-light); }
+.tab.on, .tab.on:hover { background-color: var(--amber); color: var(--ink); }
+.btn.on, .btn.on:hover { background-color: var(--amber); border-color: var(--amber); border-bottom-color: var(--amber-deep); color: var(--ink); }
+/* gece defteri ve gazete krem kâğıt kalır, yalnız düğmesi uyar */
+.btn.paper-btn { background-color: var(--slate); border-color: var(--slate); border-bottom-color: var(--card-edge); color: var(--text); }
+.btn.paper-btn:hover { background-color: var(--slate-light); color: var(--text); }
+/* başlığın içindeki sekmeler: seçili olan kehribar */
+.he-window > .side-head .btn.vs-tab { background-color: var(--card); border-color: var(--card-line); border-bottom-color: var(--card-edge); }
+.he-window > .side-head .btn.vs-tab .hint-text { color: var(--text); }
+.he-window > .side-head .btn.vs-tab.on { background-color: var(--amber); border-color: var(--amber); border-bottom-color: var(--amber-deep); }
 .he-window > .side-head .btn.vs-tab.on .hint-text { color: var(--ink); }
 .move-window > .side-head { margin: -20px -26px 10px -26px; }
-.he-window .opt { background-color: var(--sheet-card); border-color: var(--sheet-line); }
-.he-window .opt.on { background-color: var(--baize); border-color: var(--baize-deep); color: var(--ivory); }
-.he-window .meter, .map .meter { background-color: var(--sheet-line); }
+.he-window .opt { background-color: var(--card); border-color: var(--card-line); }
+.he-window .opt.on { background-color: var(--amber); border-color: var(--amber); color: var(--ink); }
+.he-window .meter, .map .meter { background-color: var(--card-line); }
 .he-page { width: 620px; max-height: 84%; padding: 26px 40px 30px 40px; }
 .he-page .end-title { margin: 0 0 14px 0; -unity-text-align: middle-center; }
 .he-list { flex-shrink: 1; }
-.he-more { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; height: 26px; color: #1F2D3B; }
-.he-more-text { font-size: 18px; margin: 0 8px 0 0; padding: 0; color: #1F2D3B; }
+.he-more { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; height: 26px; color: var(--text-soft); }
+.he-more-text { font-size: 18px; margin: 0 8px 0 0; padding: 0; color: var(--text); }
 .he-row { flex-direction: row; align-items: center; min-height: 38px; flex-shrink: 0; }
-.he-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: var(--sheet-text); }
-.he-value { font-size: 20px; margin: 0 8px; padding: 0; color: #1F2D3B; }
-.he-why { font-size: 18px; margin: -6px 0 6px 0; padding: 0; color: var(--sheet-text); white-space: normal; }
-.he-sum { min-height: 50px; border-top-width: 2px; border-color: var(--sheet-line); margin-top: 6px; }
+.he-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: var(--text-soft); }
+.he-value { font-size: 20px; margin: 0 8px; padding: 0; color: var(--text); }
+.he-why { font-size: 18px; margin: -6px 0 6px 0; padding: 0; color: var(--text-soft); white-space: normal; }
+.he-sum { min-height: 50px; border-top-width: 2px; border-color: var(--card-line); margin-top: 6px; }
 .he-sum .he-value { font-size: 24px; }
 .he-buttons { justify-content: center; margin-top: 20px; }
 .he-buttons .btn { padding: 10px 26px 10px 18px; }
 
 .he-title { background-color: rgba(13, 20, 30, 0.62); }
-.he-logo { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 104px; color: var(--ivory); letter-spacing: 10px; margin: 0 0 6px 0; padding: 0; }
-/* başlık ve duraklat menüsünün düğmeleri (#907): fildişi, asıl olan bordo. Eski modların .menu'sü Hud.uss'te aynı kalır */
-.he-menus .menu { padding: 11px 0 9px 0; background-color: var(--ivory); border-width: 2px; border-color: var(--sheet-line); border-bottom-width: 4px; border-bottom-color: var(--sheet-edge); color: var(--ink); }
-.he-menus .menu:hover { background-color: var(--sheet-card); border-color: var(--edge); }
-.he-menus .menu.main { background-color: var(--oxblood); border-color: var(--edge); border-bottom-color: var(--oxblood-deep); color: var(--ivory); }
-.he-menus .menu.main:hover { background-color: var(--oxblood-light); border-color: var(--ivory-soft); }
+.he-logo { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 104px; color: var(--text); letter-spacing: 10px; margin: 0 0 6px 0; padding: 0; }
+/* başlık ve duraklat menüsünün düğmeleri (#907): kart rengi, asıl olan yakut. Eski modların .menu'sü Hud.uss'te aynı kalır */
+.he-menus .menu { padding: 11px 0 9px 0; background-color: var(--card); border-width: 2px; border-color: var(--card-line); border-bottom-width: 4px; border-bottom-color: var(--card-edge); color: var(--text); }
+.he-menus .menu:hover { background-color: var(--slate-light); border-color: var(--edge); }
+.he-menus .menu.main { background-color: var(--ruby); border-color: var(--edge); border-bottom-color: var(--ruby-deep); color: var(--text); }
+.he-menus .menu.main:hover { background-color: var(--ruby-light); border-color: var(--amber-light); }
 .he-problem { font-size: 18px; color: var(--alarm); margin: 6px 0 0 0; }
 
 .he-dev { position: absolute; left: 20px; top: 104px; width: 500px; max-height: 76%; padding: 14px 18px; }

@@ -227,9 +227,9 @@ namespace Casino.Tycoon
                 var p = ctx.painter2D;
                 var center = ring.contentRect.center;
                 p.lineWidth = 5;
-                p.strokeColor = new Color32(214, 199, 164, 255);
+                p.strokeColor = new Color32(58, 71, 92, 255);
                 p.BeginPath(); p.Arc(center, center.x - 3, 0, 360); p.Stroke();
-                p.strokeColor = new Color32(28, 112, 85, 255);
+                p.strokeColor = new Color32(134, 219, 169, 255);
                 p.BeginPath(); p.Arc(center, center.x - 3, -90, -90 + 360 * chance); p.Stroke();
             };
         }

@@ -13,6 +13,6 @@
 .np-tonight { flex-direction: row; align-items: center; margin: 14px 0 0 0; padding: 8px 2px 0 2px; border-top-width: 2px; border-color: #2A2622; }
 .np-tonight-name { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; margin: 0 14px 0 0; padding: 0; color: #A8281F; }
 .np-tonight-text { flex-shrink: 1; font-size: 20px; margin: 0; padding: 0; white-space: normal; }
-.btn.np-next { align-self: center; margin: 18px 0 0 0; padding: 10px 44px; background-color: var(--baize); border-color: var(--baize); border-bottom-color: var(--baize-deep); }
-.btn.np-next:hover { background-color: var(--baize-light); }
+.btn.np-next { align-self: center; margin: 18px 0 0 0; padding: 10px 44px; background-color: var(--slate); border-color: var(--amber); border-bottom-color: var(--card-edge); }
+.btn.np-next:hover { background-color: var(--slate-light); }
 .np-next .hint-text { font-size: 19px; margin: 0; padding: 0; color: #F5EFDF; }

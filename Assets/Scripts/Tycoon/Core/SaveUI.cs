@@ -119,7 +119,7 @@ namespace Casino.Tycoon
             return box;
         }
 
-        /// Pencerenin çuha başlığı.
+        /// Pencerenin başlığı.
         static VisualElement Head(VisualElement box, string title) { var h = TycoonHud.Box("side-head", box); h.Add(Hud.Text(title, "side-title")); return h; }
 
         // ---------- ana menü (3 yuva) ----------

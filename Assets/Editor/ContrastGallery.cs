@@ -16,8 +16,8 @@ namespace Casino.EditorTools
         [MenuItem("Casino/Kontrast Galerisi")]
         public static void Run() => PlayGallery.Run("KONTRAST", Walk);
 
-        /// Okunan yazı için en az kontrast (WCAG AA) ve 1280x720'de basılan yer için en az boy.
-        const float Least = 4.5f, SmallestPress = 24;
+        /// Okunan yazı için en az kontrast (WCAG AA) ve 1280x720'de basılan yer için en az boy (#1154).
+        const float Least = 4.5f, SmallestPress = 32;
         static Game G => Game.I;
         static World W => World.I;
         static Events Events => G.Find<Events>();
@@ -99,6 +99,56 @@ namespace Casino.EditorTools
                         Check(Mathf.Min(high, wide) >= SmallestPress, $"{name}: .{cls} 1280x720'de {wide:0.0}x{high:0.0} px");
                     }
             }
+        }
+
+        // ---------- bütün ekranlar (#1154) ----------
+        /// Basılan yerler. Haritadaki tabela ve salondaki simge kendi boyunu taşır.
+        static readonly string[] Pressed = { "btn", "tab", "x", "opt", "step", "sw", "menu", "rig", "open", "look-head", "he-top-btn", "staff-role-btn", "old-pick", "br-pick", "sv-level", "rp-opens", "goal-pin" };
+        static readonly HashSet<string> told = new();
+
+        /// HE_READ=1 ile koşan her galeri, çektiği her resimde bütün yazıların kontrastını ve düğmelerin 1280x720'deki boyunu ölçer.
+        /// Zemini salon olan yazıya bakmaz: onların kendi dış çizgisi var.
+        public static void Look(VisualElement root, string at, int width)
+        {
+            if (GameMode.OldMenu) return; // eski modların arayüzü değişmez
+            float scale = width / root.worldBound.width;
+            foreach (var l in root.Query<Label>().ToList().Where(l => Seen(l) && Inside(l) && !string.IsNullOrWhiteSpace(l.text)))
+            {
+                if (Cover(l) < .6f || Moving(l)) continue;
+                float c = Contrast(l);
+                if (c < Least) Tell($"{l.GetClasses().LastOrDefault()} {c:0.0}", $"{at}: '{l.text.Replace('\n', ' ')}' (.{string.Join(".", l.GetClasses())}) kontrastı {c:0.00}");
+            }
+            if (width != 1280) return;
+            foreach (var b in root.Query<VisualElement>().ToList().Where(e => e.pickingMode == PickingMode.Position && Pressed.Any(e.ClassListContains) && Seen(e) && Inside(e)))
+            {
+                float high = b.worldBound.height * scale;
+                if (high < SmallestPress - .5f) Tell($"{string.Join(".", b.GetClasses())} {high:0}", $"{at}: .{string.Join(".", b.GetClasses())} '{b.Q<Label>()?.text}' {b.worldBound.width * scale:0.0}x{high:0.0} px");
+            }
+        }
+
+        static void Tell(string key, string what) { if (told.Add(key)) Problems.Add("OKUNMA " + what); }
+
+        /// Belirirken ya da kaybolurken yakalanan yazı ölçülmez. Kapalı düğme ölçülür: onun da yazısı okunur kalmalı.
+        static bool Moving(VisualElement e)
+        {
+            for (; e != null; e = e.parent) if (e.resolvedStyle.opacity < .99f && e.enabledInHierarchy && !e.ClassListContains("off") && !e.ClassListContains("shut")) return true;
+            return false;
+        }
+
+        /// Kayan listenin görünen parçasında mı?
+        static bool Inside(VisualElement e)
+        {
+            for (var p = e.parent; p != null; p = p.parent)
+                if (p is ScrollView v && !v.contentViewport.worldBound.Overlaps(e.worldBound)) return false;
+            return true;
+        }
+
+        /// Yazının arkasında ne kadar zemin var: 0 salon, 1 dolu kutu.
+        static float Cover(VisualElement e)
+        {
+            float open = 1;
+            for (; e != null; e = e.parent) open *= 1 - e.resolvedStyle.backgroundColor.a;
+            return 1 - open;
         }
 
         static bool Seen(VisualElement e)
