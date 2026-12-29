@@ -232,6 +232,7 @@ namespace Casino
             if (Drawn && retreat >= 0) StepBack(ref o);
             if (Drawn && heldBy) BeHeld(ref o);
             if (Drawn && holding) HoldGuest(ref o);
+            if (Drawn && toss != TossPose.None) TossMove(ref o);
             // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
             if (look.Elder && figure == null) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
             return o;
@@ -311,7 +312,8 @@ namespace Casino
             Act.Cheer => MoodFace.Happy,
             Act.Sad => MoodFace.Sad,
             Act.Fight => MoodFace.Angry,
-            _ when heldBy => MoodFace.Sad,
+            _ when heldBy || toss is TossPose.Teeter or TossPose.Stumble or TossPose.Air or TossPose.Pedal or TossPose.Tumble or TossPose.Flat or TossPose.Rise => MoodFace.Sad,
+            _ when toss is TossPose.Dust or TossPose.Limp => MoodFace.Angry,
             _ => FaceOf(gesture) ?? MoodFace.Neutral
         };
 
@@ -322,7 +324,7 @@ namespace Casino
             var want = WantedFace();
             if (want == shownFace) return;
             shownFace = want;
-            if (figure != null) { drawnSkin.sharedMesh = figure.Face(want, shownL, shownR); return; }
+            if (figure != null) { drawnSkin.sharedMesh = Worn(figure.Face(want, shownL, shownR)); return; }
             string key = want == MoodFace.Neutral ? "head" + look.Key : $"head|{want}|{look.Key}";
             var (m, s) = PersonMesh.Get(key, k => PersonMesh.Head(k, look, want));
             headFilter.sharedMesh = m;
@@ -352,11 +354,11 @@ namespace Casino
         void LateUpdate()
         {
             if (still > 0 && !real) return;
-            float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; if (dt > 0) Advance(dt); var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
+            float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; if (dt > 0) Advance(dt); var g = Target(); float k = 1 - Exp(-(toss != TossPose.None || heldBy ? 26 : act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
             // Temas bir kare geride kalmasın.
-            if (Boxing || Staggering || Parting || retreat >= 0) cur = g;
+            if (Boxing || Staggering || Parting || retreat >= 0 || Drawn && holding) cur = g;
             Apply();
         }
     }

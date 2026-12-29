@@ -717,6 +717,8 @@ namespace Casino
                 new Synth(.7f).Hiss(0, .018f, 2400, 1900, .8f, 170).Tone(0, .05f, 520, 360, .6f, 70).Hiss(.09f, .014f, 3200, 2700, .5f, 200).Tone(.24f, .14f, 425, 425, .32f, 2, Synth.Wave.Sine, .01f).Tone(.46f, .18f, 425, 425, .3f, 6, Synth.Wave.Sine, .01f).Done(.16f)),
             ("notes", () => // sayılan üç banknot ve tezgâha bırakılan deste
                 new Synth(.56f).Hiss(0, .07f, 2300, 4000, .8f, 40, .006f).Hiss(.12f, .07f, 2500, 4200, .7f, 40, .006f).Hiss(.24f, .08f, 2300, 3900, .75f, 36, .006f).Tone(.4f, .07f, 260, 180, .55f, 55).Hiss(.4f, .04f, 1500, 1000, .5f, 75).Done(.17f)),
+            ("thud", () => // kaldırıma düşen gövde: tok vuruş, küçük sekme, ayakkabının sürtmesi (#1210)
+                new Synth(.5f).Tone(0, .22f, 118, 44, 1, 16, Synth.Wave.Sine, .003f).Hiss(0, .06f, 700, 260, .8f, 46, .003f).Tone(.15f, .12f, 96, 52, .45f, 26).Hiss(.15f, .05f, 520, 280, .35f, 55).Hiss(.24f, .16f, 1500, 800, .16f, 12, .03f, .8f).Done(.42f)),
             ("tussle", () => // fedai araya girer: tok iki itiş, sürtünen kumaş
                 new Synth(.62f).Tone(0, .16f, 155, 78, 1, 24).Hiss(0, .07f, 1100, 600, .7f, 48).Hiss(.09f, .16f, 900, 1700, .4f, 11, .02f, .8f).Tone(.26f, .17f, 140, 70, .85f, 23).Hiss(.26f, .07f, 1000, 560, .6f, 48).Done(.36f)),
 
