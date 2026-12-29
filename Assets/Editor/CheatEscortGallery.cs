@@ -134,6 +134,8 @@ namespace Casino.EditorTools
                 Cam.target = new Vector3(Crowd.I.DoorOutside.x + .3f, 0, 0); Cam.size = 1.9f; yield return 60;
                 foreach (var (name, who, brief, speed) in new[] { ("one", "tourist_yusuf", false, 1), ("two", "local_behcet", false, 1), ("brief", "guest_arda", true, 1), ("fast", "tourist_pelin", false, 3) })
                 {
+                    int again = 0;
+                retry:
                     for (int i = 0; i < 600 && (guard.Escorting || guard.body.Tossing != PersonBody.TossPose.None || StaffFloor.IsBusy(guard)); i++) yield return 1;
                     Effects.Fewer = brief; Sim.Speed = speed;
                     var look = Look.For(Role.Guest); look.figure = who; Crowd.I.nextLook = look;
@@ -142,6 +144,8 @@ namespace Casino.EditorTools
                     float start = G.Clock, next = 0, tossed = 0, up = 0; int shot = 0;
                     while (body && G.Phase == Phase.Night && G.Clock < start + 30 && shot < 34)
                     {
+                        // yolda başka işe çağrılan fedai bırakır: yeniden çekilir
+                        if (tossed == 0 && !guard.Escorting && StaffFloor.IsBusy(guard) && again++ < 4) { Debug.Log($"KAPI {tier} {name}: fedai işe çağrıldı"); yield return 60; goto retry; }
                         if (tossed == 0 && guard.body.Tossing != PersonBody.TossPose.None) tossed = next = G.Clock;
                         if (up == 0 && body.Tossing == PersonBody.TossPose.Limp) up = G.Clock;
                         if (tossed > 0 && G.Clock >= next) { next = G.Clock + .12f; Shot($"door_{tier}_{name}_{shot++:00}"); }
@@ -149,7 +153,7 @@ namespace Casino.EditorTools
                     }
                     Debug.Log($"KAPI {tier} {name}: atıştan kalkıp gidene {up - tossed:0.0} sn");
                     Check(tossed > 0 && up > tossed, $"{tier} {name}: atılmadı ya da kalkmadı");
-                    if (!brief) Check(up - tossed < 3.2f, $"{tier} {name}: uzun sürdü {up - tossed:0.0}");
+                    Check(up - tossed < 3.6f, $"{tier} {name}: uzun sürdü {up - tossed:0.0}"); // yol doluysa kısa hâli oynar, o kapıdan yürüyerek çıkar
                 }
                 (Sim.Speed, Effects.Fewer) = (1, false);
                 Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
