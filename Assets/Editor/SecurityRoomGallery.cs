@@ -63,7 +63,7 @@ namespace Casino.EditorTools
             Check(G.Cash == cash - ItemStats.Price(desk), $"masanın bedeli: {cash - G.Cash}");
             var item = World.I.items[SecurityRoom.DeskOf(G).id];
             Look(area.center); BuildController.I.Select(item); yield return 60;
-            Check(Says("No guard: half power"), "masanın paneli boş masayı yazmıyor"); Shot("993/desk_empty"); yield return 3;
+            Check(Says("No bouncer: half power"), "masanın paneli boş masayı yazmıyor"); Shot("993/desk_empty"); yield return 3;
             foreach (var l in Root.Q(className: "staff-seat").Query<Label>().ToList()) Check(l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x <= l.contentRect.width + 1, "panelde kesilen yazı: " + l.text);
             // 4: fedai panelden atanır
             var guard = staff.ForceHire(Role.Guard); StaffFloor.Sync(true); yield return 5;
@@ -82,6 +82,12 @@ namespace Casino.EditorTools
             staff.Assign(guard, 0); BuildController.I.Select(null); yield return 3; BuildController.I.Select(World.I.items[World.I.data.items.Find(i => i.type == "camera").id]); yield return 30;
             Check(Says("Half power") && Zones.Power(G) == SecurityRoom.HalfPower, "fedai gidince yarım güç yazmıyor"); Shot("993/camera_half"); yield return 3;
             staff.Assign(guard, item.data.id); BuildController.I.Select(null); yield return 5;
+
+            // haksız oyun uyarısı sert kuralda yazar, yumuşakta yazmaz (#1166)
+            var dice = Catalog.Get("barbut").NewData(); (dice.x, dice.z) = (0, 0); HouseEdge.SetRule(dice, 1); var placed = World.I.Add(dice); yield return 5;
+            BuildController.I.Select(placed); yield return 30;
+            Check(Says("Over 10% average"), "sert masada haksız oyun uyarısı yok"); Shot("993/unfair"); yield return 3;
+            BuildController.I.Select(null); World.I.Remove(placed.data.id); yield return 5;
 
             // oda penceresi ve personel
             Click(MenuButton("Rooms")); yield return 10;

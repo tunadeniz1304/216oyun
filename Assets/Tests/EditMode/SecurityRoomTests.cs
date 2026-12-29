@@ -38,10 +38,10 @@ namespace Casino.Tests
             Open(tier);
             Assert.IsTrue(GameMode.Locked(Camera)); Assert.AreEqual("Needs a security room", Lock); Assert.AreEqual(Lock, GameMode.LockReason(Camera)); Assert.IsTrue(ItemShop.Conditional(Camera));
             Assert.IsTrue(rooms.Buy(Room), rooms.WhyNot(Room)); Assert.AreEqual("Needs a camera desk", Lock);
-            var desk = Desk(); Assert.AreEqual("Needs a guard at the desk", Lock);
-            var guard = staff.ForceHire(Role.Guard); Assert.AreEqual("Needs a guard at the desk", Lock, "kapıdaki fedai yetmez");
+            var desk = Desk(); Assert.AreEqual("Needs a bouncer at the desk", Lock);
+            var guard = staff.ForceHire(Role.Guard); Assert.AreEqual("Needs a bouncer at the desk", Lock, "kapıdaki fedai yetmez");
             staff.Assign(guard, desk.id); Assert.IsNull(Lock); Assert.IsFalse(GameMode.Locked(Camera));
-            staff.Fire(guard); Assert.AreEqual("Needs a guard at the desk", Lock);
+            staff.Fire(guard); Assert.AreEqual("Needs a bouncer at the desk", Lock);
         }
 
         [Test] public void The_first_venue_sells_no_camera_room_or_desk()
@@ -92,9 +92,9 @@ namespace Casino.Tests
         [Test] public void The_camera_panel_says_when_nobody_watches()
         {
             Open(); rooms.Buy(Room); var desk = Desk(); var c = Put("camera");
-            StringAssert.EndsWith(SecurityRoom.Alone, Zones.Note(g, c)); Assert.AreEqual(RobberyEvent.CameraHalf, RobberyEvent.BonusLine(g, c));
+            StringAssert.EndsWith(SecurityRoom.Alone, Zones.Note(g, c)); CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraShop); Assert.AreEqual(RobberyEvent.CameraHalf, RobberyEvent.BonusLine(g, c));
             staff.Assign(staff.ForceHire(Role.Guard), desk.id);
-            StringAssert.DoesNotContain(SecurityRoom.Alone, Zones.Note(g, c)); Assert.AreEqual(RobberyEvent.CameraBonus, RobberyEvent.BonusLine(g, c));
+            StringAssert.DoesNotContain(SecurityRoom.Alone, Zones.Note(g, c)); CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraBonus); Assert.AreEqual(RobberyEvent.CameraBonus, RobberyEvent.BonusLine(g, c));
         }
 
         [Test] public void The_guard_at_the_desk_is_not_at_the_door()
