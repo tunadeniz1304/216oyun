@@ -782,3 +782,8 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Puro dolabının modeli zaten kameraya bakıyordu (ön yüz `-z`). Arkasını gösteren F1 menüsüydü: dolabı ön duvara ters koyuyordu. Artık VIP odanın arka duvarına düz koyar. Oyuncunun kendi döndürdüğü dolap olduğu gibi kalır.
 - Bingoda oyuncular masanın ön yarısında, yan yana oturur (30 derecede bir). Yirmi koltuğun hepsi panoyu ve çağırıcıyı görür. Koltuk sayısı ve masanın kapladığı yer değişmedi.
 - Metal kül tablası, kibrit ve sigara paketi rulet, blackjack, poker ve Hi-Lo masalarındadır. Yalnız süstür, oyuna etkisi yoktur.
+
+## Semaver baştan çizildi (#1207, 29 Aralık 2026)
+- Dilimli pirinç gövde, önde kelebek anahtarlı musluk ve damla tası, gagası ve kulpu okunan porselen demlik. Ölçüsü ve yeri aynıdır.
+- Küçük bardakta cam oyunda görünmez, yalnız çayın rengi kalır. Bardağın ağzı bu yüzden opak ve açık renktir (`m2.py`, `teacup`). Başka eşyaların `teaglass`'ı değişmedi.
+- `Casino > Eşyaya Yakından Bak`, `HE_ITEMS` ile verilen eşyayı dört yandan, oyun kamerasından ve katalog resmiyle çeker.
