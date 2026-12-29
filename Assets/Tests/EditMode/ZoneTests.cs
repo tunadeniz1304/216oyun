@@ -89,7 +89,8 @@ namespace Casino.Tests
         [TestCase("cashier")] [TestCase("register")] [TestCase("bar")] public void Any_cash_point_in_sight_counts_even_with_a_safe(string type)
         {
             Open(); Put("safe", -7.5f, -8); var c = Hang("camera", 6); Assert.IsFalse(Zones.SeesCash(g), "yalnız kasa var, görünmüyor");
-            var desk = Put(type, 5, 3); Assert.IsTrue(Zones.SeesCash(g)); Assert.IsTrue(Zones.SeesCash(g, c)); Assert.AreEqual(RobberyEvent.CameraBonus, RobberyEvent.BonusLine(g, c));
+            if (type == "bar") g.Find<Staff>().ForceHire(Role.Bartender); // barmensiz bar çalışmaz
+            var desk = Put(type, 5, 3); Assert.IsNull(g.OutOfUse(desk), type); Assert.IsTrue(Zones.SeesCash(g)); Assert.IsTrue(Zones.SeesCash(g, c)); Assert.AreEqual(RobberyEvent.CameraBonus, RobberyEvent.BonusLine(g, c));
             g.Venue.hall.items.Remove(c); Assert.IsFalse(Zones.SeesCash(g), "kamera yok");
         }
 
