@@ -39,6 +39,19 @@ namespace Casino.Tests
             Assert.AreEqual("", ItemShop.Burden(New("plant")));
         }
 
+        [Test] public void Cards_tell_small_money_machines_extra_ones_are_decor_only()
+        {
+            Open(2);
+            foreach (var key in ClubMoneyNumbers.Types)
+            {
+                var d = New(key);
+                CollectionAssert.Contains(ItemShop.Details(d), "Up to 2 earn cash; extra ones are decor only.");
+                Assert.AreEqual(ClubMoneyNumbers.ExtraDecorShort, ItemShop.Gist(d));
+                Assert.LessOrEqual(ItemShop.Gist(d).Length, 26, key);
+                Assert.IsFalse(LangCheck.IsTurkish(ItemShop.Gist(d)), key);
+            }
+        }
+
         [Test] public void Card_values_use_their_own_icons_and_write_their_names_on_hover()
         {
             var old = Hud.I;

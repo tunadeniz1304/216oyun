@@ -14,6 +14,12 @@ namespace Casino.Tycoon
         public const int WithdrawMin = 20, WithdrawMost = 400;
         /// Her patlamış mısır arabası çöp ihtimalini biraz artırır.
         public const float LitterEach = .15f, LitterMost = .3f;
+        /// Her türden kaç tanesi para kazandırır? Fazlası dekor sayılır (#1162).
+        public const int Most = 2;
+        /// Dükkân kartında, eşya panelinde ve 3. makine konunca yazılan bilgi.
+        public const string ExtraDecorHint = "Up to 2 earn cash; extra ones are decor only.";
+        /// Dükkân kartının kısa satırı (en çok 26 harf).
+        public const string ExtraDecorShort = "2 earn cash; extra decor";
         public static readonly string[] Types = { "cashmachine", "photobooth", "cigmachine", "popcorn", "karaoke" };
 
         public static int Income(string type) => type switch
@@ -35,7 +41,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Some broke guests withdraw cash and play on; trust drops a little.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.CashMachine };
-        public override ItemStat MakeStats() => new() { price = 600 };
+        public override ItemStat MakeStats() => new() { price = 600, most = ClubMoneyNumbers.Most };
     }
 
     /// Fotoğraf kabini: küçük gelir ve biraz itibar.
@@ -46,7 +52,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns a little money and reputation every night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.PhotoBooth };
-        public override ItemStat MakeStats() => new() { price = 300 };
+        public override ItemStat MakeStats() => new() { price = 300, most = ClubMoneyNumbers.Most };
     }
 
     /// Sigara makinesi: duvar kenarında küçük, sabit gelir.
@@ -57,7 +63,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns a small, steady income every night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.CigaretteMachine };
-        public override ItemStat MakeStats() => new() { price = 150 };
+        public override ItemStat MakeStats() => new() { price = 150, most = ClubMoneyNumbers.Most };
     }
 
     /// Patlamış mısır arabası: küçük gelir, biraz çöp.
@@ -68,7 +74,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns a little money and makes a little more litter.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.PopcornCart };
-        public override ItemStat MakeStats() => new() { price = 120 };
+        public override ItemStat MakeStats() => new() { price = 120, most = ClubMoneyNumbers.Most };
     }
 
     /// Karaoke köşesi: sahnesi olmayan mekânda küçük gösteri.
@@ -79,7 +85,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns money as a small show, unless the venue has a stage.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.Karaoke };
-        public override ItemStat MakeStats() => new() { price = 400 };
+        public override ItemStat MakeStats() => new() { price = 400, most = ClubMoneyNumbers.Most };
     }
 
     /// Beş küçük gelir makinesinin kuralı: gece geliri tek satırda toplanır,
@@ -106,8 +112,8 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             if (G?.Venue?.hall is not { } hall) return;
-            int carts = 0;
-            foreach (var d in hall.items) if (d.type == "popcorn" && G.OutOfUse(d) == null) carts++;
+            int carts = 0, most = ItemStats.Of("popcorn") is { most: > 0 } stat ? stat.most : ClubMoneyNumbers.Most;
+            foreach (var d in hall.items) if (d.type == "popcorn" && G.OutOfUse(d) == null && ++carts >= most) break;
             if (carts > 0) m.Times(Decor.LitterTimes, 1 + Mathf.Min(ClubMoneyNumbers.LitterMost, carts * ClubMoneyNumbers.LitterEach), "Popcorn cart");
         }
 
@@ -124,16 +130,16 @@ namespace Casino.Tycoon
         {
             Unhook();
             if (BoatNight.Tonight || G?.Venue?.hall is not { } hall || G.Find<NightShift>()?.Sim is not { } night) return;
-            // Vending gibi mekândaki müşteri kadar satar: her türden en çok iki tane sayılır.
+            // Vending gibi mekândaki müşteri kadar satar: her türden ItemStat.most kadar (iki) sayılır.
             float share = Mathf.Clamp01(night.Guests.Count / (11f - G.Venue.tier));
             int income = fees, booths = 0;
             foreach (var type in ClubMoneyNumbers.Types)
             {
-                int count = 0;
+                int count = 0, most = ItemStats.Of(type) is { most: > 0 } stat ? stat.most : ClubMoneyNumbers.Most;
                 foreach (var d in hall.items)
                 {
                     if (d.type != type || G.OutOfUse(d) != null) continue;
-                    if (++count == 2) break;
+                    if (++count >= most) break;
                 }
                 income += count * Mathf.RoundToInt(ClubMoneyNumbers.Income(type) * share);
                 if (type == "photobooth") booths = count;

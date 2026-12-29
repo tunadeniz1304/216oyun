@@ -30,6 +30,6 @@ namespace Casino.Tycoon
         public override int Venue => 3;
         public override string Does => "Plays by itself every night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.GrandPiano };
-        public override ItemStat MakeStats() => new() { price = 2600, appeal = 5, comfort = 2 };
+        public override ItemStat MakeStats() => new() { price = 1800, appeal = 5, comfort = 2 };
     }
 }

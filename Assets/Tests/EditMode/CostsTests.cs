@@ -27,6 +27,15 @@ namespace Casino.Tests
         [TestCase(1)] [TestCase(2)] [TestCase(3)]
         public void Every_venue_has_its_own_rent(int tier) { Day(tier); Night(); Assert.AreEqual(-CostNumbers.Rent[tier - 1], Line(g.Report, "Rent")); }
 
+        /// #1162: kira, dengeli botun ölçülen gecelik kârının (docs/DENGE.md #1010) yanında erimesin.
+        [TestCase(1, 110)] [TestCase(2, 300)] [TestCase(3, 1700)]
+        public void Rent_stays_a_measured_share_of_the_nightly_profit(int tier, int expected)
+        {
+            float[] profit = { 850f, 4122f, 18918f };
+            Assert.AreEqual(expected, CostNumbers.Rent[tier - 1]);
+            Assert.That(CostNumbers.Rent[tier - 1] / profit[tier - 1], Is.InRange(.07f, .15f), $"{tier}. mekân kirası / kâr");
+        }
+
         [Test] public void Rooms_and_the_venue_share_one_rent_line()
         {
             Day(1, new Rooms()); g.Venue.hall.rooms.Add(new RoomZone { room = "Bar" }); g.Venue.hall.rooms.Add(new RoomZone { room = "Toilet" }); Assert.AreEqual(55, Rooms.Rent); Night();

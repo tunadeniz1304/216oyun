@@ -34,17 +34,18 @@ namespace Casino.Tests
             var d = Catalog.Get(Key).NewData();
             var table = new GameTable { type = Key, skill = 5, edge = HouseEdge.Edge(d) };
             Assert.AreEqual("Pass line", HouseEdge.Of(Key).rules.Single().name);
-            StringAssert.Contains("1.41%", EdgePanel.Say(d, 3));
+            Assert.AreEqual(1 / 12f, HouseEdge.Of(Key).rules.Single().edge, 1e-6f);
+            StringAssert.Contains("8.3%", EdgePanel.Say(d, 3));
             var dice = new Random(971);
             for (int i = 0; i < 100000; i++)
                 if (System.Math.Abs(table.Hand(100, dice)) != 100) Assert.Fail();
-            Assert.AreEqual(.0141, (double)table.take / table.bets, .0002);
+            Assert.AreEqual(1 / 12.0, (double)table.take / table.bets, .0002);
         }
 
         [Test] public void Late_arrivals_join_the_same_roll()
         {
             var plan = new NightPlan { seed = 971, tier = 3 };
-            plan.tables.Add(new GameTable { type = Key, seats = 8, edge = .0141f });
+            plan.tables.Add(new GameTable { type = Key, seats = 8, edge = 1 / 12f });
             var sim = new NightSim(plan);
             var players = sim.Bring(GuestType.Gambler, 8, gap: .25f);
             var rolls = new System.Collections.Generic.List<(float time, int sign)>();

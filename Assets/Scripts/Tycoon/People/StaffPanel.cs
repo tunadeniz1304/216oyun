@@ -555,6 +555,7 @@ namespace Casino.Tycoon
         {
             var job = TycoonHud.Box("staff-job", window);
             job.Add(Hud.Text("Crew: a dealer, a waiter and a bartender who come together.", "staff-about"));
+            job.Add(Hud.Text($"Hire all three for {Mathf.RoundToInt((1f - CrewNumbers.Fee) * 100)}% less than one by one, at normal wages.", "staff-gain"));
             job.Add(Hud.Text("If one leaves, all three leave.", "staff-gain"));
             var crew = S.Crew;
             var cards = TycoonHud.Box("staff-cards", window);
