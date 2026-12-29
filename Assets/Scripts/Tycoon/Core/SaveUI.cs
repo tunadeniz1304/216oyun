@@ -84,7 +84,7 @@ namespace Casino.Tycoon
         /// Enter ve Escape kısayolları açık olan kayıt penceresinde ya da dönüş özetinde çalışır.
         public static void HandleKeys()
         {
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             if (kb == null) return;
             if (overlay == null)
             {

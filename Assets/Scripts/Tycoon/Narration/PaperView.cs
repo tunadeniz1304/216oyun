@@ -52,7 +52,7 @@ namespace Casino.Tycoon
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             TryShow();
             Photograph();
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             if (Open && Time.frameCount > since && kb != null && !PauseMenu.On && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Close();
         }
 

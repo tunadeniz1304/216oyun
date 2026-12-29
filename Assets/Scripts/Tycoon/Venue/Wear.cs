@@ -328,11 +328,23 @@ namespace Casino.Tycoon
         public static bool Clickable(ItemData d) => HouseEdge.Of(d.type) != null || LiveOn(d.id) != null;
 
         // ---------- deneme ----------
+        internal void SetBroken(bool broken)
+        {
+            if (Hall == null) return;
+            VenueStats.DuringNight(G, () =>
+            {
+                foreach (var d in Hall.items)
+                    if (!broken) Mend(d);
+                    else if (ItemStats.Breaks(d.type)) d.broken = true;
+            });
+            Refresh();
+        }
+
         public override void Dev(DevMenu m)
         {
             void Set(int left) { if (Hall == null) return; foreach (var d in Hall.items) if (ItemStats.Breaks(d.type)) d.wear = 100 - left; Refresh(); }
             m.Button("Wear everything to 20", () => Set(20));
-            m.Button("Everything like new", () => { if (Hall != null) foreach (var d in Hall.items) Mend(d); Refresh(); });
+            m.Button("Everything like new", () => SetBroken(false));
             m.Button("Repair all", () => { if (WhyNotRepairAll() is { } why) { Hud.I?.Toast(why); return; } int n = RepairAll(); Hud.I?.Toast(n == 1 ? "Repaired 1 item" : $"Repaired {n} items", true); });
             m.Row("Breakdown chance", () => "x" + VenueStats.Number(G.Value(Mod.Breakdown)));
             m.Row("Most worn", () => Worst(d => true) is { } d ? $"{ItemNames.InText(d)} {Durability(d)}%" : "-");

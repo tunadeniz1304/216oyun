@@ -148,7 +148,7 @@ namespace Casino.Tycoon
                 saved.RemoveFromClassList("show");
             }
 
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             if (kb == null) return;
             if (!PhotoMode.On)
             {

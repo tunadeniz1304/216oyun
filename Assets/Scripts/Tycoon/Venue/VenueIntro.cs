@@ -257,7 +257,7 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             if (Venue == null) return;
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             if (kb != null && kb.enterKey.wasPressedThisFrame) Skip();
             else if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Stop();
             if (stopped) return;

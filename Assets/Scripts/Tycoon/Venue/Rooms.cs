@@ -275,10 +275,12 @@ namespace Casino.Tycoon
         static bool PaidFor(PaidList.Line line, RoomKind kind) => line.what == kind.ToString() || line.what.StartsWith(kind + " ");
 
         /// Yalnız satıştan kalkan oda satılır. Satılamıyorsa nedeni.
-        public string WhyNotSell(RoomKind kind)
+        public string WhyNotSell(RoomKind kind) => WhyNotClose(kind, false);
+
+        string WhyNotClose(RoomKind kind, bool dev)
         {
             if (!Has(kind)) return "Not yours yet";
-            if (!RoomDefs.Of(kind).retired) return "A room stays with the building";
+            if (!dev && !RoomDefs.Of(kind).retired) return "A room stays with the building";
             if (G.Phase != Phase.Day) return "Only by day";
             var left = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(Hall));
             foreach (var d in Inside(kind))
@@ -302,7 +304,37 @@ namespace Casino.Tycoon
         public bool Sell(RoomKind kind)
         {
             if (WhyNotSell(kind) != null) return false;
-            int back = SaleOf(kind);
+            CloseRoom(kind, SaleOf(kind));
+            return true;
+        }
+
+        // F1: kutu ve yer kuralları aynı, para el değiştirmez.
+        internal string ToggleRoom(RoomKind kind)
+        {
+            if (G.Phase != Phase.Day) return "Only by day";
+            if (Has(kind))
+            {
+                if (WhyNotClose(kind, true) is { } why) return why;
+                CloseRoom(kind, 0);
+                return null;
+            }
+            var r = Def(kind);
+            if (!OnSale.Exists(d => d.kind == kind) && !(r.retired && Lot(kind) != null)) return "Not available here";
+            if (!OpenAvailable(r)) return RoomOrder.NoSpace;
+            if (kind == RoomKind.Toilet) G.Find<Renovation>()?.WaterForToilet();
+            return null;
+        }
+
+        internal void FinishBuilding()
+        {
+            if (Hall == null || G.Phase != Phase.Day) return;
+            void Finish(LayoutData l) { foreach (var z in l.rooms) z.opens = 0; }
+            if (World.I && World.I.data == Hall) World.I.Extend(Finish);
+            else Finish(Hall);
+        }
+
+        void CloseRoom(RoomKind kind, int back)
+        {
             if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
             bool shown = World.I && World.I.data == Hall;
             foreach (var d in Inside(kind))
@@ -311,15 +343,16 @@ namespace Casino.Tycoon
             void Close(LayoutData l)
             {
                 string room = kind.ToString();
-                l.rooms.RemoveAll(z => z.room == room);
+                if (Def(kind).outside) l.works.Remove(room);
+                else if (Spread) RoomEdges.KeepPaint(l, () => l.rooms.RemoveAll(z => z.room == room));
+                else l.rooms.RemoveAll(z => z.room == room);
                 l.tiles.RemoveAll(t => t.room == room);
                 l.paints.RemoveAll(p => p.room == room);
             }
             if (shown) { World.I.Extend(Close); World.I.ClearUndo(); }
             else Close(Hall);
             Data.lines.RemoveAll(line => PaidFor(line, kind));
-            G.Add(Stat.Cash, back, RoomDefs.Of(kind).name);
-            return true;
+            if (back != 0) G.Add(Stat.Cash, back, RoomDefs.Of(kind).name);
         }
         /// Odadaki eşyalar, duvarındakilerle birlikte.
         static List<ItemData> Inside(RoomKind kind) => Area(kind) is { } area ? Hall.items.FindAll(d => area.Contains(HallPlan.Spot(Hall, d))) : new();
@@ -493,13 +526,16 @@ namespace Casino.Tycoon
         public void OpenAll()
         {
             foreach (var r in OnSale)
-            {
-                if (Has(r.kind) || G.Phase != Phase.Day) continue;
-                // oyuncu büyük odalar aldıysa kalanlar küçük sığabilir
-                float width = r.outside || HasPlace(r.kind, 0) ? 0 : Sizes(r.kind)[0];
-                if (r.outside || HasPlace(r.kind, width)) Open(r, width);
-            }
+                if (!Has(r.kind) && G.Phase == Phase.Day) OpenAvailable(r);
             G.Find<Renovation>()?.WaterForToilet();
+        }
+
+        bool OpenAvailable(RoomDef r)
+        {
+            float width = r.outside || HasPlace(r.kind, 0) ? 0 : Sizes(r.kind)[0];
+            if (!r.outside && !HasPlace(r.kind, width)) return false;
+            Open(r, width);
+            return true;
         }
         /// Deneme: yalnız müdür odasını bedava açar. false: alınamıyor (mekân, gündüz ya da yer).
         public bool OpenOffice() => OpenFree(RoomKind.Office);
