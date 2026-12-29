@@ -128,7 +128,7 @@ namespace Casino.Tests
         {
             order.Data.kind = Kind.Hands;
             order.Data.target = hit ? 1 : 50;
-            if (choice != Choice.Pending) order.Answer(choice == Choice.Accepted);
+            order.Data.choice = choice;
             Night(10);
         }
 

@@ -18,21 +18,26 @@ namespace Casino.Tycoon
             public int price;
             /// Tutma ihtimali; 1: güvenli araba. good ve poor: tutarsa ve tutmazsa müşteri çarpanı.
             public float chance, good, poor;
+            /// Araba salondayken soygun şansına eklenen pay (#994, arabaya göre #1235). Güvenlik odasında ekranların başında biri varsa yarısı.
+            public float robbery;
+            /// Zarın iki yüzünün ortalaması: arabanın beklenen müşteri çarpanı.
+            public float Average => chance * good + (1 - chance) * poor;
         }
         public static readonly Row[] All =
         {
-            new() { car = RaffleCar.City, key = "city", price = 5000, chance = 1, good = 1.1f, poor = 1.1f },
-            new() { car = RaffleCar.Classic, key = "classic", price = 8000, chance = .6f, good = 1.3f, poor = 1.05f },
-            new() { car = RaffleCar.Sport, key = "sport", price = 12000, chance = .5f, good = 1.6f, poor = 1.05f },
+            new() { car = RaffleCar.City, key = "city", price = 4000, chance = 1, good = 1.1f, poor = 1.1f, robbery = 0 },
+            new() { car = RaffleCar.Classic, key = "classic", price = 8000, chance = .6f, good = 1.3f, poor = 1.05f, robbery = .5f },
+            new() { car = RaffleCar.Sport, key = "sport", price = 13000, chance = .5f, good = 1.6f, poor = 1.05f, robbery = 1 },
         };
         public static Row Of(RaffleCar car) => Array.Find(All, r => r.car == car);
         public static Row Of(string key) => Array.Find(All, r => r.key == key);
         /// Kart kasada bu kadar varken gelir: üç araba da alınabilsin, salon da gelen kalabalığı kazanca çevirecek kadar kurulmuş olsun.
         public const int Ready = 16000;
-        public static string Say(float times) => $"+{Mathf.RoundToInt((times - 1) * 100)}% guests for {Nights} nights. {Thieves}";
-        public const string Thieves = "Draws thieves";
-        /// Araba salondayken soygun şansına eklenen pay (#994, öneri). Güvenlik odasında ekranların başında biri varsa yarısı.
-        public const float Robbery = .5f;
+        static string Guests(float times) => $"+{Mathf.RoundToInt((times - 1) * 100)}%";
+        /// Zar tutarsa (hit) ya da tutmazsa ne olur? Tutanın yanında ortalama da yazar: üç araba aynı ölçüyle karşılaştırılsın (#1235).
+        public static string Say(Row r, bool hit) => $"{Guests(hit ? r.good : r.poor)} guests for {Nights} nights" +
+            (hit && r.chance < 1 ? $", {Guests(r.Average)} on average" : "") + Thieves(r);
+        static string Thieves(Row r) => r.robbery <= 0 ? "" : r.robbery < 1 ? ". Draws thieves" : ". Draws many thieves";
         /// Son gecenin kaçıncı saniyesinde numara okunur (Tuning.NightLength içinde).
         public const float DrawAt = 58;
     }
@@ -95,12 +100,19 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             if (Crowd > 1) m.Times(Mod.Demand, Crowd, Why);
-            if (OnShow) m.Times(Press.RobberyTimes, 1 + RaffleNumbers.Robbery * (Guarded ? .5f : 1), Why);
+            if (OnShow) m.Times(Press.RobberyTimes, 1 + Row.robbery * (Guarded ? .5f : 1), Why);
         }
         /// Güvenlik odası çalışıyor mu: oda var, masasında bir fedai oturuyor.
         bool Guarded => Rooms.Ready(RoomKind.Security) && SecurityRoom.Manned(G);
         /// Çekilişin müşteri çarpanı, araba salonda değilse 1. Ayakta bakana yer gerekmediği için salonun tavanı da bu kadar yükselir (NightShift.Plan).
         internal float Crowd => off || !OnShow ? 1 : Data.hit ? Row.good : Row.poor;
+
+        /// Arabanın bu gece çektiği hırsızların beklenen zararı. Denge botu okur.
+        internal float ThievesCost()
+        {
+            float times = 1 + Row.robbery * (Guarded ? .5f : 1);
+            return RobberyEvent.Risk(G) * (1 - 1 / times) * (1 - RobberyEvent.Block(G)) * RobberyEvent.LossOf(G);
+        }
 
         // ---------- stand ----------
         static ItemData NewStand(LayoutData l, RaffleCar car)
@@ -271,8 +283,8 @@ namespace Casino.Tycoon
         /// Tutmasa da parası ödenmiştir.
         public override StatChange[] FailEffects(string key) => RaffleNumbers.Of(key) is { chance: < 1 } r ? new[] { Change(Stat.Cash, -r.price) } : None;
         public override float? Chance(string key) => RaffleNumbers.Of(key) is { chance: < 1 } r ? r.chance : null;
-        public override string Note(string key) => RaffleNumbers.Of(key) is { } r ? RaffleNumbers.Say(r.good) : null;
-        public override string FailNote(string key) => RaffleNumbers.Of(key) is { chance: < 1 } r ? RaffleNumbers.Say(r.poor) : null;
+        public override string Note(string key) => RaffleNumbers.Of(key) is { } r ? RaffleNumbers.Say(r, true) : null;
+        public override string FailNote(string key) => RaffleNumbers.Of(key) is { chance: < 1 } r ? RaffleNumbers.Say(r, false) : null;
         public override Outcome Choose(string key) => Raffle.Begin(RaffleNumbers.Of(key)?.car ?? RaffleCar.None) ? Outcome.Done : Outcome.Failed;
     }
 }
