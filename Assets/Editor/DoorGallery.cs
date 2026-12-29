@@ -19,7 +19,7 @@ namespace Casino.EditorTools
         static VisualElement Door => Root.Q(className: "he-bottom").Q(className: "open");
         static string Said => Door.Q<Label>(className: "open-sub").text;
         /// Olağan gecede düğmede yalnız toplam yazar, dökümü ipucundadır (#839).
-        static string Line => Said.EndsWith(" tonight") && Said.StartsWith("−") ? Door.tooltip : Said;
+        static string Line => Said.StartsWith("Costs tonight: ") && !Said.Contains(" and the ") ? Door.tooltip : Said;
         static string NoCash => $"You have no cash to pay winners. Costs {Lang.Money(G.Find<Costs>().Tonight)}";
 
         static IEnumerator Walk()
@@ -41,7 +41,7 @@ namespace Casino.EditorTools
             var d = Catalog.Get("hilo").NewData(); d.x = d.z = 0;
             World.I.Add(d); yield return 5;
             G.Find<Staff>().FillTables(); yield return 60;
-            Check(Said == $"−{Lang.Money(G.Find<Costs>().Tonight)} tonight", $"kısa gider: {Said}");
+            Check(Said == $"Costs tonight: {Lang.Money(G.Find<Costs>().Tonight)}", $"kısa gider: {Said}");
             Check(G.Find<FirstNight>().Guiding && Line.StartsWith("Rent $110 + wages "), $"ilk gece: {Line}");
             for (var e = All("first"); e.MoveNext();) yield return e.Current;
             G.Find<FirstNight>().Again(false);
@@ -60,8 +60,12 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 5000, "Test"); G.Set(Stat.Heat, 72, "Test"); yield return 15;
             Check(Line.StartsWith("Raid risk 8% tonight. Costs $"), $"baskın uyarısı: {Line}");
             for (var e = All("raid"); e.MoveNext();) yield return e.Current;
-            G.Set(Stat.Cash, 250, "Test"); yield return 15;
-            Check(Line == "Raid risk 8%. A bribe costs $400, you have $250", $"kaçış parası yok: {Line}");
+            string keep = Lang.Money(G.Find<Costs>().SafeCash); // ısı da yüksek kasa da az: ikisi birlikte (#1139)
+            G.Set(Stat.Cash, 450, "Test"); yield return 15;
+            Check(Line == $"Raid risk 8%. Low cash: keep {keep} for winners", $"ısı ve az kasa: {Line}");
+            for (var e = All("raid_low"); e.MoveNext();) yield return e.Current;
+            G.Set(Stat.Cash, 390, "Test"); yield return 15;
+            Check(Line == $"Raid risk 8%. Low cash: bribe $400, winners {keep}", $"kaçış parası yok: {Line}");
             for (var e = All("trapped"); e.MoveNext();) yield return e.Current;
             var gauge = Root.Q("gauge Heat");
             using (var over = PointerEnterEvent.GetPooled()) { over.target = gauge; gauge.SendEvent(over); }
@@ -70,7 +74,7 @@ namespace Casino.EditorTools
             for (var e = All("heat_tip"); e.MoveNext();) yield return e.Current;
             using (var leave = PointerLeaveEvent.GetPooled()) { leave.target = gauge; gauge.SendEvent(leave); }
             G.Core.night = night; G.Set(Stat.Heat, 0, "Test"); G.Set(Stat.Cash, 300, "Test"); yield return 15;
-            Check(Line.StartsWith("Low cash: biggest win $") && Line.Contains(", you have $300. Costs $"), $"büyük kazanç: {Line}");
+            Check(Line.StartsWith($"Low cash: $300, keep {keep} for winners. Costs $"), $"az kasa: {Line}");
             for (var e = All("win"); e.MoveNext();) yield return e.Current;
 
             // ---------- boş kasa: önce sorar, sonra açar ----------
@@ -93,24 +97,78 @@ namespace Casino.EditorTools
             for (var e = All("shut"); e.MoveNext();) yield return e.Current;
             G.Set(Stat.Cash, 5000, "Test"); yield return 5;
 
+            // ---------- borç taksidi (#1139) ----------
+            var debt = G.Find<Debt>();
+            Check(debt.Borrow(Lender.Shark, 1000), "borç alınamadı: " + debt.WhyNot(Lender.Shark, 1000)); yield return 15;
+            Check(Door.tooltip.Contains(" + loan $260 = ") && Said == $"Costs tonight: {Lang.Money(G.Find<Costs>().Tonight)}", $"taksit: {Said}, {Door.tooltip}");
+            for (var e = All("loan"); e.MoveNext();) yield return e.Current;
+            debt.PayOff(Lender.Shark); yield return 5;
+
+            // ---------- 2. mekân, beş masa, $2,000 kasa (#1139) ----------
+            G.Set(Stat.Cash, 200000, "Test");
+            Check(G.Find<Moving>().Jump(2) == null, "kulübe geçilemedi"); yield return 2;
+            if (IntroStage.I) IntroStage.I.End();
+            G.Find<FirstNight>().Again(false);
+            foreach (string type in new[] { "hilo", "hilo", "barbut", "blackjack", "poker" }) { Put(type); G.Find<Staff>().ForceHire(Role.Dealer); yield return 2; }
+            G.Find<Staff>().FillTables(); yield return 20;
+            G.Set(Stat.Trust, 50, "Test"); G.Set(Stat.Heat, 0, "Test"); G.Set(Stat.Cash, 2000, "Test"); yield return 40;
+            Debug.Log($"KAPI kulüp: en büyük kazanç {Lang.Money(G.Find<Costs>().BiggestWin)}, sınır {Lang.Money(G.Find<Costs>().SafeCash)}: {Line}");
+            Check(G.Find<Costs>().BiggestWin <= 2000 && Line.StartsWith("Low cash: $2,000, keep $"), $"kulüpte $2,000: {Line}");
+            for (var e = All("club_low"); e.MoveNext();) yield return e.Current;
+
             // ---------- dolu kumarhane: en uzun satır ----------
             Check(G.Find<Moving>().Jump(3) == null, "kumarhaneye geçilemedi"); yield return 2;
             if (IntroStage.I) IntroStage.I.End();
             G.Find<FirstNight>().Again(false);
             CasinoVenue.Furnish(G);
-            G.Find<Wear>().SetFund(2); G.Find<CityNights>().Data.hotel = CityNights.Shuttle; // beş gider de yazsın
+            G.Find<Wear>().SetFund(2); // dökümde "other" de yazsın
             G.Set(Stat.Cash, 150000, "Test"); G.Set(Stat.Heat, 0, "Test"); yield return 200;
             string said = Line;
             Debug.Log("KAPI kumarhane: " + said);
             Check(said.StartsWith("Rent $") && said.Contains(" + other $"), $"kumarhane: {said}");
+            G.Find<CityNights>().Data.hotel = CityNights.Shuttle; yield return 60;
+            Check(Line.EndsWith(" and the shuttle's fares"), $"servis: {Line}");
             for (var e = All("casino"); e.MoveNext();) yield return e.Current;
             G.Find<CityNights>().Data.hotel = CityNights.Deal; yield return 60;
             Check(Line.EndsWith(" and the hotel's share"), $"otelin payı: {Line}");
             for (var e = All("hotel"); e.MoveNext();) yield return e.Current;
-            G.Set(Stat.Cash, 8932, "Test"); G.Set(Stat.Heat, 87, "Test"); G.Core.night = 46; yield return 60;
-            Check(Line == "Raid risk 18%. A bribe costs $12,000, you have $8,932", $"kumarhanede kaçış parası yok: {Line}");
+            keep = Lang.Money(G.Find<Costs>().SafeCash);
+            Debug.Log($"KAPI kumarhane sınırı: {keep}, en büyük kazanç {Lang.Money(G.Find<Costs>().BiggestWin)}");
+            G.Set(Stat.Cash, G.Find<Costs>().SafeCash - 1, "Test"); yield return 60;
+            Check(Line.StartsWith("Low cash: $") && Line.Contains($", keep {keep} for winners. Costs $"), $"kumarhanede az kasa: {Line}");
+            for (var e = All("casino_low"); e.MoveNext();) yield return e.Current;
+            int poor = Mathf.Min(8932, G.Find<Costs>().SafeCash - 1);
+            G.Set(Stat.Cash, poor, "Test"); G.Set(Stat.Heat, 87, "Test"); G.Core.night = 46; yield return 60;
+            Check(Line == $"Raid risk 18%. Low cash: bribe $12,000, winners {keep}", $"kumarhanede kaçış parası yok: {Line}");
             for (var e = All("casino_trapped"); e.MoveNext();) yield return e.Current;
+            for (var e = Unpaid(); e.MoveNext();) yield return e.Current;
             Back(); EditorApplication.quitting -= Back;
+        }
+
+        /// Kasası boş gibi davranan dolu kumarhanede gece: ilk ödenemeyen kazançta bildirim çıkar, ötekilerde çıkmaz (#1139).
+        static IEnumerator Unpaid()
+        {
+            G.Set(Stat.Cash, 90000, "Test"); G.Set(Stat.Heat, 0, "Test"); yield return 5;
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            var sim = G.Find<NightShift>().Sim;
+            sim.Till = () => 0;
+            int told = 0, first = 0; bool was = false;
+            float last = Time.realtimeSinceStartup + 60;
+            Hud.I.SetSpeed(3);
+            while (G.Phase == Phase.Night && Time.realtimeSinceStartup < last && (sim.Unpaid < 6 || was))
+            {
+                bool now = Hud.I.ToastBox != Rect.zero && Root.Query<Label>().ToList().Exists(l => l.text.StartsWith("No cash for a "));
+                if (now && !was)
+                {
+                    told++;
+                    if (told == 1) { first = sim.Unpaid; yield return 12; TextFit.Look(Root, "unpaid"); Shot("door_unpaid"); }
+                }
+                was = now;
+                yield return 1;
+            }
+            Hud.I.SetSpeed(1);
+            Debug.Log($"KAPI ödenemeyen kazanç: {sim.Unpaid}, bildirim: {told}, ilk bildirimde {first}");
+            Check(sim.Unpaid >= 2 && told == 1, $"{sim.Unpaid} ödenemeyen kazançta {told} bildirim");
         }
 
         static void Put(string type) { if (GuideView.FreeSpot(World.I, Catalog.Get(type).NewData()) is { } d) World.I.Add(d); else Problems.Add(type + " konamadı"); }

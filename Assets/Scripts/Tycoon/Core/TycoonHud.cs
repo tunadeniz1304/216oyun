@@ -480,7 +480,7 @@ namespace Casino.Tycoon
         /// Kasa kaçışa yetmiyorsa daha erken, kenar ışığıyla birlikte uyarır (#539).
         const float TrappedHeat = HeatLight.From;
         public enum DoorLook { Ready, Warn, Ask, Shut }
-        /// Kapı düğmesinin tek satırı: kapalıysa nedeni, sorulacaksa soru, ısı yüksekse baskın, kasa büyük bir kazanca yetmiyorsa o, yoksa bu gecenin gideri. Uyarılar üst üste yazılmaz.
+        /// Kapı düğmesinin tek satırı: kapalıysa nedeni, sorulacaksa soru, ısı yüksekse baskın, kasa kazançlara yetmeyebilirse o, yoksa bu gecenin gideri. Isı da yüksek kasa da azsa satır ikisini kısaca söyler (#1139).
         public static (string text, DoorLook look) DoorLine(Game g)
         {
             if (g.WhyClosed() is { } why) return (why, DoorLook.Shut);
@@ -496,14 +496,17 @@ namespace Casino.Tycoon
                 return (ask + end, asked ? DoorLook.Ask : DoorLook.Warn);
             }
             if (g.Find<Costs>() is not { } costs) return ("Ready for the night", DoorLook.Ready);
-            int heat = Mathf.RoundToInt(g.Get(Stat.Heat));
+            int heat = Mathf.RoundToInt(g.Get(Stat.Heat)), keep = costs.SafeCash;
+            bool low = g.Cash < keep;
             if (RaidRisk.Chance(g) > 0)
             {
-                if (heat >= TrappedHeat && RaidRisk.Trapped(g)) return ($"Raid risk {RaidRisk.Percent(g)}. A bribe costs {Lang.Money(RaidRisk.Bribe(g))}, you have {Lang.Money(g.Cash)}", DoorLook.Warn);
-                if (heat >= RaidHeat) return ($"Raid risk {RaidRisk.Percent(g)} tonight. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
+                string raid = $"Raid risk {RaidRisk.Percent(g)}";
+                if (heat >= TrappedHeat && RaidRisk.Trapped(g))
+                    return (raid + (low ? $". Low cash: bribe {Lang.Money(RaidRisk.Bribe(g))}, winners {Lang.Money(keep)}"
+                        : $". A bribe costs {Lang.Money(RaidRisk.Bribe(g))}, you have {Lang.Money(g.Cash)}"), DoorLook.Warn);
+                if (heat >= RaidHeat) return (raid + (low ? $". Low cash: keep {Lang.Money(keep)} for winners" : $" tonight. Costs {Lang.Money(costs.Tonight)}"), DoorLook.Warn);
             }
-            int win = costs.BiggestWin;
-            if (g.Cash < win) return ($"Low cash: biggest win {Lang.Money(win)}, you have {Lang.Money(g.Cash)}. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
+            if (low) return ($"Low cash: {Lang.Money(g.Cash)}, keep {Lang.Money(keep)} for winners. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
             return (costs.Bill, DoorLook.Ready);
         }
         /// Düğmede yazan: olağan gecede yalnız toplam gider, dökümü üstüne gelince. Uyarı, soru ve otelin payı kısalmaz.
