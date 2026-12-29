@@ -125,6 +125,7 @@ namespace Casino.EditorTools
             PlayGallery.Shot("goals_7_map_open");
             Click(Root.Q(className: "map-buy"));
             yield return 5;
+            Click(Root.Query(className: "old-pick").Last()); yield return 3; // sat (#1140)
             Click(Root.Q(className: "move-go")); // kim gelecek (MoveView)
             yield return 5;
             Check(G.Venue.tier == 2, "kulüp alınamadı");

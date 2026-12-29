@@ -68,37 +68,37 @@ namespace Casino.Tycoon
         }
 
         // ---------- taşınma ekranı ----------
-        /// Bırakılan mekân ne olacak? Baştaki seçim satmak.
+        /// Bırakılan mekân ne olacak? Baştan seçili gelmez (#1140).
         public static void MovePanel(OldVenues old, Game g, VisualElement panel)
         {
-            old.Chosen = null;
+            old.Unpick();
             var v = g.Venue;
             var box = TycoonHud.Box("old-move", panel, true);
             box.styleSheets.Add(Style);
             // ekran ödemeden kapanırsa seçim unutulur
-            box.RegisterCallback<DetachFromPanelEvent>(_ => old.Chosen = null);
+            box.RegisterCallback<DetachFromPanelEvent>(_ => old.Unpick());
             box.Add(Hud.Text($"What happens to the {Lower(v)}?", "old-title"));
             var row = TycoonHud.Box("old-picks", box);
 
             // satışta eşyalar ve kalan personel de gider: oyuncu bunu ödemeden önce okur
-            var fate = Hud.Text(Fate(null), "old-own");
+            var fate = Hud.Text("Pick a manager to keep it, or sell it.", "old-own");
             var picks = new List<VisualElement>();
             void Pick(Worker w, params string[] lines)
             {
-                var pick = TycoonHud.Box("old-pick" + (w == null ? " on" : ""), row, true);
+                var pick = TycoonHud.Box("old-pick", row, true);
                 picks.Add(pick);
                 pick.Add(Hud.Text(lines[0], "old-pick-name"));
                 for (int i = 1; i < lines.Length; i++) pick.Add(Hud.Text(lines[i], "old-pick-line"));
                 pick.RegisterCallback<ClickEvent>(_ =>
                 {
                     Sfx.Play("click");
-                    old.Chosen = w;
+                    old.Pick(w);
                     fate.text = Fate(w);
                     foreach (var other in picks) other.EnableInClassList("on", other == pick);
                 });
             }
             foreach (var w in old.Candidates)
-                Pick(w, w.name, $"Skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))} a night",
+                Pick(w, w.name, $"Skill {w.skill}, loyalty {w.loyalty}", $"Wage {Lang.Money(OldVenues.WageAt(v, w))} a night",
                     $"About {Signed(old.EarnedBy(v, w) - old.CostOf(v, w))} a night");
             // boşaltılan salon müdürle daha az kazanır (#985); satış fiyatı değişmez
             if (Mathf.RoundToInt((1 - old.LeftIn(v.hall)) * 100) is > 0 and var less)

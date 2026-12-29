@@ -87,6 +87,7 @@ namespace Casino.EditorTools
                 Shot($"5_move_{tier}_nobody");
                 Click(Root.Query(className: "btn").ToList().Find(b => b.Q<Label>()?.text == "Everyone"));
                 yield return 3;
+                Click(Root.Query(className: "old-pick").Last()); yield return 3; // sat (#1140)
                 Click(Root.Q(className: "move-go"));
                 yield return 5;
                 while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }

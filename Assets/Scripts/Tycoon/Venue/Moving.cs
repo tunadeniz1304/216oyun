@@ -23,12 +23,13 @@ namespace Casino.Tycoon
         public static float ReputationAfter(float now) => Mathf.Max(0, now - Reputation);
         public static float HeatAfter(float now) => now * HeatLeft;
         /// Taşınınca kasada kalan ve orada bir baskın rüşvetinin tutacağı (#742): kasasını boşaltan, ilk baskında oyunu kaybedebilir.
-        public static string BribeLine(Game g, VenueDef to)
+        /// sale: eski mekân satılıyorsa taşınınca gelecek para (#1140).
+        public static string BribeLine(Game g, VenueDef to, int sale = 0)
         {
-            int left = g.Cash - CostOf(g, to), bribe = PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
+            int left = g.Cash - CostOf(g, to) + sale, bribe = PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
             return $"After moving you will have {Lang.Money(left)}. A raid bribe there costs {Lang.Money(bribe)}.";
         }
-        public static bool BribeShort(Game g, VenueDef to) => g.Cash - CostOf(g, to) < PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
+        public static bool BribeShort(Game g, VenueDef to, int sale = 0) => g.Cash - CostOf(g, to) + sale < PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
     }
 
     /// Bir mekândan ötekine geçiş, her mekân için ortak: itibar ve ısı, arkada kalan mekânların listesi, açılış gecesi.

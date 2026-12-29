@@ -30,12 +30,12 @@ namespace Casino.EditorTools
 
         static IEnumerator Walk()
         {
-            // ---------- müdürsüz geçiş: baştaki seçim satmak ----------
+            // ---------- müdürsüz geçiş: önce seçilir (#1140) ----------
             for (var e = BackRoom(); e.MoveNext();) yield return e.Current;
             for (var e = ToMoveScreen(2); e.MoveNext();) yield return e.Current;
             Check(Root.Query(className: "old-pick").ToList().Count == 4, "üç aday ve satış yok");
             Check(Texts(MoveWindow).Any(t => t.Contains("starts empty")), "yeni mekânın boş başladığı yazmıyor");
-            Check(Root.Query(className: "old-pick").ToList().Find(p => p.ClassListContains("on"))?.Q<Label>().text == "Sell it", "baştaki seçim satmak değil");
+            Check(Root.Query(className: "old-pick").ToList().All(p => !p.ClassListContains("on")) && Root.Q(className: "move-go").ClassListContains("off"), "seçilmeden taşınılabiliyor");
             Shot("1_move");
             Move("1_move");
             foreach (var (w, h) in new[] { (1024, 768), (1920, 1080) })
@@ -61,6 +61,9 @@ namespace Casino.EditorTools
             Click(Root.Q(className: "map-buy"));
             yield return Quiet;
             int cash = G.Cash;
+            Click(Root.Query(className: "old-pick").Last());
+            yield return 3;
+            Shot("2_move_sell");
             Click(Root.Q(className: "move-go"));
             yield return 5;
             while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }

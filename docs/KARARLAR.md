@@ -666,3 +666,8 @@ Bedel, kira ve sayılar öneridir.
 - Para çekme makinesi çekiş başına güveni 0,1 düşürür (0,5 idi). Eski sayı kumarhanede güveni her gece eritiyor, kazandırdığından fazlasını kaybettiriyordu.
 - Cam bar kulüpte $3.000, kumarhanede $6.000. Oda istemeden bar odasıyla aynı içkiyi satar; $1.900 iken bar odası açmanın anlamı kalmıyordu.
 - Paketle gelen eşyanın satış değeri kumarhaneye taşınınca artmaz.
+
+## Taşınma ekranında satış (#1140)
+- Eski mekâna ne olacağı baştan seçili gelmez: müdür ya da "Sell it" seçilmeden taşınılamaz. Kendi müdürün kalıyorsa seçim istenmez.
+- Satış seçiliyse kasa ve rüşvet uyarısı satış parasını sayar. Mekânın bedeli yine taşınmadan önceki kasadan ödenir.
+- Müdür kartında sadakat da yazar.
