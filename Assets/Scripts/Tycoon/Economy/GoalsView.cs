@@ -239,7 +239,7 @@ namespace Casino.Tycoon
 
             panel.Clear();
             panel.EnableInClassList("ready", check?.Ok == true);
-            if (next == null) panel.Add(Hud.Text("YOUR TITLE", "goals-head"));
+            panel.Add(Hud.Text(next == null ? "YOUR TITLE" : "NEXT VENUE", "goals-head")); // başlıksız mekân adı, bulunduğun yer sanılıyordu
             var row = TycoonHud.Box("goals-row", panel);
             row.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
             if (check != null) foreach (var t in check.terms) Stamp(row, t);

@@ -97,6 +97,14 @@ namespace Casino.Tests
             while (!round.Ready) round.Step(.05f);
             Assert.IsNotEmpty(said);
             foreach (var sound in said) CollectionAssert.Contains(TableSounds.All, sound);
+            Assert.AreEqual("coinpusher", GamePacks.Of(Key).HandSound);
+            Assert.AreEqual("coinpusher", HallSounds.SoundOf(Key));
+            Assert.AreEqual("coinpusher", TableSounds.Of(Key));
+            Assert.IsTrue(TableSounds.Main("coinpusher"));
+            Assert.IsTrue(SoundKit.All.Any(s => s.name == "coinpusher"));
+            CollectionAssert.Contains(said, "coinpusher", "jeton düşüşü kendi sesiyle duyulur");
+            CollectionAssert.Contains(said, "chips", "kazanan jetonlar tepsiye dökülür");
+            CollectionAssert.DoesNotContain(said, "clack", "çarkıfelek sesi kalmadı");
         }
 
         [Test] public void A_night_is_played_reported_and_saved()
