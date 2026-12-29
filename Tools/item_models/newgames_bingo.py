@@ -3,13 +3,13 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 IT.clear()
 # BingoShapes.cs ile aynı: masaların ortası, oyuncuların açısı (önden, panoya sırtı dönük olan yok), kartın uzaklığı, küre
-TABLES=((-.98,-1.4),(.98,-1.4),(-.98,.45),(.98,.45)); SEATS=(-210,-150,-90,-30,30); CARD=.3; GLOBE=(1.42,1.95,1.02)
+TABLES=((-.98,-1.3),(.98,-1.3),(-.98,.45),(.98,.45)); SEATS=(-150,-120,-90,-60,-30); CARD=.4; GLOBE=(1.42,1.95,1.02)
 @item(2)
 def bingo():
     # sahne ve pano
     B(0,1.95,0,3.7,.95,.22,'wood:mahog',.02); TU([(-1.85,1.475,.21),(1.85,1.475,.21)],.014,'gold')
     B(0,2.38,.22,3.6,.06,1.85,'velvet:#8c1420',.01); B(-.62,2.33,.85,2.2,.05,1.0,'plastic:#1d3f8c',.01); TU([(-.62+a,2.3,1.35+b) for a,b in rrect(2.24,1.04,.03)],.02,'gold',True)
-    for k,c in enumerate('BINGO'): X(c,-1.42+k*.4,2.3,1.5,.46,'plastic:yellow','f','cooper',ex=.008,bev=0)
+    for k,c in enumerate('BINGO'): X(c,-1.42+k*.4,2.3,1.5,.46,'plastic:yellow','f','Bitter-Bold',ex=.008,bev=0)
     B(-.62,2.28,.98,2.0,.08,.03,'gold',.004)
     # kürenin ayağı ve çağırıcının kürsüsü
     x,y,z=GLOBE; C(x,y,.22,.22,.48,'gloss:red'); T(x,y,.71,.22,.02,'gold'); [TU([(x+s*.31,y,.72),(x+s*.31,y,z)],.014,'gold') for s in(-1,1)]

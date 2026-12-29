@@ -6,15 +6,15 @@ namespace Casino
 {
     public static partial class Shapes
     {
-        // Ölçüler Tools/item_models/newgames_bingo.py ile aynı. Kimse panoya sırtını dönmez, o yüzden masaların arkası boştur.
-        static readonly Vector2[] bingoTables = { new(-.98f, -1.4f), new(.98f, -1.4f), new(-.98f, .45f), new(.98f, .45f) };
-        static readonly float[] bingoSeats = { -210, -150, -90, -30, 30 };
+        // Ölçüler Tools/item_models/newgames_bingo.py ile aynı. Oyuncular masanın ön yarısında oturur: kimse panoya ve çağırıcıya sırtını dönmez (#1171).
+        static readonly Vector2[] bingoTables = { new(-.98f, -1.3f), new(.98f, -1.3f), new(-.98f, .45f), new(.98f, .45f) };
+        static readonly float[] bingoSeats = { -150, -120, -90, -60, -30 };
         static readonly Pal[] bingoBalls = { Pal.Red, Pal.Yellow, Pal.White, Pal.Blue, Pal.Green };
 
         /// Bingo salonu (#984): arkada panolu sahne, küre ve çağırıcı; önde beşer kişilik dört masa.
         public static void Bingo(Shape s)
         {
-            const float up = Felt / .744f, cards = .3f; float y = Felt + .0045f;
+            const float up = Felt / .744f, cards = .4f; float y = Felt + .0045f;
             // Masa yüksekliği öteki masalarınkiyle bir olsun diye yalnız boyu değişir.
             NewModel(s, "bingo", 1, up, 1, Vector3.zero);
             var globe = s.Part(Tycoon.TombalaRound.Cage, V(1.42f, 1.02f * up, 1.95f)); globe.Model(ModelFile.Get("bingoglobe"), n => ModelColour(s, n));
@@ -31,7 +31,7 @@ namespace Casino
                 var table = bingoTables[i / bingoSeats.Length]; float a = bingoSeats[i % bingoSeats.Length] * Deg2Rad;
                 var way = V(Cos(a), 0, Sin(a)); float yaw = Atan2(-way.x, -way.z) * Rad2Deg; var turn = Quaternion.Euler(0, yaw, 0);
                 Vector3 On(float x, float h, float z) => V(table.x, y + h, table.y) + way * cards + turn * V(x, 0, z);
-                SeatAt(s, V(table.x, .0015f, table.y) + way * .7f, yaw, s.FabricOf(), true, SeatKind.Table);
+                SeatAt(s, V(table.x, .0015f, table.y) + way * .78f, yaw, s.FabricOf(), true, SeatKind.Table);
                 var stack = On(.125f, 0, -.05f); Bets(s, i, stack, On(.02f, 0, .125f)); Chips(still, stack.x, stack.y, stack.z, 3 + i % 3, ChipCols[i % 6]);
                 for (int m = 0; m < Tycoon.Bingo.Marks; m++)
                     s.Part(Tycoon.TombalaRound.Mark(i, m), On(-.05f + m * .05f, .006f, 0)).Cylinder(Vector3.zero, .016f, .006f, Pal.Charcoal, 8, .001f);
