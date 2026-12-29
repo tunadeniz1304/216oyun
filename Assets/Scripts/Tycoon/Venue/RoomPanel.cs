@@ -322,7 +322,7 @@ namespace Casino.Tycoon
             row.Add(Hud.Text("Yours", "rooms-mine"));
             if (!Furnished(r))
             {
-                var items = Hud.Btn(null, "Open Items", () => { TycoonHud.I.CloseWindow(); Hud.I.OpenItems(); }, null, "rooms-role");
+                var items = Hud.Btn(null, "Open Items", () => { TycoonHud.I.CloseWindow(); Hud.I.OpenItems(FirstItem(r)); }, null, "rooms-role");
                 items.name = "open-items";
                 row.Add(items);
             }
@@ -390,6 +390,8 @@ namespace Casino.Tycoon
             return (name + "ready. " + (Furnished(r) ? r.next : "Open Items and " + char.ToLowerInvariant(r.next[0]) + r.next[1..])).TrimEnd();
         }
         /// Oyuncunun eşya koyması beklenen odada hiç eşya yoksa false.
+        /// Odaya ilk konacak eşya: dükkân onun sekmesinde açılır (#1238). Kendi eşyası olmayan odaya masa konur.
+        public static string FirstItem(RoomDef r) => r.only.Length > 0 ? r.only[0] : "blackjack";
         static bool Furnished(RoomDef r) => !r.next.StartsWith("Place ") || Inside(r.kind).Count > 0;
 
         static Color Paint(RoomDef r) => Palette.Get(r.paint);
