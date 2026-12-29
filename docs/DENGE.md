@@ -32,6 +32,22 @@ Her satır için en çok bir sayı denendi, ikisi de geri alındı:
 - **Dengelinin son kasası yüksek ve çok dağınık:** oyunların onda biri $46.459'un altında, onda biri $611.411'in üstünde bitiyor. Erken büyüyen salon kazancını katlıyor, tek sayı bunu düzeltmiyor.
 - **Açgözlünün son kasası dengelininkinin 0,41 katı.** Oyunların ancak dörtte biri kumarhaneyi görüyor, büyük kazanç orada. Kumarhanenin zenginliği bu yüzden açgözlüyü neredeyse etkilemiyor ($77.252).
 
+### Tek masa türüyle oynamak
+
+Dengeli bot, 100'er oyun. 1. mekân 40 gecelik oyundan; 2. ve 3. mekân doğrudan orada başlayan 16 gecelik oyundan. Gece başına kâr:
+
+| Krupiyeli masalar | 1. mekân | 2. mekân | 3. mekân |
+| --- | --- | --- | --- |
+| Karışık | $850 | $5.040 | $4.061 |
+| Yalnız barbut | $843 | $5.571 | $2.031 |
+| Yalnız Hi-Lo | $658 | $2.735 | - |
+| Yalnız Under and over 7 | $783 | - | - |
+| Yalnız poker | - | - | $3.934 |
+| Yalnız blackjack | - | - | $1.105 |
+| Yalnız rulet | - | - | $963 |
+
+2. mekânda barbutun önde oluşu eskiden 28 oyunda %3'tü, şimdi 100 oyunda %11. Makineler hepsinde serbesttir.
+
 ### Açgözlü neden geç geçiyor?
 
 | Açgözlü, 100 oyun | 2. mekâna geçiş | 1. mekânda itibar beklenen gece | 3. mekâna geçen | Son kasa |
@@ -913,7 +929,7 @@ Kumarhanenin yeni hedefleri, dengeli bot: 7 gece birinci kalan %69, 3 balina ağ
 | Son 15 gecede gala gecesi yapılıyor | Tutuyor (#1131): Dengeli'nin %74'ü gala yapıyor (oyun başına 1,5); Açgözlü %69 (2,2), Temkinli %68 (1,3), borçsuz temkinli %51 (0,8) |
 | Dikkatsiz bot çoğunlukla kaybeder | Tutuyor (#1131): 60 geceyi bitiren %1, %69'u baskınla, %30'u iflasla biter |
 | Temkinli bot nadiren kaybeder | Tutuyor (#1131): Temkinli'nin %2'si, borçsuz temkinlinin %7'si baskınla biter, iflas %0 |
-| Tek kazanan yol olmasın | TEKYOL |
+| Tek kazanan yol olmasın | **2. mekânda sınırda** (#1131): yalnız barbut karışık salondan %11 çok kazandırıyor ($5.571 ve $5.040). 1. ve 3. mekânda tek masa türü karışığı geçmiyor |
 
 **60 geceyi elle oynama daha yapılmadı.** Yukarıdakilerin hepsi bot sonucudur.
 
@@ -925,7 +941,7 @@ Oyuncu bunu bilmiyor: satın alma penceresi taşındıktan sonra kasada kalanın
 
 ## Tek kazanan oyun var mı?
 
-Dengeli bot, 1. mekânda yalnız bir masa türü alabilseydi (100'er oyun, 40 gece):
+Yeni ölçüm yukarıda, #1131 bölümünde. Eski ölçüm: dengeli bot, 1. mekânda yalnız bir masa türü alabilseydi (100'er oyun, 40 gece):
 
 | 1. mekânda | 2. mekâna geçen | Ortanca gece | Gece başına kâr, 1. mekân |
 | --- | --- | --- | --- |
