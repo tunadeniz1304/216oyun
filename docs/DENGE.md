@@ -227,15 +227,18 @@ Dengelide 2,1 ile kumarhaneye geçiş yine 33. gecedeydi. Elle oynayanın 2. mek
 
 ## Araba çekilişi (#987)
 
-Kart 3. mekânda bir kez, kasada en az $16.000 varken gelir. Dengeli bot, 3. mekânda başlayan 40 oyun, 22 gece; her ölçümde hep aynı araba seçildi:
+Kart 3. mekânda bir kez, kasada en az $16.000 varken gelir. Dengeli bot, 3. mekânda başlayan 60 oyun, 22 gece; her ölçümde hep aynı araba seçildi (30 Aralık 2026, #1235):
 
-| Araba | Fiyat | İhtimal | Müşteri, tutarsa / tutmazsa | Tutan hafta | Tutmayan hafta | Ortalama kâr |
-| --- | --- | --- | --- | --- | --- | --- |
-| Küçük şehir arabası | $5.000 | kesin | +%10 | $6.503 (26 oyun) | - | $1.503 |
-| Mavi klasik | $8.000 | %60 | +%30 / +%5 | $13.724 (18 oyun) | $3.550 (8 oyun) | $2.594 |
-| Kırmızı spor araba | $12.000 | %50 | +%60 / +%5 | $26.995 (14 oyun) | $3.815 (11 oyun) | $4.796 |
+| Araba | Fiyat | İhtimal | Müşteri, tutarsa / tutmazsa | Tutan hafta | Tutmayan hafta | Hırsızların payı | Beklenen kâr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Küçük şehir arabası | $4.000 | kesin | +%10 | $6.443 (56 oyun) | - | - | $2.443 |
+| Mavi klasik | $8.000 | %60 | +%30 / +%5 | $16.316 (36 oyun) | $3.233 (20 oyun) | $828 | $2.255 |
+| Kırmızı spor araba | $12.000 | %50 | +%60 / +%5 | $28.372 (29 oyun) | $2.933 (27 oyun) | $1.597 | $2.055 |
 
-- Tutmayan klasik haftayı ortalama $4.450, tutmayan spor araba $8.185 zararla kapatır.
+- Beklenen kâr = ihtimalle ağırlıklı getiri - fiyat - hırsızların payı. Hırsızların payı, arabanın eklediği soygun şansının beklenen zararıdır.
+- Üçünün beklenen kârı yakın, riski farklıdır: tutan spor araba $14.775 kazandırır, tutmayan $10.664 kaybettirir.
+- Eskiden şehir arabası $5.000'dı ve üç araba da soygun şansını aynı oranda artırıyordu. Beklenen kâr $1.503 / $1.654 / $3.405'ti, spor araba açık ara öndeydi (o ölçümde hırsızlar sayılmamıştı).
+- Spor araba $13.000 olunca beklenen kârı $1.055'e iniyordu, fiyatı değişmedi.
 - "Getirdiği" para, gecenin müşteri gelirinin çekiliş için gelen müşteri payıdır; rapordaki satırla aynı hesap.
 - **İlk ölçümde üç araba da neredeyse parasının tamamını kaybettiriyordu** (haftada $165-$1.057): 3. mekânda salon çoğu gece dolu, müşteri çarpanı dolu salonda bir işe yaramıyordu. Araba artık salonun tavanını da aynı oranda yükseltir (şarkıcı gecesindeki gibi, bakana masa gerekmez).
 - Kart $12.000 varken gelirse daha küçük salonlara denk geliyor ve üç araba da zarar ettiriyordu; sınır bu yüzden $16.000.
