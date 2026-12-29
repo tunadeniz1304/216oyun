@@ -294,7 +294,12 @@ namespace Casino.Tycoon
             int bars = hall?.items.FindAll(i => Bars.Is(i.type)).Count ?? 0;
             if (r is Role.Doorman or Role.Manager && (G.Venue?.tier ?? 1) < 2) return "Opens at venue 2";
             if (r == Role.Bartender && bars == 0) return "Needs a bar";
-            if (r == Role.Singer && (hall == null || !hall.items.Exists(i => i.type == "stage"))) return "Needs a stage";
+            if (r == Role.Singer)
+            {
+                var stages = hall?.items.FindAll(i => i.type == "stage");
+                if (stages is not { Count: > 0 }) return "Needs a stage";
+                if (stages.TrueForAll(i => G.OutOfUse(i) == Rooms.OpensLater)) return Rooms.OpensLater; // yapılan sahnede bu gece kimse çıkmaz, maaşı boşa gider (#1236)
+            }
             if (r == Role.Accountant && G.Value(SafeRoom) <= 0) return Rooms.Unfinished(RoomKind.Vault) ? Rooms.OpensLater : "Needs a vault";
             if (r == Role.Cashier && Desks().Count == 0) return "Needs a cash desk";
             int max = r == Role.Bartender ? bars : r == Role.Cashier ? AllWindows() : StaffTuning.Max(r);
