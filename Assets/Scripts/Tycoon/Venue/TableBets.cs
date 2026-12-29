@@ -393,10 +393,13 @@ namespace Casino.Tycoon
                 : seat == shooter && toss?.Thrower is { } die ? die
                 : p.inHand ? (ball != null ? p.push < Push : round.Pushed is > 0 and < 1) ? p.bet.localPosition : null
                 : k < .4f && p.won || k is > .45f and < .95f ? p.bet.localPosition : null;
-            if (at is { } a) return HandReach.Near(p.seat, a + Vector3.up * Palm, HandReach.Sitting);
+            // Kafesin kolu avucun içindedir, fişin ve zarın üstünde durur (#1172).
+            if (at is { } a) return HandReach.Near(p.seat, a + Vector3.up * (round is TombalaRound ? 0 : Palm), HandReach.Sitting);
             var inward = p.stackAt - p.seat; inward.y = 0;
             return p.seat + inward.normalized * .3f + Vector3.Cross(Vector3.up, inward.normalized) * .11f + Vector3.up * (p.stackAt.y + .03f);
         }
+        /// Oyuncu işini sol eliyle mi yapıyor?
+        public bool LeftHand(int seat) => round is PackRound pack && pack.LeftHand(seat);
         /// Yemek tabağının yeri: oyuncunun önünde, fişlerinin öbür yanında (#1172).
         public Vector3 PlateAt(int seat)
         {

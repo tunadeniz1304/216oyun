@@ -54,7 +54,7 @@ namespace Casino.Tycoon
         {
             if (cook) { if (Application.isPlaying) Object.Destroy(cook.gameObject); else Object.DestroyImmediate(cook.gameObject); }
             cook = null;
-            (leg, called) = (0, null);
+            (leg, called, passing) = (0, null, false);
             foreach (var p in plates) if (p) Kill(p.gameObject);
             plates.Clear();
         }
@@ -89,15 +89,16 @@ namespace Casino.Tycoon
             if (leg < way.Count - 1 || !cook.Covered) return false;
             passing = true;
             cook.Play(Gesture.Give, Pass * 1.6f); waiter.body.Play(Gesture.Give, Pass * 1.6f);
-            Tray(TablePlate.Between(cook, waiter.body, Pass, () => { passing = false; if (waiter) waiter.body.Cover(true); }));
+            Tray(TablePlate.Between(cook, waiter.body, Pass, () => { passing = false; if (StaffFloor.FetchesFood(waiter)) waiter.body.Cover(true); }));
             cook.Cover(false);
             return false;
         }
 
-        /// Garson masada kapağı kaldırır, tabak müşterinin önünde kalır. Masa yüzü yoksa yalnız kapak kalkar.
+        /// Garson masada kapağı kaldırır, tabak müşterinin önünde kalır. Müşteri makinedeyse ya da ayaktaysa tabağı elden alır, masaya bir şey konmaz.
         internal void Lay(Agent waiter, Agent guest, float seconds)
         {
-            if (guest && guest.seat?.item is { } item && item && item.PlateSpot(guest) is { } spot) Tray(TablePlate.On(waiter.body, guest, spot, item.data.scale, seconds));
+            Debug.Log($"MUTFAK servis masa: {guest?.seat?.item?.data.type} oturuyor {guest?.Seated} yer {guest?.seat?.item?.PlateSpot(guest)}");
+            if (guest && guest.Seated && guest.seat.item is { } item && item && item.PlateSpot(guest) is { } spot) Tray(TablePlate.On(waiter.body, guest, spot, item.data.scale, seconds));
         }
         void Tray(TablePlate p) { plates.RemoveAll(x => !x); plates.Add(p); }
 
@@ -105,12 +106,12 @@ namespace Casino.Tycoon
         {
             if (called && !StaffFloor.FetchesFood(called)) (called, passing) = (null, false); // sipariş düştü
             if (called && leg == 0 && !cook.Covered) cook.Cover(true);
-            int to = Mathf.Clamp(leg + (called ? 1 : passing ? 0 : -1), 0, way.Count - 1);
+            int to = Mathf.Clamp(leg + (called && cook.Covered ? 1 : passing ? 0 : -1), 0, way.Count - 1);
             var d = way[to] - at; float step = Mathf.Min(d.magnitude, CookPace * dt);
             if (step > .0001f) at += d.normalized * step;
             if ((way[to] - at).sqrMagnitude < .0004f) leg = to;
             bool walks = d.magnitude > .02f;
-            // Tezgâhta ve pencerede yüzü salona dönük.
+            // Eli boşsa önce tezgâha döner. Tezgâhta ve pencerede yüzü salona dönük.
             yaw = Mathf.LerpAngle(yaw, walks ? Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg : 0, 1 - Mathf.Exp(-9 * dt));
             if (!walks && leg == 0 && !cook.Covered && (since += dt) > .8f) cook.Cover(true); // yeni tabak
             if (walks) since = 0;

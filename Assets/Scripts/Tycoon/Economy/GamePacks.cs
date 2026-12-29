@@ -57,6 +57,8 @@ namespace Casino.Tycoon
     {
         /// Zarı atan oyuncunun eli nereye uzanır?
         public virtual Vector3? ThrowerHand(int seat) => null;
+        /// Uzanan el sol el mi? Tutulacak şey oyuncunun solundaysa (#1172).
+        public virtual bool LeftHand(int seat) => false;
         /// Hesabın çektiği ortak sonuç (GamePack.SharedRace): sıradaki el bunu gösterir.
         public virtual void Expect(int result) { }
         internal float ResultAt => Times.land;

@@ -17,17 +17,17 @@ namespace Casino.Tycoon
         public const float Sitting = .62f, Standing = .60f;
 
         Agent agent; Transform hips, torso, head, shoulder, elbow, uarm, farm, leftShoulder, leftElbow; bool both;
-        Vector3 point, at, elbowBase, uarmBase, farmBase, upperAxis, glide; bool asked, drawn, target; float share, curStretch = 1, upperLen = .155f;
+        Vector3 point, at, elbowBase, uarmBase, farmBase, upperAxis, glide; bool asked, drawn, target; float share, curStretch = 1, upperLen = .155f; bool left;
 
         /// Avucun yeri. İki kemikli kolda ön kol ayrı uzar; hazır çizilmiş kişide esneme yoktur.
-        public Vector3 Palm => elbow.TransformPoint(new Vector3(0, -(uarm && farm ? Fore * curStretch : Fore), 0));
+        public Vector3 Palm => left ? leftElbow.TransformPoint(new Vector3(0, -Fore, 0)) : elbow.TransformPoint(new Vector3(0, -(uarm && farm ? Fore * curStretch : Fore), 0));
         /// Elin gittiği nokta.
         public Vector3 Point => point;
         /// El bu an gerçekten bir hedefe uzanıyor mu (ağırlık > 0 ve hedef var)?
         public bool Reaching => enabled && target && share > 0f;
 
-        /// a'nın sağ eli bu karede p'ye uzansın. Her karede söylenir. both: sol el de hemen altından tutar.
-        public static HandReach To(Agent a, Vector3 p, bool both = false)
+        /// a'nın sağ eli bu karede p'ye uzansın. Her karede söylenir. both: sol el de hemen altından tutar. left: sağ yerine sol el uzanır (#1172).
+        public static HandReach To(Agent a, Vector3 p, bool both = false, bool left = false)
         {
             if (!a.TryGetComponent(out HandReach h))
             {
@@ -41,7 +41,7 @@ namespace Casino.Tycoon
                 h.upperAxis = h.elbowBase.sqrMagnitude > 1e-8f ? h.elbowBase / h.upperLen : Vector3.down;
             }
             if (h.share <= 0) { h.at = p; h.glide = Vector3.zero; }
-            (h.point, h.asked, h.target, h.enabled, h.both) = (p, true, true, true, both);
+            (h.point, h.asked, h.target, h.enabled, h.both) = (p, true, true, true, both); h.left = left;
             return h;
         }
 
@@ -88,6 +88,7 @@ namespace Casino.Tycoon
             // hazır çizilmiş kişide kol kendi eklem boyuyla uzanır, esnemez; parçalı kolda en çok Stretch kadar
             float size = transform.lossyScale.y, a = upperLen * size, b = Fore * size;
             var to = at - shoulder.position;
+            if (left) { Bend(leftShoulder, leftElbow, at - leftShoulder.position, a, b, -1, k); return; }
             if (!drawn)
             {
                 float wantStretch = Mathf.Clamp(to.magnitude / ((a + b) * .98f), 1f, Stretch);

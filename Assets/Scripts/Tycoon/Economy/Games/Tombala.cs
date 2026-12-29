@@ -35,7 +35,7 @@ namespace Casino.Tycoon
             return card;
         }
         public override ItemStat MakeStats() => new() { price = 450, appeal = 2, breaks = true };
-        public override PackRound MakeRound(Transform visual, Built built, int seats) => new TombalaRound(visual, seats, turners: new[] { 0, 2 });
+        public override PackRound MakeRound(Transform visual, Built built, int seats) => new TombalaRound(visual, seats, turners: new[] { 2, 0 });
     }
 
     /// Masadaki el: kafesi yanındaki oyuncu (bingoda çağırıcı) kolundan çevirir (#1172), toplar sırayla oluğa iner, herkesin kartında işaretler birikir, kazananın kartı dolar.
@@ -117,6 +117,9 @@ namespace Casino.Tycoon
 
         /// Çevirenin eli kolla birlikte döner.
         public override Vector3? ThrowerHand(int seat) => seat == Turner && Turns && t < Turned ? cage.localPosition + cage.localRotation * TombalaGrip : null;
+
+        /// Kol, öndeki oyuncunun solundadır.
+        public override bool LeftHand(int seat) => seat == 0 && ThrowerHand(seat) != null;
 
         public override void Hide(int seat)
         {

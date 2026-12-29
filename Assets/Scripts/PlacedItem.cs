@@ -74,7 +74,7 @@ namespace Casino
                 }
                 if (u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)
                     && (seats[i].IsStaff || u.body.look.figure == null || !u.body.seated || Bets.PlayerReach(i)))
-                    Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
+                    Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)), left: !seats[i].IsStaff && Bets.LeftHand(i));
             }
         }
         /// a'nın önünde yemek tabağının duracağı yer, dünyada (#1172). Masa yüzü yoksa (makine) null.

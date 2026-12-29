@@ -97,6 +97,22 @@ namespace Casino.Tests
             }
         }
 
+        /// Zar bardağı, fanus ve bingo çağırıcısı kart dağıtmaz (#1172).
+        [Test] public void Dice_and_bingo_dealers_never_hold_cards()
+        {
+            foreach (var type in new[] { "overunder", "sicbo", "bingo" })
+            {
+                var body = Body(); body.act = Act.Deal; bool ball = false;
+                for (float time = 0; time <= 4; time += .05f)
+                {
+                    body.Table(type, time < 2.6f, time, 1.2f, .66f, new Vector3(0, .66f, .7f)); body.PoseAt(time);
+                    Assert.IsFalse(body.DeckShown, type + " deste"); Assert.IsFalse(body.RakeShown, type + " raket"); Assert.IsFalse(body.StickShown, type + " sopa");
+                    Assert.LessOrEqual(Lean(body), 14.5f, type + " eğim"); ball |= body.BallShown;
+                }
+                Assert.AreEqual(type == "bingo", ball, type + " çekilen topu gösterir"); Assert.IsFalse(body.BallShown, type + " topu bırakır");
+            }
+        }
+
         [Test] public void Deck_is_shown_on_card_tables_and_hands_are_at_the_deck_between_hands()
         {
             const float top = .66f;
