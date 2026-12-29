@@ -36,6 +36,7 @@ namespace Casino.Tycoon
         /// Arabaların geçtiği yol. turns: ön kenara gelince döner, gezinti yoluna çıkmaz. Limanda null: orada sokağı da arabayı da Street çizer.
         public class Lane { public float x, wide, z0, z1; public bool turns; }
         public Lane road;
+        internal BoatLanding.Pier landing;
         /// Yolun karşısındaki otopark (#922). edge: yola bakan kenarı, curb: yolun bina tarafındaki kenarı, x: arabaların ortası, bays: her yerin z'si. 1. mekânda null.
         public class Park { public float edge, curb, x; public Vector3 valet; public readonly List<float> bays = new(); }
         public Park park;
@@ -870,14 +871,17 @@ namespace Casino.Tycoon
             Palm(k, V(other - 9.5f, Pave, -7), 4.4f, -5); Palm(k, V(other - 6.5f, Pave, 10.5f), 4.4f, 20);
             for (float z = deck + 1; z < s.back + 8; z += 2.2f) Hedge(k, V(other - ParkDeep - .95f, Pave, z), 90, 1.9f);
             // tahta gezinti yolu: deniz kenarında ahşap korkuluk/babalar, kara kenarında banklar ve lambalar (#734)
-            BoardwalkRail(k, -Stroll, Stroll, sand + .16f);
+            float pier = s.left - 2.6f;
+            s.landing = new BoatLanding.Pier(pier, sand, deck);
+            SurroundingModels.Pier(k, pier, sand, 180, BoatLanding.Pier.Length);
+            BoardwalkRail(k, -Stroll, Stroll, sand + .16f, pier);
             for (int i = 0; i < 4; i++) TimberBollard(k, V(Mathf.Lerp(road - wide / 2 - .1f, road + wide / 2 + .1f, i / 3f), Pave, deck + .22f));
             int bi = 0;
             for (float x = other - 13f; x < s.right + 14f; x += 9.2f, bi++)
             {
-                if (x >= x0 + 2f && Mathf.Abs(x - road) > wide / 2 + 1.5f && !s.Docks(x, .8f)) Bench(k, V(x, -.03f, deck - .42f), 0);
+                if (Mathf.Abs(x - pier) > 2 && x >= x0 + 2f && Mathf.Abs(x - road) > wide / 2 + 1.5f && !s.Docks(x, .8f)) Bench(k, V(x, -.03f, deck - .42f), 0);
                 float lx = x + 4.6f;
-                if (bi % 2 == 0 && lx >= x0 + 2f && lx < s.right + 13f && Mathf.Abs(lx - road) > wide / 2 + 1.4f && !s.Docks(lx, .2f)) Lamp(k, s, V(lx, -.03f, deck - .22f), 1, false);
+                if (Mathf.Abs(lx - pier) > 1.3f && bi % 2 == 0 && lx >= x0 + 2f && lx < s.right + 13f && Mathf.Abs(lx - road) > wide / 2 + 1.4f && !s.Docks(lx, .2f)) Lamp(k, s, V(lx, -.03f, deck - .22f), 1, false);
             }
             // yolun karşısındaki geniş kaldırım: arka kamera açısından (turn2) görünen sahil parkı (#734)
             float px0 = x0 + 2.2f, px1 = other - 4.4f, pm = (px0 + px1) / 2;
@@ -897,7 +901,7 @@ namespace Casino.Tycoon
             for (int i = -2; i < 7; i++)
             {
                 float x = s.left + 1.5f + i * 4.3f;
-                if (x < x0 + 2.5f) continue;
+                if (Mathf.Abs(x - pier) < 2.5f || x < x0 + 2.5f) continue;
                 float z = sand - 2.6f - ((i % 2 + 2) % 2) * .7f;
                 Pal c = cloth[((i % 4) + 4) % 4];
                 SurroundingModels.Umbrella(k, V(x, -.12f, z), c); SurroundingModels.Lounger(k, V(x - .8f, -.12f, z - .2f), 176, c); SurroundingModels.Lounger(k, V(x + .8f, -.12f, z - .1f), 184, c);
@@ -905,7 +909,7 @@ namespace Casino.Tycoon
             for (int i = -2; i < 6; i++)
             {
                 float x = s.left - 1 + i * 5.7f;
-                if (x < x0 + 2f) continue;
+                if (Mathf.Abs(x - pier) < 2 || x < x0 + 2f) continue;
                 int m = (i % 3 + 3) % 3;
                 Palm(k, V(x, -.12f, sand - 4.4f - m * .3f), 3.6f + m * .3f, (i + 5) * 67);
             }
@@ -1040,15 +1044,16 @@ namespace Casino.Tycoon
         }
 
         /// Sahil tahta gezinti yolunun deniz kenarındaki ahşap korkuluk ve babalar; aralıklarla sahile iniş boşluğu bırakır.
-        static void BoardwalkRail(MeshKit k, float x0, float x1, float z)
+        static void BoardwalkRail(MeshKit k, float x0, float x1, float z, float pier)
         {
             const float step = 3.2f, top = -.03f;
             int seg = 0;
             for (float x = x0; x <= x1 + .05f; x += step, seg++)
             {
+                if (Mathf.Abs(x - pier) < 1) continue;
                 k.Box(V(x, top + .36f, z), V(.12f, .72f, .12f), Pal.WoodDark, 0);
                 k.Box(V(x, top + .74f, z), V(.16f, .06f, .16f), Pal.WoodMid, 0);
-                if (seg % 5 == 2 || x + step > x1 + .05f) continue;
+                if (seg % 5 == 2 || x + step > x1 + .05f || x < pier + 1 && x + step > pier - 1) continue;
                 k.Box(V(x + step / 2, top + .56f, z), V(step - .08f, .07f, .07f), Pal.WoodMid, 0);
                 k.Box(V(x + step / 2, top + .32f, z), V(step - .08f, .05f, .05f), Pal.BeigeDark, 0);
             }
