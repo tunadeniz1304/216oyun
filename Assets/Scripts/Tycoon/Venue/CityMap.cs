@@ -269,7 +269,7 @@ namespace Casino.Tycoon
         void Fit(Vector2 size)
         {
             const float cardRoom = 460;
-            float x = (size.x - cardRoom) / 2 - (CityDrawing.Width - cardRoom) / 2, y = (size.y - CityDrawing.Height) / 2;
+            float x = (size.x - cardRoom) / 2 - (CityDrawing.Width - cardRoom) / 2, y = Mathf.Max((size.y - CityDrawing.Height) / 2, -40); // alçak ekranda tabelalar üst çubuğa değmesin
             stage.style.left = x;
             stage.style.top = y;
             var seen = new Rect(-x, -y, size.x, size.y);

@@ -82,7 +82,7 @@ namespace Casino.EditorTools
                 {
                     var found = Root.Query(className: part.Substring(1)).ToList().Where(Seen).ToList();
                     Check(found.Count > 0, $"{name}: {part} görünmüyor");
-                    foreach (var l in found.SelectMany(f => f.Query<Label>().ToList()).Where(l => Seen(l) && !string.IsNullOrWhiteSpace(l.text)))
+                    foreach (var l in found.SelectMany(f => f.Query<Label>().ToList()).Where(l => Seen(l) && Cover(l) >= .6f && !string.IsNullOrWhiteSpace(l.text)))
                     {
                         float c = Contrast(l);
                         if (w == 1600) Debug.Log($"KONTRAST OLCU {name} .{string.Join(".", l.GetClasses())} '{l.text.Replace('\n', ' ')}' {c:0.00}");

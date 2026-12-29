@@ -427,7 +427,14 @@ namespace Casino.Tycoon
                 lastTarget = target;
                 // iki kart birlikte çerçeveliyken ok ilkini gösterir, aradaki boşluğu değil
                 var aim = Seen(cue.also) != null ? layer.WorldToLocal(cue.at.worldBound) : target;
-                var (at, bubble, stem) = Fit(aim, size, new Rect(Vector2.zero, layer.layout.size), Solids(), weights);
+                var (screen, solids) = (new Rect(Vector2.zero, layer.layout.size), Solids());
+                var (at, bubble, stem) = Fit(aim, size, screen, solids, weights);
+                // ilk karta giden yol bir sekmenin ya da başlığın üstünden geçiyorsa ok son kartı gösterir (#1158)
+                if (Seen(cue.also) != null && Blocked(stem, solids))
+                {
+                    var last = Fit(layer.WorldToLocal(cue.also.worldBound), size, screen, solids, weights);
+                    if (!Blocked(last.arrow, solids)) (at, bubble, stem) = last;
+                }
                 facing = at;
                 say.style.left = bubble.x;
                 say.style.top = bubble.y;
@@ -512,7 +519,11 @@ namespace Casino.Tycoon
 
         /// Biten hedefin kartı (GoalsView) cümlenin önünde çizilir: altında kalan okunmaz.
         const string GoalCard = "goal-card";
-        static readonly string[] Solid = { "panel", "open", "card", "btn", "tab", "hint-in" };
+        static readonly string[] Solid = { "panel", "open", "card", "btn", "hint-in" };
+
+        /// Ok bir yazının, düğmenin ya da sekmenin üstünden mi geçiyor?
+        bool Blocked(Rect stem, List<Rect> solids) =>
+            solids.Exists(stem.Overlaps) || root.Query(className: "tab").Where(t => Seen(t) != null && Shown(t)).ToList().Exists(t => stem.Overlaps(layer.WorldToLocal(t.worldBound)));
 
         /// Cümlenin ve okun üstüne gelmemesi gereken öğeler: paneller, düğmeler ve bütün yazılar. Gösterilen düğmenin içinde durduğu panel sayılmaz.
         List<Rect> Solids()
