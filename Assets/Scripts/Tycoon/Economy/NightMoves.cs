@@ -8,6 +8,8 @@ namespace Casino.Tycoon
     public static class NightMoveNumbers
     {
         public const int Mood = 12, Seconds = 15, Heat = -4;
+        /// İlk tıktan sonra düğme bu kadar gerçek saniye onay bekler (#1233).
+        public const float SureSeconds = 5;
         public const float Raise = 1.5f, Quiet = .6f, RoundStay = 3f;
         /// Müşteri başına bedel. Mutlu ve dolu salonda ikram bedelini az geçer: her gece basılacak düğme olmasın (#1128).
         public static int Round(int tier) => tier switch { 1 => 4, 2 => 6, _ => 8 };
@@ -39,13 +41,28 @@ namespace Casino.Tycoon
             Reset();
         }
 
-        void Reset() { used.Clear(); Stop(); }
+        void Reset() { used.Clear(); sure = null; Stop(); }
         void Stop()
         {
             if (sim != null) sim.BetMultiplier = normal;
             running = null;
             Remaining = 0;
         }
+
+        // ---------- iki adımlı onay (#1233) ----------
+        NightMove? sure; float sureUntil;
+        /// Para ya da ısı götüren hamle tek tıkla olmaz.
+        static bool Asks(NightMove move) => move != NightMove.Quiet;
+        public bool Sure(NightMove move, float now) => sure == move && now < sureUntil && WhyNot(move) == null;
+        /// Düğmeye basıldı; now gerçek saniyedir. true: hamle yapıldı. false: onay bekliyor ya da yapılamaz.
+        public bool Press(NightMove move, float now)
+        {
+            if (WhyNot(move) != null) return false;
+            if (Asks(move) && !Sure(move, now)) { sure = move; sureUntil = now + NightMoveNumbers.SureSeconds; return false; }
+            sure = null;
+            return Use(move);
+        }
+        public string SureText(NightMove move) => move == NightMove.Round ? $"Sure? {Lang.Money(Cost)}" : $"Sure? Heat +{RaiseHeatNow}";
 
         public string WhyNot(NightMove move)
         {
@@ -165,16 +182,16 @@ namespace Casino.Tycoon
                     button.EnableInClassList("move-used", done);
                     button.EnableInClassList("move-off", off);
                     title.text = active ? $"{name} {Mathf.CeilToInt(Remaining)}s" : name;
-                    line.text = done ? "Used tonight" : noGuests ? "No guests inside" : tooLate ? "Too late for full quiet hour" : ShortText(move);
+                    line.text = done ? "Used tonight" : noGuests ? "No guests inside" : tooLate ? "Too late for full quiet hour" : Sure(move, Time.unscaledTime) ? SureText(move) : ShortText(move);
                     button.tooltip = HoverText(move);
                     bar.style.width = Length.Percent(active ? 100 * Remaining / NightMoveNumbers.Seconds : 0);
                 });
                 button.RegisterCallback<ClickEvent>(_ =>
                 {
                     string why = WhyNot(move);
-                    if (why == null && move == NightMove.Round && Cost > shown) why = $"Now {Lang.Money(Cost)}. Click again";
+                    if (why == null && move == NightMove.Round && Sure(move, Time.unscaledTime) && Cost > shown) why = $"Now {Lang.Money(Cost)}. Click again";
                     if (why != null) { Sfx.Play("no"); Hud.I.Toast(why); }
-                    else if (Use(move)) Sfx.Play("click");
+                    else { Press(move, Time.unscaledTime); Sfx.Play("click"); }
                     Draw();
                 });
             }
