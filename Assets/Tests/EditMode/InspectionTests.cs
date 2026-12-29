@@ -260,11 +260,40 @@ namespace Casino.Tests
             Assert.IsNull(events.Try("5.5"));
             Assert.IsNull(Option("books").why);
             Assert.AreEqual(0, Option("books").cost);
-            int cash = g.Cash;
-            float heat = g.Get(Stat.Heat);
-            events.Pick("books");
-            Assert.AreEqual(cash, g.Cash);
-            Assert.AreEqual(heat, g.Get(Stat.Heat));
+        }
+
+        /// Defterin tutma şansı muhasebecinin yeteneğiyle artar; tutmazsa ceza ve biraz ısı gelir (#1167).
+        [TestCase(1, .55f)] [TestCase(3, .725f)] [TestCase(5, .9f)] public void The_books_are_as_good_as_the_accountant(int skill, float chance)
+        {
+            int won = 0; const int runs = 200;
+            for (int seed = 0; seed < runs; seed++)
+            {
+                Open(tier: 2, heat: 50, seed: seed * 31);
+                staff.ForceHire(Role.Accountant).skill = skill;
+                Assert.IsNull(events.Try("5.5"));
+                Assert.AreEqual(chance, Option("books").chance.Value, .001f);
+                int cash = g.Cash;
+                events.Pick("books");
+                bool ok = events.Card.result == EventTexts.Get("5.5").Option("books").result;
+                if (ok) won++; else Assert.AreEqual(EventTexts.Get("5.5").Option("books").fail, events.Card.result);
+                Assert.AreEqual(cash - (ok ? 0 : 800), g.Cash);
+                Assert.AreEqual(50 + (ok ? 0 : PoliceNumbers.BooksHeat), g.Get(Stat.Heat), .001f);
+                Sim.Hold = false;
+            }
+            Assert.AreEqual(chance, won / (float)runs, .1f);
+        }
+
+        /// Haydar yalnız var olan ısıyı indirir: kart gerçek düşüşü yazar, ısı yokken para almaz (#1167).
+        [TestCase(0, 0)] [TestCase(4, 4)] [TestCase(50, 10)] public void Haydar_sells_only_the_heat_there_is(float heat, float drop)
+        {
+            Open(tier: 2, heat: heat);
+            Assert.IsNull(events.Open("5.1") ? null : "kart açılmadı");
+            var pay = Option("pay");
+            Assert.AreEqual(drop == 0 ? "No Heat to lower" : null, pay.why);
+            Assert.AreEqual(-drop, pay.effects.Single().amount, .001f);
+            if (drop == 0) return;
+            events.Pick("pay");
+            Assert.AreEqual(heat - drop, g.Get(Stat.Heat), .001f);
         }
 
         [TestCase(2, 800)] [TestCase(3, 4000)] public void The_fine_is_paid_and_brings_no_heat(int tier, int fine)

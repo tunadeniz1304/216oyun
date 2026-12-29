@@ -246,7 +246,9 @@ namespace Casino.Tycoon
             if (c.failNote != null || c.failEffects.Length > 0)
             {
                 lines.Add("If it fails:");
-                foreach (var effect in c.failEffects) lines.Add(StatNames.Say(effect));
+                // Ödenen para düğmede yazıyor: tutmayınca da yalnız o gidiyorsa ikinci kez yazılmaz (#1167).
+                foreach (var effect in c.failEffects)
+                    if (effect.stat != Stat.Cash || effect.amount != -c.cost) lines.Add(StatNames.Say(effect));
                 if (c.failNote != null) lines.Add(c.failNote);
             }
             return lines.Count == 0 ? null : string.Join("\n", lines);

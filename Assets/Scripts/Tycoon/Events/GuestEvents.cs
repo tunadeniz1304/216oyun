@@ -43,7 +43,8 @@ namespace Casino.Tycoon
         public const float PhotoWait = 10;
         // 6.6 senet: ödenme ihtimali müşteri güveniyle artar
         public static readonly int[] Loan = { 50, 250, 1100 };       // mekâna göre, gecelik kârın ~%9'u (#652)
-        public const float Interest = 1.5f, PaysBack = .5f, PaysPerTrust = .0045f, NearlyBroke = .4f, LoanStay = 25;
+        /// Interest (#1167, öneri): 1,5 iken senet her güvende kazandırıyordu; 1,1 ile güven ~62'nin altındayken zarar eder.
+        public const float Interest = 1.1f, PaysBack = .5f, PaysPerTrust = .0045f, NearlyBroke = .4f, LoanStay = 25;
         public const int DueSoonest = 2, DueLatest = 4;
         // 6.7 turist kafilesi
         public const int GroupLeast = 6, GroupMost = 8, GroupReputation = 2, EdgeReputation = 6, FreeSeats = 4;

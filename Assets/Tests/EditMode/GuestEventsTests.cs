@@ -417,6 +417,14 @@ namespace Casino.Tests
             Assert.That(note.due - g.Night, Is.InRange(SpecialTuning.DueSoonest, SpecialTuning.DueLatest));
         }
 
+        /// Senet bedava para değildir (#1167): fişin %14'ü masada kasaya döner (120 senetlik ölçüm). Güven düşükken zarar, yüksekken kâr ettirir.
+        [TestCase(0, false)] [TestCase(50, false)] [TestCase(80, true)] [TestCase(100, true)] public void A_note_pays_only_when_guests_trust_you(float trust, bool pays)
+        {
+            Open();
+            g.Set(Stat.Trust, trust, "test");
+            Assert.AreEqual(pays, .14f + special.PayBack * SpecialTuning.Interest > 1);
+        }
+
         [Test] public void Refusing_sends_the_guest_home()
         {
             var who = AskForCredit();

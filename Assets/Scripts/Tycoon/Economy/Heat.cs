@@ -66,6 +66,8 @@ namespace Casino.Tycoon
         public static bool Hides(Game g) => g.Find<Staff>()?.Has(Role.Accountant) == true;
         /// Haydar'a şimdi ödenirse düşecek ısı.
         public static float BribeHeat(Game g) => BribeHeat(g.Venue.tier, Goals.Has(VenueDefs.FiveQuietNights)) * (Hides(g) ? HiddenBribe : 1);
+        /// Haydar'a şimdi ödenirse göstergenin gerçekten ineceği kadar: ısı sıfırın altına inmez (#1167).
+        public static float BribeDrop(Game g) => Mathf.Min(g.Get(Stat.Heat), BribeHeat(g));
         public const int RefuseHeat = 8, RefuseTrust = 4;                      // öneri
 
         // ---------- 5.3 baskın söylentisi ----------
@@ -83,6 +85,10 @@ namespace Casino.Tycoon
         public const int TaxBribeHeat = 4;                                     // öneri
         public const float TaxBribeChance = .7f;                               // öneri (#418): tutmazsa ceza da ısı da gelir
         public const int TaxRefusedHeat = 8;                                   // öneri (#418)
+
+        /// Öneri (#1167): muhasebeci defteri 1. seviyede %55, 5. seviyede %90 ihtimalle düzeltir; tutmazsa ceza ve bu kadar ısı gelir.
+        public static float BooksChance(int skill) => Mathf.Lerp(.55f, .9f, (skill - 1) / (StaffTuning.MaxLevel - 1f));
+        public const int BooksHeat = 4;
 
         // ---------- 4.3 soygun ----------
         /// KARARLAR: güvenlik yoksa %10, her fedai +%25, kamera ve kasa odası +%10, en çok %85.

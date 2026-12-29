@@ -143,6 +143,8 @@ namespace Casino.Tycoon
                 return $"About {Lang.Money(shift.Compare(ref City.Data.book, 0, G.Night).after.Total * RaceBookPack.MatchBet)} in match bets";
             }
         }
+        /// Maç bahsi kaçaktır, polis duyar (#1167).
+        public override StatChange[] Effects(string key) => key == "book" ? new[] { Change(Stat.Heat, RaceBookPack.MatchHeat) } : None;
         const string BookIntro = "Big match tonight. The whole town wants to put money on it.";
         public override string Note(string key) => key == "book" ? MatchNote : key == "watch" ? null : key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
             : Useless ? null : Forecast(ref City.Data.screen, 0, G.Night, 1 / CityTuning.DerbyDemand);
@@ -175,7 +177,11 @@ namespace Casino.Tycoon
         public override Outcome Choose(string key)
         {
             if (key == "screen") City.Data.screen = G.Night;
-            if (key == "book") City.Data.book = G.Night;
+            if (key == "book")
+            {
+                City.Data.book = G.Night;
+                G.Add(Stat.Heat, RaceBookPack.MatchHeat, RaceBookPack.Match);
+            }
             return Outcome.Done;
         }
     }

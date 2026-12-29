@@ -164,7 +164,10 @@ namespace Casino.Tests
             Assert.AreEqual("book", card.Default);
             card.Shown();
             float quiet = g.Value(Mod.Demand);
+            Assert.AreEqual(RaceBookPack.MatchHeat, card.Effects("book").Single().amount); Assert.IsEmpty(card.Effects("accept"));
+            float heat = g.Get(Stat.Heat);
             card.Choose("book");
+            Assert.AreEqual(heat + RaceBookPack.MatchHeat, g.Get(Stat.Heat), .001f);
             Assert.IsTrue(City.TakesBets);
             Assert.AreEqual(quiet / CityTuning.DerbyDemand, g.Value(Mod.Demand), .01f, "gece sakin geçmez");
             StringAssert.StartsWith("About $", card.Note("book"));
