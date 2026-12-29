@@ -13,6 +13,10 @@ CC0 kayıtlı bir motor veya ortam kaynağından dikişsiz döngü kesmek için:
     python3 Tools/make_sounds.py --loop <kaynak dosya> <ad> [saniye]
 
 Çıktı Assets/Resources/Audio/<ad>_1.wav olur. Kaynağı CREDITS.md dosyasına eklemeyi unutmayın.
+
+Freesound'daki CC0 kayıtlardan insan seslerini (#1200) kesmek için, içinde <numara>.wav ya da <numara>.ogg duran klasörü verin:
+
+    python3 Tools/make_sounds.py --people <klasör>
 """
 import array
 import math
@@ -58,6 +62,46 @@ SOUNDS = {
     "dice": (.11, [throw("dice-throw-1", "die-throw-1", "die-throw-4"), throw("dice-throw-3", "die-throw-4", "die-throw-1"), throw("dice-throw-2", "die-throw-3", "die-throw-4")]),
     "clack": (.06, [clack("chip-lay-1", "chip-lay-2")]),
 }
+
+
+# ---------- insan sesleri (#1200) ----------
+# ad: (yükseklik, çekimler). Çekim: (freesound numarası, başlangıç, kaç saniye, sonunda kaç saniyede söner)
+PEOPLE = {
+    "cheer": (.10, [("752709", .40, 2.45, .6), ("863035", .55, 2.6, .9), ("859009", .42, 2.6, 1.0)]),
+    "ooh": (.10, [("870652", .16, 1.75, .5), ("264499", .05, 1.45, .45), ("264499", 11.25, 1.55, .5)]),
+    "queue": (.11, [("653920", 15.6, 2.6, .7), ("653920", 11.0, 2.6, .7)]),
+}
+
+
+def people(folder):
+    """Uzun kayıttan bir parça keser. Uğultulu dibi alır, tek tük el çırpması sesin tamamını kısmasın diye tepeleri yumuşatır."""
+    os.makedirs(OUT, exist_ok=True)
+    for name, (level, takes) in PEOPLE.items():
+        for no, (source, start, seconds, fade) in enumerate(takes, 1):
+            path = next(p for p in (os.path.join(folder, source + e) for e in (".wav", ".ogg")) if os.path.exists(p))
+            whole = load(path)
+            d = whole[int(start * HZ):int((start + seconds) * HZ)]
+            a, low, out = math.exp(-2 * math.pi * 110 / HZ), 0.0, []
+            for x in d:
+                low = (1 - a) * x + a * low
+                out.append(x - low)
+            loud = (sum(x * x for x in out) / len(out)) ** .5
+            out = [math.tanh(x / (loud * 3)) for x in out]
+            n, tail = len(out), int(fade * HZ)
+            out = [x * min(1, (i + 1) / (.006 * HZ)) * (min(1, (n - 1 - i) / tail) ** 1.5) for i, x in enumerate(out)]
+            peak = max(abs(x) for x in out)
+            out = out[max(0, next(i for i, x in enumerate(out) if abs(x) > peak * .1) - int(.01 * HZ)):]
+            write(f"{name}_{no}", out, level)
+
+
+def write(name, d, level):
+    gain = min(level / loudness(d), .6 / max(abs(x) for x in d))
+    with wave.open(os.path.join(OUT, name + ".wav"), "w") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(HZ)
+        w.writeframes(array.array("h", [int(x * gain * 32767) for x in d]).tobytes())
+    print(f"{name}: {len(d) / HZ:.2f} sn, tepe {max(abs(x) for x in d) * gain:.2f}, yükseklik {loudness(d) * gain:.3f}")
 
 
 def read(folder, name, cache={}):
@@ -176,6 +220,9 @@ if __name__ == "__main__":
         if len(sys.argv) not in (4, 5):
             sys.exit("kullanım: python3 Tools/make_sounds.py --loop <kaynak> <ad> [saniye]")
         make_loop(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) == 5 else 2.0)
+        sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == "--people":
+        people(sys.argv[2])
         sys.exit(0)
     if len(sys.argv) != 2:
         sys.exit(__doc__)

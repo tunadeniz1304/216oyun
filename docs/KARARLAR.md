@@ -782,3 +782,8 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Puro dolabının modeli zaten kameraya bakıyordu (ön yüz `-z`). Arkasını gösteren F1 menüsüydü: dolabı ön duvara ters koyuyordu. Artık VIP odanın arka duvarına düz koyar. Oyuncunun kendi döndürdüğü dolap olduğu gibi kalır.
 - Bingoda oyuncular masanın ön yarısında, yan yana oturur (30 derecede bir). Yirmi koltuğun hepsi panoyu ve çağırıcıyı görür. Koltuk sayısı ve masanın kapladığı yer değişmedi.
 - Metal kül tablası, kibrit ve sigara paketi rulet, blackjack, poker ve Hi-Lo masalarındadır. Yalnız süstür, oyuna etkisi yoktur.
+
+## Kalabalık sesleri kayıttan (#1200, 29 Aralık 2026)
+- `cheer`, `ooh` ve `queue` artık gerçek insan kaydıdır (Freesound, hepsi CC0, kaynakları `CREDITS.md`). İlk ikisinin üç, sonuncunun iki çekimi vardır.
+- Yükseklikleri eski sesle aynı ayardadır. `SoundKit.cs`'teki hâlleri yedektir, kayıt silinirse onlar çalar.
+- Parçaların nereden kesildiği `Tools/make_sounds.py` içinde `PEOPLE` listesindedir.
