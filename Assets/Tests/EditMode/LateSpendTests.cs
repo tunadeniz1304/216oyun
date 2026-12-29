@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
-    /// Geç oyunun temposu ve harcamaları (#650): iki basışlı gala ve şarkıcı, boş salonda gala yok, erken açılan küçük ilk hedef, yarı fiyat gala, büyük gala, ucuzlayan salon.
+    /// Geç oyunun temposu ve harcamaları (#650, #1162): iki basışlı gala ve şarkıcı, boş salonda gala yok, erken açılan küçük ilk hedef, yarı fiyat gala, büyük gala, büyüyen gala kademesi, ucuzlayan salon.
     public class LateSpendTests
     {
         World oldWorld; Crowd oldCrowd; UnityEngine.Random.State oldRandom; bool english;
@@ -209,6 +209,122 @@ namespace Casino.Tests
         {
             foreach (var part in new[] { "$200", "+50% guests", "VIPs need a VIP room", "Reputation +10", "Heat −20", "Heat gain −50%" }) StringAssert.Contains(part, LateGoals.GrandAbout);
             Assert.IsFalse(LangCheck.IsTurkish(LateGoals.GrandAbout));
+        }
+
+        // ---------- kademeli gala (#1162) ----------
+        [TestCase(0, 0)] [TestCase(1, 0)] [TestCase(2, 0)] [TestCase(3, 1)] [TestCase(4, 1)]
+        [TestCase(5, 2)] [TestCase(6, 2)] [TestCase(11, LateGoalNumbers.GalaMaxLevel)] [TestCase(40, LateGoalNumbers.GalaMaxLevel)]
+        public void Casino_galas_raise_the_gala_scale_up_to_the_cap(int galas, int level)
+        {
+            Assert.AreEqual(level, LateGoalNumbers.GalaLevel(galas));
+            Assert.AreEqual(level, LateGoalNumbers.GalaLevel(LateGoalNumbers.GalasForLevel(level)));
+        }
+
+        [Test]
+        public void The_fourth_casino_gala_costs_more_and_brings_more()
+        {
+            Open();
+            Assert.AreEqual(0, Late.Data.galas);
+            Assert.AreEqual(LateGoalNumbers.GalaFee, Late.FeeOf(false));
+            Assert.AreEqual(LateGoalNumbers.GrandFee, Late.FeeOf(true));
+
+            Late.Data.galas = 3;
+            Assert.AreEqual(1, Late.GalaLevel);
+            Assert.AreEqual(LateGoalNumbers.GalaFee + LateGoalNumbers.GalaFeeStep, Late.FeeOf(false));
+            Assert.AreEqual(LateGoalNumbers.GrandFee + LateGoalNumbers.GrandFeeStep, Late.FeeOf(true));
+            Assert.AreEqual(LateGoalNumbers.GrandCover + LateGoalNumbers.GrandCoverStep, LateGoalNumbers.GalaCoverFor(3, true, 1));
+
+            string grand = Late.GalaTip(true);
+            StringAssert.EndsWith(LateGoals.GrandAboutAt(1), grand);
+            StringAssert.Contains("$300 entry", grand);
+            StringAssert.Contains("+60% guests", grand);
+            StringAssert.Contains("Reputation +12", grand);
+            StringAssert.Contains("Heat −25", grand);
+            StringAssert.StartsWith(LateGoals.GrandNameAt(1) + ":", Late.GalaDeal(true));
+            StringAssert.Contains("$125,000 now", Late.GalaDeal(true));
+            Assert.IsFalse(LangCheck.IsTurkish(grand));
+
+            StringAssert.Contains("$150 entry", Late.GalaAboutText);
+            StringAssert.Contains("+40% guests", Late.GalaAboutText);
+            StringAssert.Contains("Appeal +12", Late.GalaAboutText);
+            StringAssert.Contains("Reputation +7", Late.GalaAboutText);
+            StringAssert.Contains("Heat −10", Late.GalaAboutText);
+            Assert.IsFalse(LangCheck.IsTurkish(Late.GalaAboutText));
+            StringAssert.StartsWith(LateGoals.GalaNameAt(1) + ":", Late.GalaDeal());
+        }
+
+        [Test]
+        public void A_scaled_grand_gala_charges_its_fee_and_pays_scaled_perks()
+        {
+            Open(); Late.Data.galas = 3;
+            float demand = g.Value(Mod.Demand), heat = g.Value(Mod.HeatGain), vips = g.Value(VipRoom.Guests);
+            int cash = g.Cash;
+            Assert.IsTrue(Late.BookGala(true), Late.WhyNotGala(true));
+            Assert.AreEqual(LateGoals.GrandNameAt(1), Late.GalaTitle);
+            Assert.AreEqual(cash - (LateGoalNumbers.GrandFee + LateGoalNumbers.GrandFeeStep), g.Cash);
+            Assert.AreEqual(demand * (LateGoalNumbers.GrandDemand + LateGoalNumbers.GrandDemandStep), g.Value(Mod.Demand), .01f);
+            Assert.AreEqual(vips + LateGoalNumbers.GrandVips + LateGoalNumbers.GrandVipsStep, g.Value(VipRoom.Guests), .01f);
+            Assert.AreEqual(heat * LateGoalNumbers.GrandHeatTimes, g.Value(Mod.HeatGain), .01f);
+
+            Reload();
+            Assert.AreEqual(3, Late.Data.galas); Assert.AreEqual(1, Late.GalaLevel);
+            Assert.AreEqual(LateGoalNumbers.GrandFee + LateGoalNumbers.GrandFeeStep, Late.FeeOf(true));
+            Assert.IsTrue(Late.GalaBooked);
+
+            Night(heat: 40);
+            Assert.AreEqual(g.Find<NightShift>().Sim.Guests.Count * (LateGoalNumbers.GrandCover + LateGoalNumbers.GrandCoverStep),
+                Line(Stat.Cash, LateGoals.GalaCoverName), .01f);
+            Assert.AreEqual(LateGoalNumbers.GrandReputation + LateGoalNumbers.GrandReputationStep, Line(Stat.Reputation, LateGoals.GalaName), .01f);
+            Assert.AreEqual(-(LateGoalNumbers.GrandHeatDrop + LateGoalNumbers.GrandHeatDropStep), Line(Stat.Heat, LateGoals.GalaName), .01f);
+            Assert.IsTrue(g.Report.good.Any(x => x.StartsWith(LateGoals.GrandNameAt(1))));
+            Assert.AreEqual(4, Late.Data.galas);
+            Assert.AreEqual(1, Late.GalaLevel, "dördüncü gala da ikinci kademede");
+        }
+
+        [Test]
+        public void A_scaled_gala_half_price_and_cancel_follow_the_new_fee()
+        {
+            Open(); Late.Data.galas = 5;
+            Assert.AreEqual(2, Late.GalaLevel);
+            Assert.AreEqual(LateGoalNumbers.GalaFee + 2 * LateGoalNumbers.GalaFeeStep, Late.FeeOf(false));
+            Assert.AreEqual(LateGoalNumbers.GrandFee + 2 * LateGoalNumbers.GrandFeeStep, Late.FeeOf(true));
+
+            Late.Data.galaHalf = true;
+            int half = Late.FeeOf(false);
+            Assert.AreEqual((LateGoalNumbers.GalaFee + 2 * LateGoalNumbers.GalaFeeStep) / 2, half, "yarı fiyat yeni tam ücretin yarısı");
+            int cash = g.Cash;
+            Assert.IsTrue(Late.BookGala(), Late.WhyNotGala());
+            Assert.AreEqual(cash - half, g.Cash);
+            Assert.IsFalse(Late.HalfPrice);
+            Assert.IsTrue(Late.CancelGala());
+            Assert.AreEqual(cash, g.Cash);
+            Assert.IsTrue(Late.Data.galaHalf, "iptal yarı fiyat hakkını geri verir");
+            Assert.IsTrue(Late.BookGala(), Late.WhyNotGala());
+            Night();
+            Assert.AreEqual(6, Late.Data.galas);
+            Assert.AreEqual(2, Late.GalaLevel);
+            Assert.AreEqual(LateGoalNumbers.GalaFee + 2 * LateGoalNumbers.GalaFeeStep, Late.FeeOf(false));
+            Assert.IsFalse(Late.Data.galaHalf);
+        }
+
+        [Test]
+        public void The_scale_stops_at_the_top()
+        {
+            Open(); Late.Data.galas = 99;
+            Assert.AreEqual(LateGoalNumbers.GalaMaxLevel, Late.GalaLevel);
+            Assert.AreEqual(LateGoalNumbers.GalaFee + LateGoalNumbers.GalaMaxLevel * LateGoalNumbers.GalaFeeStep, Late.FeeOf(false));
+            Assert.AreEqual(LateGoalNumbers.GrandFee + LateGoalNumbers.GalaMaxLevel * LateGoalNumbers.GrandFeeStep, Late.FeeOf(true));
+            Assert.AreEqual(LateGoalNumbers.GrandCover + LateGoalNumbers.GalaMaxLevel * LateGoalNumbers.GrandCoverStep,
+                LateGoalNumbers.GalaCoverFor(3, true, LateGoalNumbers.GalaMaxLevel));
+            Assert.Less(Late.FeeOf(true), 400000);
+        }
+
+        [Test]
+        public void The_club_gala_ignores_casino_galas()
+        {
+            Open(2); Goals.Force(VenueDefs.FiveQuietNights); Late.Data.galas = 11;
+            Assert.AreEqual(LateGoalNumbers.ClubGalaFee, Late.FeeOf(false));
+            Assert.AreEqual(LateGoals.ClubGalaAbout, Late.GalaAboutText);
         }
 
         // ---------- geniş salon ----------

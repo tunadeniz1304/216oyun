@@ -5,8 +5,10 @@ using Random = System.Random;
 namespace Casino.Tycoon
 {
     /// Craps (#971): iki krupiyeli büyük zar masası. Herkes aynı atışa oynar, masa birlikte kazanır ya da kaybeder.
+    /// Denge turu (#1162): kasa payı %8,3, bahis cebin %22'si. Eski %1,41 pay ve %74 bahis iki krupiyenin maaşını karşılamıyordu.
     public class CrapsPack : GamePack
     {
+        public const float Edge = 1f / 12f;
         public override string Key => "craps";
         public override string EnglishName => "Craps";
         public override int Venue => 3;
@@ -25,9 +27,9 @@ namespace Casino.Tycoon
 
         public override HouseEdge.GameInfo MakeGame() => new()
         {
-            // Koltuk başına saniyede %0,26: bakara %0,23, poker %0,30.
-            stake = .74f, pace = 4f,
-            rules = new HouseEdge.Rule[] { new() { name = "Pass line", edge = .0141f } },
+            // Denge turu (#1162): yüksek bahis çabuk batırıp kasaya bir şey bırakmıyordu; düşük bahis, yüksek pay.
+            stake = .22f, pace = 4f,
+            rules = new HouseEdge.Rule[] { new() { name = "Pass line", edge = Edge } },
             wins = new HouseEdge.Win[] { new() { share = 1, pays = 1 } }
         };
 

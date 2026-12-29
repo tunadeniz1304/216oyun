@@ -22,9 +22,12 @@ namespace Casino.Tycoon
         public const float ToastMood = 5, ToastRest = 8;
         /// Döner kapı girenin masaya varışını bu kadar saniye kısaltır, kapı olayı bir kişi geç başlar.
         public const float DoorSaves = 1.5f;
-        /// Telefon gecenin bu saniyesinde çalar: balina en erken 8. saniyede gelir.
-        const float RingAt = 1.5f;
+        /// Telefon sabah çalar: balina gelecekse ya da düzgün bir VIP masa istiyorsa (karar için vakit olsun, #1162).
         public const string Booked = "Phone call: a whale books a table for tonight.";
+        public const string NeedsTable = "Phone call: a whale wants a fair VIP table tonight.";
+        /// Telefonun son aradığı haber ve kaç kez çaldığı (testler).
+        internal string LastCall { get; private set; }
+        internal int Calls { get; private set; }
         /// Piyano bu kadar saniyede bir cümle çalar.
         const float PhraseFrom = 5, PhraseTo = 8;
         /// Kendi zarı: salondaki insanların hareket sırası piyanodan etkilenmez.
@@ -58,10 +61,17 @@ namespace Casino.Tycoon
             if (FoodDue(G) is > 0 and var cost) G.Add(Stat.Cash, -cost, Food);
         }
 
+        // ---------- gün ----------
+        /// Sabah balina haberi: oyuncu gün içinde VIP masanın kuralını, konumunu ya da tamirini ayarlayabilir.
+        public override void DayStart()
+        {
+            if (!WhaleBooked) return;
+            RingPhone(WhaleTableReady ? Booked : NeedsTable);
+        }
+
         // ---------- gece ----------
         /// Kazancın masada görünmesini bekleyen servis.
         readonly List<(Guest winner, List<Guest> table, float latest)> serving = new();
-        bool told;
         float phraseIn;
         /// Bu gece masaya çıkan servis sayısı.
         public int Served { get; private set; }
@@ -72,7 +82,7 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             serving.Clear();
-            (told, Served, phraseIn) = (false, 0, 2);
+            (Served, phraseIn) = (0, 2);
             if (Sim is not { } sim) return;
             sim.Toasted += (winner, table) => { Served++; if (!G.Skipping) serving.Add((winner, table.players.ToList(), G.Clock + HallCheer.Latest)); };
             if (Floor is { } floor) floor.Cheer.Started += a => Serve(s => floor.BodyOf(s.winner) == a);
@@ -82,11 +92,6 @@ namespace Casino.Tycoon
         {
             if (G.Phase != Phase.Night || G.Skipping) return;
             Serve(s => G.Clock >= s.latest);
-            if (!told && G.Clock >= RingAt)
-            {
-                told = true;
-                if (WhaleBooked) RingPhone(Booked);
-            }
             if ((phraseIn -= dt) <= 0) { phraseIn = Mathf.Lerp(PhraseFrom, PhraseTo, (float)tune.NextDouble()); Play(); }
         }
 
@@ -114,10 +119,13 @@ namespace Casino.Tycoon
         }
 
         // ---------- altın telefon ----------
-        /// Bu gece balina gelecek ve oturacağı bir masa var mı? Yalnız haberdir, karar istemez.
-        public bool WhaleBooked => Has(G, Phone) && G.Find<Whales>() is { } whales && !float.IsPositiveInfinity(whales.ComingIn) && Sim.Plan.tables.Exists(t => Whales.Likes(t));
+        /// Bu gece balina geliyor mu? Gündüz aynı zarın sonucuna bakar, gece planlanan gelişi okur.
+        public bool WhaleBooked => Has(G, Phone) && G.Find<Whales>() is { BookedTonight: true };
+        /// Balinanın oturabileceği açık, kurallı bir VIP masası şu an düzende var mı?
+        public bool WhaleTableReady => G.Find<Whales>() is { HasFairTable: true };
         void RingPhone(string text)
         {
+            LastCall = text; Calls++;
             if (World.I && World.I.data == G.Venue?.hall) foreach (var p in World.I.items.Values) if (p.data.type == Phone) p.Ring();
             Sfx.Play("ring");
             if (Hud.I) Hud.I.Toast(text, true);
@@ -145,6 +153,8 @@ namespace Casino.Tycoon
                 foreach (var key in new[] { Champagne, Buffet, Door, Phone, Piano }) if (G.Find<ItemShop>().Gift(Catalog.Get(key)) != true) Hud.I.Toast("No room for " + Catalog.Get(key).name);
                 if (Rooms.Area(RoomKind.Vip) is { } vip) PlaceCigars(vip); else Hud.I.Toast("The cigar cabinet needs a VIP room");
             });
+            m.Row("Whale call", () => G.Find<Whales>() is not { } w ? "-" : !w.BookedTonight ? "Not tonight" : WhaleTableReady ? "Booked" : "Needs a fair VIP table",
+                ("ring", () => RingPhone(WhaleTableReady ? Booked : NeedsTable)));
             m.Row("Service", () => $"cigars {(Has(G, Cigars) ? "on" : "off")}, stay x{StayTimes(G):0.00}, food {Lang.Money(FoodDue(G))}, door {(Has(G, Door) ? $"-{DoorSaves:0.0} s" : "off")}, champagne {Served}",
                 ("champagne", () =>
                 {
@@ -152,7 +162,7 @@ namespace Casino.Tycoon
                     Floor?.Round(t.players);
                     Pop();
                 }),
-                ("phone", () => RingPhone(Booked)), ("piano", Play));
+                ("phone", () => RingPhone(WhaleTableReady ? Booked : NeedsTable)), ("piano", Play));
         }
         static void PlaceCigars(Rect vip)
         {
@@ -227,7 +237,7 @@ namespace Casino.Tycoon
         public override int Venue => 3;
         public override string Does => "In the VIP room, guests buy a cigar with every drink.";
         public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, b = new Swatch(PackWords.Wood, Palette.Woods, 3), build = Shapes.CigarCabinet };
-        public override ItemStat MakeStats() => new() { price = 1400, appeal = 2 };
+        public override ItemStat MakeStats() => new() { price = 900, appeal = 2 };
     }
 
     public class ChampagneTowerPack : ItemPack
@@ -237,7 +247,7 @@ namespace Casino.Tycoon
         public override int Venue => 3;
         public override string Does => "A big win brings champagne to the table and everyone there is happier.";
         public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, a = new Swatch(PackWords.Cloth, Palette.Fabrics, 6), build = Shapes.ChampagneTower };
-        public override ItemStat MakeStats() => new() { price = 1000, appeal = 3 };
+        public override ItemStat MakeStats() => new() { price = 600, appeal = 3 };
     }
 
     public class BuffetPack : ItemPack
@@ -247,7 +257,7 @@ namespace Casino.Tycoon
         public override int Venue => 3;
         public override string Does => $"Guests stay a little longer. Food costs ${Service.FoodCost} every night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.Buffet };
-        public override ItemStat MakeStats() => new() { price = 2400, appeal = 3, comfort = 2 };
+        public override ItemStat MakeStats() => new() { price = 1800, appeal = 3, comfort = 2 };
     }
 
     public class RevolvingDoorPack : ItemPack
@@ -257,7 +267,7 @@ namespace Casino.Tycoon
         public override int Venue => 3;
         public override string Does => "Goes into the entrance. Guests get to the tables faster.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, b = new Swatch(PackWords.Wood, Palette.Woods, 3), build = Shapes.RevolvingDoor };
-        public override ItemStat MakeStats() => new() { price = 2800, appeal = 4 };
+        public override ItemStat MakeStats() => new() { price = 2200, appeal = 4 };
     }
 
     public class GoldPhonePack : ItemPack
@@ -265,8 +275,8 @@ namespace Casino.Tycoon
         public override string Key => Service.Phone;
         public override string EnglishName => "Gold phone";
         public override int Venue => 3;
-        public override string Does => "Rings at opening if a whale is coming tonight.";
+        public override string Does => "Rings in the morning if a whale wants a table tonight.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.GoldPhone };
-        public override ItemStat MakeStats() => new() { price = 650, appeal = 1 };
+        public override ItemStat MakeStats() => new() { price = 500, appeal = 1 };
     }
 }

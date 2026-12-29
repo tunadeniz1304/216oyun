@@ -39,6 +39,36 @@ namespace Casino.Tests
         static List<string> Labels(VisualElement root) =>
             root.Query<Label>().ToList().Select(l => l.text).ToList();
 
+        [Test] public void Team_grid_and_hire_use_the_same_distinct_role_icons()
+        {
+            Day(out var staff, out var panel);
+            foreach (var role in StaffTuning.Roles)
+                if (staff.Count(role) == 0) staff.ForceHire(role);
+            var grid = panel.DrawForTest().Q(className: "staff-grid");
+            Assert.IsNotNull(grid);
+            Assert.AreEqual(staff.All.Count, grid.childCount);
+            var hire = panel.DrawForTest(true);
+            var buttons = hire.Query(className: "staff-role-btn").ToList()
+                .ToDictionary(b => b.Q<Label>(className: "staff-role-name").text);
+            var icons = new HashSet<Ico>();
+            Assert.AreEqual(StaffTuning.Roles.Length, grid.childCount);
+            for (int i = 0; i < StaffTuning.Roles.Length; i++)
+            {
+                var role = StaffTuning.Roles[i];
+                var button = buttons[StaffTuning.Title(role)];
+                Assert.AreEqual(staff.Count(role).ToString(), button.Q<Label>(className: "staff-role-count").text);
+                var icon = button.Q<Icon>(className: "staff-role-icon");
+                Assert.IsNotNull(icon);
+                Assert.IsTrue(icons.Add(icon.Kind), role.ToString());
+                Assert.IsNotNull(Icon.TextureOf(icon.Kind));
+                var card = grid[i];
+                Assert.IsTrue(card.ClassListContains("staff-row"));
+                Assert.IsNotNull(card.Q(className: "staff-face-big"));
+                Assert.AreEqual(staff.All.Single(w => w.Role == role).name, card.Q<Label>(className: "staff-name").text);
+                Assert.AreEqual(icon.Kind, card.Q<Icon>(className: "staff-role-icon").Kind);
+            }
+        }
+
         // ---------- iki tık onaylar ----------
         [Test] public void Hire_takes_two_clicks_and_shows_sure_label()
         {
@@ -308,6 +338,14 @@ namespace Casino.Tests
             foreach (var sel in new[] { ".btn.staff-btn.ask", ".btn.staff-btn.ask:hover", ".btn.staff-btn.sure", ".btn.staff-btn.sure:hover", ".btn.staff-btn.off" })
                 Assert.GreaterOrEqual(Ratio(Prop(sel, "color"), Prop(sel, "background-color")), Least, sel);
             Assert.AreEqual("1", Prop(".btn.staff-btn.off", "opacity"));
+
+            Assert.AreEqual("row", Prop(".staff-grid", "flex-direction"));
+            Assert.AreEqual("wrap", Prop(".staff-grid", "flex-wrap"));
+            float width = float.Parse(Prop(".staff-row", "width").TrimEnd('%'), CultureInfo.InvariantCulture);
+            float margin = float.Parse(Prop(".staff-row", "margin").Split(' ')[1].TrimEnd('%'), CultureInfo.InvariantCulture);
+            Assert.AreEqual(3, Mathf.FloorToInt(100 / (width + 2 * margin)));
+            foreach (var label in new[] { ".staff-name", ".staff-role", ".staff-pay", ".staff-warning" })
+                Assert.GreaterOrEqual(Ratio(Prop(label, "color"), Prop(".staff-row", "background-color")), Least, label);
 
             // Eğitim satırı yazıları en az 4.5:1 kontrastta
             string trainBg = Prop(".staff-train", "background-color");

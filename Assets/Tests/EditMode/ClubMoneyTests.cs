@@ -92,6 +92,7 @@ namespace Casino.Tests
                 Assert.IsNotNull(stat, key);
                 Assert.AreEqual(price, stat.price, key);
                 Assert.AreEqual(2, stat.venue, key);
+                Assert.AreEqual(ClubMoneyNumbers.Most, stat.most, key + " en çok iki tanesi sayılır");
                 Assert.IsFalse(string.IsNullOrWhiteSpace(ItemPacks.Does(key)), key + " tek cümle yazar");
 
                 var built = Catalog.Build(def.NewData());
@@ -173,14 +174,47 @@ namespace Casino.Tests
         [Test] public void Two_of_each_count_and_guests_buy_them()
         {
             var g = NightClub();
-            Put(g, "cigmachine"); Put(g, "cigmachine"); Put(g, "cigmachine");
+            foreach (var (key, _, _) in Machines) { Put(g, key); Put(g, key); Put(g, key); }
             Pass(g);
-            Assert.AreEqual(2 * ClubMoneyNumbers.CigaretteIncome, ClubIncome(g));
+            int two = 2 * (ClubMoneyNumbers.CashBase + ClubMoneyNumbers.PhotoBase + ClubMoneyNumbers.CigaretteIncome
+                + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome);
+            Assert.AreEqual(two + Fees(g), ClubIncome(g), "her türden iki tane sayılır, üçüncüsü dekor");
+            Assert.AreEqual(ClubMoneyNumbers.PhotoReputationMost, g.Report.lines.Single(l => l.stat == Stat.Reputation && l.why == "Photo booth").amount, .001f);
+            Assert.AreEqual(1 + ClubMoneyNumbers.LitterMost, g.Value(Decor.LitterTimes), .001f, "üçüncü araba çöpü artırmaz");
             var empty = Make.Map(new NightShift(), new ClubMoney());
             Assert.IsTrue(empty.MoveIn(VenueDefs.Of(2).Make(), 0));
             Put(empty, "cigmachine");
             Pass(empty);
             Assert.AreEqual(0, ClubIncome(empty), "müşteri yoksa satış yok");
+        }
+
+        [Test] public void The_five_machines_say_only_two_earn_cash_and_the_rest_are_decor()
+        {
+            var g = Club(new ClubMoney(), new ItemShop(), new VenueStats());
+            foreach (var (key, _, _) in Machines)
+            {
+                var d = Catalog.Get(key).NewData();
+                CollectionAssert.Contains(ItemShop.Details(d), ClubMoneyNumbers.ExtraDecorHint);
+                Assert.AreEqual(ClubMoneyNumbers.ExtraDecorShort, ItemShop.Gist(d));
+                Assert.LessOrEqual(ItemShop.Gist(d).Length, 26, key);
+                Assert.IsFalse(LangCheck.IsTurkish(ItemShop.Gist(d)), key);
+                Assert.IsFalse(LangCheck.IsTurkish(ClubMoneyNumbers.ExtraDecorHint));
+
+                var first = Put(g, key); var second = Put(g, key);
+                Assert.IsFalse(ItemShop.ExtraDecor(g, first), key + " birinci sayılır");
+                Assert.IsFalse(ItemShop.ExtraDecor(g, second), key + " ikinci sayılır");
+                var third = Put(g, key); var fourth = Put(g, key);
+                Assert.IsTrue(ItemShop.ExtraDecor(g, third), key + " üçüncü dekor");
+                Assert.IsTrue(ItemShop.ExtraDecor(g, fourth), key + " dördüncü dekor");
+                g.Venue.hall.items.Remove(first);
+                Assert.IsFalse(ItemShop.ExtraDecor(g, third), key + " biri kalkınca üçüncü çalışır");
+                Assert.IsTrue(ItemShop.ExtraDecor(g, fourth), key + " dördüncü yine dekor");
+                g.Venue.hall.items.RemoveAll(i => i.type == key);
+            }
+            var plant = Catalog.Get("plant").NewData();
+            CollectionAssert.DoesNotContain(ItemShop.Details(plant), ClubMoneyNumbers.ExtraDecorHint);
+            Assert.AreEqual("", ItemShop.Gist(plant));
+            Assert.IsFalse(ItemShop.ExtraDecor(g, Catalog.Get("dummystock").NewData()));
         }
 
         // ---------- para çekme makinesi ----------

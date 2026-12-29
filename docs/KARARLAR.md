@@ -90,7 +90,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 | 100 | %35 | %50 |
 
 - İlk 3 gece baskın gelmez.
-- Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.200, $5.400, $24.000) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $400, $1.800, $8.000; 80'den sonra $600, $2.700, $12.000; #652). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
+- Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.800, $8.100, $40.500) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $600, $2.700, $13.500; 80'den sonra $900, $4.050, $20.250; #652, #1162). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
 - **Haksız oyunun bedeli** (#652): 2. mekândan itibaren, o gece oynanan ellerin ortalama kasa payı %10'u geçerse gece sonunda her puanı 2. mekânda 0,3 ısı getirip 0,25 itibar götürür, kumarhanede 0,5 ısı getirip 1 itibar götürür. Rapor nedenini yazar. Hiçbir oyunun ilk ayarı bu sınırı geçmez. Kulübün kiraladığı masa (#938) bu ortalamaya girmez.
 - Kasa payı salona fazla geldiği gece rapor en çok kızdıran tek oyunun adını yazar: "Guests found Street craps too harsh." (#1130) Kulübün kiraladığı masa sayılmaz.
 - Rüşvet tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
@@ -101,7 +101,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - **"Close early" düğmesi** (#432): 02:00'den (2. mekândan itibaren ekranda 04:00, #831) önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Salondaki her fedai +%25, kamera +%10 (masası boşsa +%5), kasa odası +%10. En fazla %85.
-- **Soyguncu en çok üç gecelik kâr götürür** (#742): kasanın %30'u, ama mekâna göre en fazla $2.200, $10.900, $45.000. Çelik kasa bunu yarıya indirir.
+- **Soyguncu en çok üç gecelik kâr götürür** (#742, #1162): kasanın %30'u, ama mekâna göre en fazla $2.500, $12.500, $57.000. Çelik kasa bunu yarıya indirir.
 - Soyguncunun gelme şansı ve götüreceği en çok para Security kartında ve kasa göstergesinde önceden yazar. Kasada $1.000'dan az varken şans parayla birlikte azalır, eskisi gibi birden sıfırlanmaz (#688).
 
 ## Şimdilik uygun bulunan başlangıç değerleri
@@ -587,7 +587,8 @@ Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi 
 - **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) de herkesi %3 uzun tutar, ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
 - **Kuyruklu piyano** gece kendisi çalar. 4 metre içindeki masada oynayanın keyfi 3 artar.
 - **Döner kapı** girişin içinde durur, kanatlı kapının yerini alır, başka yere konmaz. İçeri giren ilk masasına 1,5 saniye erken varır. Kapıda kuyruk olayı bir kişi geç başlar.
-- **Altın telefon** gece açılışında çalarsa balina geliyordur. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez.
+- **Altın telefon** sabah çalar (#1162): balina o gece gelecekse "Phone call: a whale books a table for tonight." yazar; oturabileceği açık ve adil bir VIP masa yoksa "Phone call: a whale wants a fair VIP table tonight." diyerek uyarır. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez; gün içinde masayı düzeltmeye vakit bırakır.
+- **#1162 fiyatları:** puro dolabı $900, şampanya kulesi $600, açık büfe $1.800, döner kapı $2.200, altın telefon $500, kuyruklu piyano $1.800.
 
 ## Kulübün kiralık masası (#938)
 Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/DENGE.md).
@@ -643,7 +644,7 @@ Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
 Kural işte yazılıydı, sayılar öneridir.
 - Bir krupiye, bir garson ve bir barmen birlikte gelir. Hire sayfasında "Crew of three" düğmesiyle yalnız o gün durur. En erken 5. gece, iki teklif arasında en az 7 gece, o sabahlarda %35 ihtimal.
 - Bar yoksa gelmez. Üçünden birine yer yoksa düğme kapalıdır ve nedenini yazar.
-- Yetenekleri 2 ile 4, sadakatleri 4 ya da 5. Başlangıç bedeli tek tek almanın 1,5 katı, maaşları %20 fazla. Ayrıca uyum primi yoktur.
+- Yetenekleri 2 ile 4, sadakatleri 4 ya da 5. Başlangıç bedeli tek tek almaya göre %20 indirimlidir (0,8 katı), maaşları normaldir. Ayrıca uyum primi yoktur (#1162).
 - Biri giderse üçü de aynı gün gider: kovulma, polise verme, rakibe geçiş ve maaşsız istifa aynı yoldan geçer (`Staff.Leave`). Kovma düğmesi ve kart seçenekleri bunu önceden yazar. Giden krupiye rakibe geçer (#840).
 - Taşınırken üçü birlikte seçilir: hepsi gelir ya da hepsi eski mekânda kalır.
 - F1: "Crew arrives today".
@@ -666,7 +667,8 @@ Bedel, kira ve sayılar öneridir.
 ## Atmosfer turunun fiyatları (#1010)
 İşlerde yazan fiyatlar taslaktı, bunlar bot ölçümüyle seçildi (docs/DENGE.md).
 - Yeni oyunlar: Sic Bo $900, Three card poker $1.200, Craps $3.000, Baccarat $3.000, Giant slot $2.500. Hepsi taslaktan ucuzdur: aynı yere konan eski bir oyundan az getiriyorlardı. Ötekilerin fiyatı değişmedi.
-- Küçük gelir makineleri (#981) kulüpte geçen yaklaşık on beş gecede bedelini çıkarır: Photo booth $300, Cigarette machine $150, Popcorn cart $120, Karaoke corner $400. Cash machine $600.
+- #1162 denge turu: Sic Bo kasa payı %2,8'den %8,3'e (1/12), Craps kasa payı %1,41'den %8,3'e (1/12) çıktı; Craps bahis payı 0,74'ten 0,22'ye indi. İkisi de krupiye maaşını karşılamıyordu.
+- Küçük gelir makineleri (#981) kulüpte geçen yaklaşık on beş gecede bedelini çıkarır: Photo booth $300, Cigarette machine $150, Popcorn cart $120, Karaoke corner $400. Cash machine $600. #1162: her türden en çok iki tanesi para kazandırır; fazlası dekor sayılır. Patlamış mısır çöpü de en çok iki arabaya kadar artar.
 - Para çekme makinesi çekiş başına güveni 0,1 düşürür (0,5 idi). Eski sayı kumarhanede güveni her gece eritiyor, kazandırdığından fazlasını kaybettiriyordu.
 - Cam bar kulüpte $3.000, kumarhanede $6.000. Oda istemeden bar odasıyla aynı içkiyi satar; $1.900 iken bar odası açmanın anlamı kalmıyordu.
 - Paketle gelen eşyanın satış değeri kumarhaneye taşınınca artmaz.
@@ -693,6 +695,11 @@ Bedel, kira ve sayılar öneridir.
 - 60. gecede ve veda gecesinde banka, Rıza ve büyük kazanana kalan borcun hepsi kasadan alınır. Kasa eksiye düşebilir. Üç taksidi kaçan borcu yine haciz çözer.
 - Son gece borç almak serbesttir, ama ekranda taksit yerine o gece ödenecek toplam yazar.
 - `Last call` plakası rapor kapanınca yazılır; haciz ya da baskın oyunu bitirirse yazılmaz.
+
+## Gala kademeleri (#1162)
+- Kumarhanedeki ilk üç gala taban fiyattadır. Dördüncü galadan (yani 3 gala verildikten sonra) her iki galada bir kademe artar, en çok 5. kademe (6. seviye) olur. Kulüp galaları ve büyük galanın kilidi değişmez.
+- Gala: ücret $30.000 + kademe × $15.000, giriş $120 + kademe × $30, talep +%35 + kademe × 5 puan, VIP +4 + kademe, itibar +6 + kademe, ısı düşüşü 8 + kademe × 2, cazibe +10 + kademe × 2. Büyük gala: ücret $75.000 + kademe × $50.000, giriş $200 + kademe × $100, talep +%50 + kademe × 10 puan, VIP +8 + kademe × 2, itibar +10 + kademe × 2, ısı düşüşü 20 + kademe × 5. Kademeli galada adın yanına Roma rakamı gelir ("Gala night II"); taban kademede ek yoktur.
+- Yarı fiyat hakkı yeni tam ücretin yarısıdır; iptal edilen galanın yarı fiyat hakkı geri gelir. Kayda yeni alan eklenmez, kademe kumarhane gala sayısından okunur. F1 > Late goals > "Gala scale".
 
 ## Gece Arduvazı ve Kehribar (#1154, Tuna)
 Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların arayüzü değişmedi.
@@ -737,3 +744,9 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Soldaki düğmelerde simge ve ad karenin içindedir. `Rooms` ve `Stats` da 3B simge aldı.
 - Çekmece tek parça vitrindir, sağ üst köşesinde yalnız ✕ durur. Bütün ipuçları en üst katta açılır, kapı düğmesinin arkasında kalmaz.
 - Seçili eşyanın araçları kapı düğmesine binecekse soluna çekilir.
+
+## Staff ekranı (#1157)
+- Team üç sütunlu kart ızgarasıdır: büyük portre, köşede meslek ikonu, ad, maaş, beceri, sadakat ve düğmeler. Yer seçme ve eğitim, kartın içinde açılır.
+- Her mesleğin tek bir ikonu vardır, Team ve Hire aynısını kullanır. Hire dört sütundur, çalışanı olmayan meslek `0` yazar.
+- Fedainin düğmesi olduğu yeri değil, gideceği yeri yazar: `Send to camera desk`, `Send to floor`.
+- Doldurma düğmesi boş gişeyi de sayar: `Fill the tables`, `Fill the cash desk`, ikisi birden boşsa `Fill all seats`.
