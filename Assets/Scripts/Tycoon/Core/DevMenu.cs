@@ -215,6 +215,7 @@ namespace Casino.Tycoon
                     new[] { (RoomKind.Toilet, "wc", 1.65f, 2.6f, 90f, 0f, 1) }, true)
             };
             if (G.Find<Staff>() is { } staff && !staff.Has(Role.Guard)) staff.ForceHire(Role.Guard);
+            if (G.Cash < v.price * 3) G.Set(Stat.Cash, v.price * 3, "Dev menu"); // hazır mekân ilk gecenin masrafını ve kazananları karşılar
             if (left > 0) Tell($"No room for {left} items");
         }
 

@@ -759,3 +759,9 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Rehberin oku sekmenin ya da başlığın üstünden geçecekse çerçevedeki son kartı gösterir.
 - Harita kartı ekrandan uzunsa taşmaz, içi kayar.
 - Okunma ölçüsü `HE_READ=1` ile koşan galerilerdedir: yazı 4.5:1, düğme 1280x720'de 32 piksel.
+
+## F1 test paneli (#1174)
+- F1 menüsü sekmelidir: Venues & Nights, Stats & Money, Live Triggers, Events & Rooms, Systems. Listeler oyunun kendi kayıtlarından gelir, yeni olay ya da oda kendiliğinden görünür.
+- Sistemlerin `Dev(m)` ile eklediği düğmeler `Systems` sekmesindedir, yeni sistem eskisi gibi ekler.
+- `Ready` mekânı eşyası, odaları, çalışanı ve kasasıyla kurar. Gece atlama aradaki geceleri oynatmaz, yalnız geceyi değiştirir.
+- Aramaya yazarken oyun kısayolları çalışmaz: tuş okuyan yeni ekran `DevMenu.Keys` kullanır.
