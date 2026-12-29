@@ -51,7 +51,7 @@
 .rival .map-state { color: #F6DDE0; }
 
 /* sağdaki kart */
-.map-card { position: absolute; right: 20px; top: 18px; width: 420px; padding: 18px 22px 20px 22px; }
+.map-card { position: absolute; right: 20px; top: 18px; width: 420px; max-height: 96%; padding: 18px 22px 20px 22px; }
 .map-row { flex-direction: row; align-items: center; justify-content: space-between; }
 .map-tag { font-size: 18px; margin: 0; padding: 3px 11px; border-radius: 8px; color: #FFFFFF; }
 .map-tag.sale { background-color: var(--buy); }
@@ -68,7 +68,7 @@
 .map-row.line.tight { min-height: 36px; }
 .map-key { font-size: 19px; margin: 0; padding: 0; color: var(--text-soft); }
 .map-value { font-size: 21px; margin: 0; padding: 0; color: var(--text); }
-.map-card > .meter { margin: 0 0 10px 0; }
+.map-card .unity-scroll-view__content-container > .meter { margin: 0 0 10px 0; }
 .map-group { font-size: 18px; margin: 12px 0 6px 0; padding: 0; color: var(--text-soft); }
 .map-chips { flex-direction: row; flex-wrap: wrap; }
 .map-chip { font-size: 18px; margin: 0 6px 6px 0; padding: 4px 11px; border-radius: 8px; background-color: var(--slate-deep); color: var(--text); }

@@ -248,7 +248,9 @@ namespace Casino.Tycoon
             stats = TycoonHud.Box("panel map-stats", top);
             if (Tier > 0) view.Add(Hud.Btn(Ico.Undo, "Back to my place", G.CloseMap, null, "map-back"));
 
-            card = TycoonHud.Box("panel map-card", view, true);
+            var room = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            TycoonHud.Box("panel map-card", view, true).Add(room); // alçak ekranda kart taşmaz, içi kayar
+            card = room.contentContainer;
             moodLabel = Hud.Text("", "map-name");
             moodLabel.pickingMode = PickingMode.Ignore;
             moodLabel.style.position = Position.Absolute;

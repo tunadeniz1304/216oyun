@@ -512,7 +512,7 @@ namespace Casino.Tycoon
 
         /// Biten hedefin kartı (GoalsView) cümlenin önünde çizilir: altında kalan okunmaz.
         const string GoalCard = "goal-card";
-        static readonly string[] Solid = { "panel", "open", "card", "btn", "hint-in" };
+        static readonly string[] Solid = { "panel", "open", "card", "btn", "tab", "hint-in" };
 
         /// Cümlenin ve okun üstüne gelmemesi gereken öğeler: paneller, düğmeler ve bütün yazılar. Gösterilen düğmenin içinde durduğu panel sayılmaz.
         List<Rect> Solids()
