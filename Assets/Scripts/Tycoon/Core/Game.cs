@@ -216,6 +216,8 @@ namespace Casino.Tycoon
             collecting = true; try { var m = new ModSheet(); foreach (var s in Systems) s.Mods(m); return m; } finally { collecting = false; }
         }
         public float Value(Mod mod) => Sheet().Total(mod);
+        /// Değer, toplamına more eklenseydi ne olurdu? Alınmamış bir şeyin getirisini önceden yazmak için.
+        public float ValueWith(Mod mod, float more) { var m = Sheet(); m.Add(mod, more, ""); return m.Total(mod); }
         /// Değerin nereden geldiği, panelde göstermek için.
         public List<ModLine> Explain(Mod mod) => Sheet().lines.FindAll(l => l.mod == mod);
 

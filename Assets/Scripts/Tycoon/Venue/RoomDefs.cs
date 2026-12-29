@@ -79,7 +79,7 @@ namespace Casino.Tycoon
             new()
             {
                 kind = RoomKind.SecretEntrance, name = "Secret entrance", venue = 2, price = 1800, rent = 20, games = RoomGames.None, shut = true, floor = 7, paint = Pal.WoodMid, wood = Pal.WoodDark,
-                about = "An old smugglers' tunnel behind a bookcase. In a raid your guests can run out through it. With a boss's office and a manager, whales arrive by it.", next = "It opens when the police come.",
+                about = "An old smugglers' tunnel behind a bookcase. In a raid your guests can run out through it. With a boss's office and a manager, whales arrive by it, less often in the nightclub.", next = "It opens when the police come.",
             },
             new()
             {
@@ -131,7 +131,7 @@ namespace Casino.Tycoon
             {
                 // bedel öneri; kira issue'dan. Üst kattadır, salonda yer tutmaz: ne getirdiğini Restaurant yazar (#935)
                 kind = RoomKind.Restaurant, name = "Sea-view restaurant", venue = 3, price = 6000, rent = 350, games = RoomGames.None, outside = true, paint = Pal.Teal,
-                about = "VIP guests dine upstairs, then play in the VIP room.",
+                about = "VIP guests dine upstairs, then play in the VIP room. It needs a kitchen.",
             },
             new()
             {

@@ -1088,6 +1088,21 @@ Sayılar her sistemin kendi dosyasındadır, ortak bir dosya yoktur (`Assets/Scr
 
 Kirası çıktıktan sonra fark %1: güçlü değildir. Botların kaçının ve kaçıncı gecede aldığı ayrıca sayılmadı.
 
+### Mutfağa bağlanınca (#1164)
+
+29 Aralık 2026. Lokanta artık yalnız mutfakla çalışır, zengin müşteri çarpanı 1,25'ten 1,4'e çıktı ve yukarıda yiyen her zengin $40 bırakır. Aynı 1.500 gece, lokantasız ve lokantalı: 3. mekân, mutfak, dört masa, VIP odada bir rulet.
+
+| İtibar | VIP müşteri | Masa ve içki | Yemek | Masa parası | Kira çıkınca net | $6.000 kaç gecede döner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 40 | 4 → 5 | $3.395 → $3.499 | $208 → $625 | $200 | $371 | 16 |
+| 60 | 4 → 6 | $3.395 → $3.793 | $208 → $712 | $240 | $793 | 8 |
+| 80 | 5 → 6 | $3.310 → $3.793 | $213 → $712 | $240 | $872 | 7 |
+| 95 | 6 → 6 | $3.846 → $3.793 | $221 → $712 | $240 | $328 | 18 |
+
+- Hedef 25-30 geceden önceydi: dört durumda da tutuyor. Mutfağın kendi bedeli ($7.000) bu hesapta yoktur.
+- İtibar 95'te VIP masası lokantasız da dolu: kazanç yalnız yemekten gelir. İkinci VIP masası koyan daha çok kazanır.
+- Dengeli botun 40 oyununda (`-at 3 -nights 30`) lokanta satıştayken gece başına kâr $9.579, satışta değilken $9.820; son kasa ikisinde de $41.797. Bot lokantayı seyrek ve geç aldığı için (önce mutfak ister) bu ölçüm lokantanın değerini değil, yalnız oyunun genel dengesinin bozulmadığını gösterir.
+
 ## Kulübün kiralık masası (#938)
 
 28 Aralık 2026. Dengeli bot, 30'ar oyun, oyun başına 24 gece: bir kez 2. mekânda, bir kez 3. mekânda başlayarak. Her üç gecede bir, aynı akşam aynı tohumla iki kez hesaplandı: masa evdeyken ve kulüpteyken (`-at 2` ve `-at 3`, `-nights 24 -leases -club no`).
