@@ -268,16 +268,17 @@
 .he-time { flex-direction: row; margin-left: 8px; padding: 0 2px; border-radius: 22px; background-color: var(--slate-deep); }
 .br.he-tools .he-time .btn { border-radius: 20px; }
 
-.drawer.he-tray { background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0 14px 12px 14px; bottom: 88px; }
-.he-tray .tray-felt { position: absolute; left: 0; right: 0; bottom: 0; top: 22px; border-radius: 18px; background-color: var(--slate); background-image: resource("UI/Sprites/Tray"); -unity-background-image-tint-color: var(--edge); }
-.he-tray .drawer-head { align-items: flex-end; margin-bottom: 6px; }
-.he-tray .tabs { margin: 0; }
-.he-tray .tab { width: 56px; height: 56px; flex-shrink: 0; margin-right: 6px; padding: 0; border-radius: 12px; border-width: 0; background-color: var(--card); background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: var(--slate-line); align-items: center; justify-content: center; }
+/* dükkân çekmecesi (#829, #1156): tek parça vitrin. Üstte gruplar ve seçili grubun adı, sağ üst köşede kapatma */
+.drawer.he-tray { background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 8px 14px 12px 14px; bottom: 88px; }
+.he-tray .tray-felt { position: absolute; left: 0; right: 0; bottom: 0; top: 0; border-radius: 18px; background-color: var(--slate); background-image: resource("UI/Sprites/Tray"); -unity-background-image-tint-color: var(--edge); }
+.he-tray .drawer-head { align-items: center; margin-bottom: 6px; }
+.he-tray .tabs { margin: 0; flex-grow: 0; flex-shrink: 0; }
+.he-tray .tab { width: 52px; height: 50px; flex-shrink: 0; margin-right: 5px; padding: 0 0 4px 0; border-radius: 12px; border-width: 0; background-color: var(--card); background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: var(--slate-line); align-items: center; justify-content: center; }
 .he-tray .tab:hover { background-color: var(--slate-light); background-image: resource("UI/Sprites/ButtonHover"); }
 .he-tray .tab.on { background-color: var(--amber-soft); background-image: resource("UI/Sprites/ButtonHover"); -unity-background-image-tint-color: var(--amber); }
-.he-tray .tray-title { background-color: var(--slate); flex-shrink: 0; margin: 0 0 0 8px; padding: 0 0 3px 0; color: var(--text); font-size: 19px; }
-.he-tray .btn.drawer-close { height: 48px; background-color: var(--card); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text); }
-.he-tray .btn.drawer-close:hover { background-color: var(--slate-light); border-color: var(--card-over); }
+.he-tray .tray-title { -unity-font-definition: resource("UI/Bitter-Bold"); flex-shrink: 0; margin: 0 auto 0 10px; padding: 0; color: var(--text); font-size: 21px; }
+.he-tray .btn.drawer-close { width: 48px; height: 48px; margin: 0 -4px 0 12px; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--text); }
+.he-tray .btn.drawer-close:hover { translate: 0 0; background-color: var(--slate-light); }
 .root .fn-note { width: 360px; background-color: var(--slate-deep); border-radius: var(--radius); padding-left: 8px; color: var(--text); }
 .fn-note .fn-note-text { white-space: normal; color: var(--text); }
 

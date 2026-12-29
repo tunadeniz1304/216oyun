@@ -39,6 +39,11 @@ namespace Casino.Tycoon
         public static int HeatZone(float heat) =>
             heat < PoliceNumbers.RaidWarn ? 0 : heat < PoliceNumbers.RaidHot ? 1 : heat < PoliceNumbers.RaidDanger ? 2 : 3;
 
+        /// Sirenin hâli (#1156): 0 sönük, 1 kehribar kor, 2 kırmızı yanar, 3 alarm. Baskın sürerken ısı ne olursa olsun alarmdır.
+        public static int Siren(float heat, bool raid) => raid ? 3 : HeatZone(heat);
+        /// Üst şeritteki kasa: yeri sabittir, on milyonu (dar şeritte bir milyonu) geçince kısalır.
+        public static string CashText(float cash, bool tight = false) => UnityEngine.Mathf.Abs(cash) < (tight ? 999999.5f : 9999999.5f) ? Lang.Money(cash) : $"{(cash < 0 ? "-" : "")}${Lang.Dec(UnityEngine.Mathf.Abs(cash) / 1e6f, tight ? "0.00" : "0.0")}M";
+
         /// Isı durumu yalnız renkle değil yazıyla da söylenir. 80'de bile baskın kesin değildir (%18): yazı tehlikeyi söyler, baskın geldi demez (#729).
         /// safe: bu gece baskın gelemez. O zaman yüksek ısı bile "Safe" yazar.
         public static string HeatState(float heat, bool safe = false) => HeatZone(heat) switch
