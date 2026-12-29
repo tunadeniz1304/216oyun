@@ -206,6 +206,26 @@ namespace Casino.Tests
             }
         }
 
+        [Test] public void Craps_has_its_own_dice_sound_in_the_round()
+        {
+            Effects.Fewer = false;
+            Assert.AreEqual("crapsdice", GamePacks.Of(Key).HandSound);
+            Assert.AreEqual("crapsdice", HallSounds.SoundOf(Key));
+            Assert.AreEqual("crapsdice", TableSounds.Of(Key));
+            Assert.IsTrue(TableSounds.Main("crapsdice"));
+            Assert.AreEqual("dice", WinSignature.Sound(Key));
+            Assert.IsTrue(SoundKit.All.Any(s => s.name == "crapsdice"));
+            var built = Build();
+            var round = GamePacks.Of(Key).MakeRound(root.transform, built, 8);
+            var said = new System.Collections.Generic.List<string>();
+            round.Sounded = (sound, _) => said.Add(sound);
+            round.Begin(new int?[] { 1 }, new Random(971));
+            while (!round.Ready) round.Step(.05f);
+            foreach (var sound in said) CollectionAssert.Contains(TableSounds.All, sound);
+            CollectionAssert.Contains(said, "crapsdice", "zarlar duvara çarpınca kendi sesi duyulur");
+            CollectionAssert.DoesNotContain(said, "dice");
+        }
+
         [Test] public void Preview_with_fewer_effects_only_shows_settled_dice()
         {
             Effects.Fewer = true;

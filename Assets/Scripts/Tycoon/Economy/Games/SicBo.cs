@@ -17,7 +17,7 @@ namespace Casino.Tycoon
         public override string EnglishName => "Sic Bo";
         public override int Venue => 2;
         public override string Model => Id;
-        public override string HandSound => "dice";
+        public override string HandSound => "sicbodice";
         public override string WinSound => "chips";
         public override string Does => "Bet small (4-10) or big (11-17). Triples lose.";
 
@@ -122,6 +122,7 @@ namespace Casino.Tycoon
         {
             if (t >= SicBoTable.Seconds + SicBoTable.Rest) return;
             before = t; t += dt;
+            if (Just(SicBoTable.Land)) Say("sicbodice");
             Pose(Clamp01(t / SicBoTable.Land));
         }
 

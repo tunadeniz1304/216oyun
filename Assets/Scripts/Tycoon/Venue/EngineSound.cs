@@ -5,8 +5,8 @@ namespace Casino.Tycoon
     /// Yoldan geçen aracın motoru (#560, yalnız House Edge): araç yolda olduğu sürece çalar, kameradan uzaklaştıkça kısılır, araçla birlikte biter.
     public class EngineSound : MonoBehaviour
     {
-        /// En yakındaki aracın yüksekliği. Öneri.
-        const float Most = .5f;
+        /// En yakındaki aracın yüksekliği: arka planda kısık kalır (#1173). Öneri.
+        public const float Most = .18f;
         static AudioClip clip, paddles;
 
         AudioSource src;
@@ -149,8 +149,11 @@ namespace Casino.Tycoon
         {
             float want = PauseMenu.On || Sim.Dt == 0 ? 0 : Near(transform.position - origin) * share * (boat ? Mathf.Clamp01(Speed) : Rain.Snowing ? .55f : 1); // kar sokağın sesini yutar
             loud = Mathf.MoveTowards(loud, want, Time.unscaledDeltaTime * 1.6f);
-            src.volume = Sfx.Muted ? 0 : loud * Most * Sfx.Level(SoundPart.Crowd);
+            src.volume = Volume(loud, Sfx.Level(SoundPart.Crowd), Sfx.Muted);
             src.pitch = Mathf.Lerp(src.pitch, (.8f + Mathf.Clamp(Speed, 0, 6) * .09f) * Deep, 1 - Mathf.Exp(-3 * Time.unscaledDeltaTime));
         }
+
+        /// Motorun ses yüksekliği: en yakında bile Most'u geçmez, Crowd 0'da ve sessizde susar.
+        public static float Volume(float loud, float crowdLevel, bool muted) => muted ? 0f : Mathf.Clamp01(loud) * Most * Mathf.Clamp01(crowdLevel);
     }
 }

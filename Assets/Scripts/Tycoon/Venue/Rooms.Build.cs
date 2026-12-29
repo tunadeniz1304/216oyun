@@ -62,11 +62,19 @@ namespace Casino.Tycoon
             foreach (var z in hall.rooms) if (Rooms.Unfinished(z)) Build(w, z);
         }
 
-        /// Bu sabah açılan odaların perdesini indirir. "Fewer effects" açıkken perde hiç görünmeden kalkar.
+        /// Bu sabah açılan odaların perdesini indirir. "Fewer effects" açıkken perde hiç görünmeden kalkar, ses yine duyulur.
         public static void Drop()
         {
-            if (!Application.isPlaying || Effects.Fewer || !World.I || Game.I?.Venue?.hall is not { } hall || World.I.data != hall) return;
-            foreach (var z in hall.rooms) if (z.opens == Game.I.Night) Build(World.I, z).Falling = true;
+            var w = World.I;
+            if (!w || Game.I?.Venue?.hall is not { } hall || w.data != hall) return;
+            bool show = Application.isPlaying && !Effects.Fewer;
+            foreach (var z in hall.rooms)
+            {
+                if (z.opens != Game.I.Night) continue;
+                var at = HallPlan.AtDoor(w.data, z, .01f);
+                Sfx.Now("curtain", new Vector3(at.x, 1.1f, at.y), .42f);
+                if (show) Build(w, z).Falling = true;
+            }
         }
 
         static RoomCurtain Build(World w, RoomZone z)

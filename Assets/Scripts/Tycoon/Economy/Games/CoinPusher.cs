@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         // Camın ardında gerçek jetonlar var, ekran yok.
         public override bool HasScreen => false;
         public override string Model => "videopoker";
-        public override string HandSound => "clack";
+        public override string HandSound => "coinpusher";
         public override string WinSound => "slot";
         /// Ödeme yüzdeyle ayarlanır, slot gibi. Sayılar öneridir.
         public override HouseEdge.GameInfo MakeGame() => new()
@@ -77,7 +77,7 @@ namespace Casino.Tycoon
             TableBets.Set(thrown, true);
             float drop = still ? 0 : 1 - Mathf.Clamp01(t / Drop);
             thrown.localPosition = thrownAt + push + Vector3.up * (.4f * (1 - (1 - drop) * (1 - drop)));
-            if (Just(Drop)) Say("peg");
+            if (Just(Drop)) Say("coinpusher");
             if (!prize) return;
             for (int i = 0; i < Prize; i++)
             {
