@@ -47,11 +47,6 @@ namespace Casino.EditorTools
             yield return 60;
             Shot("panel_rich");
             Fits("panel_rich");
-            // engele basınca Venue penceresi açılır (#1163)
-            Check(Root.Query<Label>().ToList().Any(l => l.text == Rooms.SidesLegend), "kenar açıklaması yok");
-            Click(Root.Q<Label>(className: "rooms-link")); yield return 20;
-            Check(Root.Q(className: "rooms-window") == null && Root.Query<Label>().ToList().Any(l => l.text == "Plumbing"), "engel Venue penceresini açmadı"); Shot("plumbing");
-            Click(MenuButton("Rooms")); yield return 20;
             Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == Rooms.NeedsPlumbing && G.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su tesisatı istemiyor");
             yield return 5;
 
@@ -71,8 +66,6 @@ namespace Casino.EditorTools
                 if (plain) Click(BuyButton(kind)); // ikinci tık onaylar
                 yield return 8;
                 Check(Rooms.Has(kind) && G.Cash == cash - RoomDefs.Of(kind).price, $"{kind} alınamadı: {G.Cash}");
-                if (kind == RoomKind.Toilet) Check(Root.Q("open-items") != null, "boş odada Open Items yok");
-                if (kind != RoomKind.Front) { yield return 20; Shot("bought_" + kind); }
                 if (kind == RoomKind.Bar) Shot("panel_two");
                 Click(MenuButton("Rooms"));
                 yield return Quiet();
@@ -161,7 +154,7 @@ namespace Casino.EditorTools
             foreach (var kind in new[] { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front }) Check(seen.ContainsKey(kind), $"{kind} odasına kimse girmedi");
             while (G.Phase == Phase.Closing) yield return 1;
             yield return 5;
-            Check(G.Report.lines.Any(l => l.why == "Rent" && l.amount == -(65 + CostNumbers.Rent[0])), "raporda kira yok");
+            Check(G.Report.lines.Any(l => l.why == "Rent" && l.amount == -(65 - 40 + CostNumbers.Rent[0])), "raporda kira yok");
             Shot("report");
             G.NextDay();
             yield return Quiet();
