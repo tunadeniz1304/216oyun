@@ -48,6 +48,13 @@ namespace Casino.Tycoon
             if (fromBackup && problem != null) Hud.I.Toast(problem);
         }
 
+        /// Geceyi bırakıp aynı akşama döner (#1155), ana menüye uğramaz. Akşam bellekte de durur: diske yazılamamışsa da kaybolmaz.
+        public void RestartNight()
+        {
+            PauseMenu.I?.Close();
+            if (G?.Evening is { } f) Begin(f, false); else LoadSlot(Saves.ActiveSlot);
+        }
+
         /// Son ekrandaki "Try again": şimdiki mekânın ilk sabahından sürer, bir oyunda bir kez.
         public void TryAgain() { if (G == null || Saves.SecondChance(G.Core) is not { } f) return; Saves.UseChance(f); Begin(f, false); }
 

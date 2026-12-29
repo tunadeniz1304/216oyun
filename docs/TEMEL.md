@@ -525,7 +525,7 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 
 ## Kariyer özeti ve oyunun sonu
 
-60. gece, baskın ve haciz aynı özeti açar (`Core/Career.cs`, ekranı `Core/CareerPage.cs`). Kayıt silinmez: ana menüden özet yeniden açılır. 60. geceden sonra "Keep playing" denirse oyun sınırsız sürer ve özet sol menüde "Career" olarak durur.
+60. gece, baskın ve haciz aynı özeti açar (`Core/Career.cs`, ekranı `Core/CareerPage.cs`). Kayıt silinmez: ana menüden özet yeniden açılır. 60. geceden sonra "Keep playing" denirse (veda gecesi oynanmadıysa önce sorulur) oyun sınırsız sürer ve özet sol menüde "Career" olarak durur.
 
 Baskın ya da hacizle biten oyunda **"Try again"** çıkar: şimdiki mekânın ilk sabahından sürer, bir oyunda bir kez (`Saves.SecondChance`, `CoreData.retried`).
 
