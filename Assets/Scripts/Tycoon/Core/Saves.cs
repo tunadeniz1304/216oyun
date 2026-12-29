@@ -141,6 +141,22 @@ namespace Casino.Tycoon
             return TryWriteFile(SlotPath(slot), BackupPath(slot), f, out error);
         }
 
+        /// Elle kayıt. Başka yuvaya yazınca o yuva seçilir ve sabah dosyası da gelir: kaybeden oyuncu oradan da "Try again" diyebilir (#1232).
+        /// Yazılamazsa eski yuva seçili kalır.
+        public static bool SaveTo(int slot, SaveFile f, out string error)
+        {
+            slot = ClampSlot(slot);
+            if (!TryWrite(slot, f, out error, true)) return false;
+            if (slot != ActiveSlot) CarryMorning(ActiveSlot, slot);
+            ActiveSlot = slot;
+            return true;
+        }
+        static void CarryMorning(int from, int to)
+        {
+            try { if (File.Exists(MorningPathOf(from))) File.Copy(MorningPathOf(from), MorningPathOf(to), true); }
+            catch (Exception e) { Debug.LogWarning("Sabah dosyası taşınamadı: " + e.Message); } // asıl kayıt yazıldı
+        }
+
         static bool TryWriteFile(string path, string backup, SaveFile f, out string error)
         {
             f.version = Version;

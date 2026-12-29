@@ -361,16 +361,33 @@ namespace Casino.Tycoon
             btns.Add(Choice("Keep playing", () => { CloseOverlay(); confirm(); }, "danger sv-confirm"));
         }
 
-        // ---------- gece sürerken çıkış onayı ----------
-        public static void DrawLeaveNightConfirm(VisualElement host, int night, string clockText, Action onStay, Action onLeave)
+        // ---------- duraklat menüsünün onayları ----------
+        public static void DrawLeaveNightConfirm(VisualElement host, int night, string clockText, Action onStay, Action onLeave) =>
+            DrawConfirm(host, "Leave and restart night?",
+                $"Night {night} ({clockText}) is not saved yet. Everything since you opened the doors is lost, and you are back in the evening of night {night}.",
+                "Stay in night", onStay, "Leave and restart night", onLeave);
+
+        /// Dolu yuvanın üstüne yazmadan önce (#1232).
+        public static void DrawOverwriteConfirm(VisualElement host, SlotInfo info, Action onCancel, Action onSave) =>
+            DrawConfirm(host, "Overwrite this save?",
+                info.HasSave ? $"Slot {info.slot} already has Night {info.night}. Overwrite it?" : $"Slot {info.slot} has a save that cannot be opened. Overwrite it?",
+                "Cancel", onCancel, "Overwrite", onSave);
+
+        /// Oyun sürerken başka kayda geçmeden önce (#1232).
+        public static void DrawLoadConfirm(VisualElement host, SlotInfo info, Phase now, Action onCancel, Action onLoad) =>
+            DrawConfirm(host, "Load this save?",
+                $"Load Slot {info.slot}, Night {info.night}? " + (now is Phase.Night or Phase.Closing ? "Your night is not saved." : "Anything since your last save is lost."),
+                "Cancel", onCancel, "Load", onLoad);
+
+        static void DrawConfirm(VisualElement host, string title, string body, string stay, Action onStay, string go, Action onGo)
         {
             AddSheet(host);
             var box = TycoonHud.Box("panel he-box sv-modal", host, true);
-            Head(box, "Leave and restart night?");
-            box.Add(Hud.Text($"Night {night} ({clockText}) is not saved yet. Everything since you opened the doors is lost, and you are back in the evening of night {night}.", "sv-body"));
+            Head(box, title);
+            box.Add(Hud.Text(body, "sv-body"));
             var btns = TycoonHud.Box("sv-modal-btns", box);
-            btns.Add(Hud.Btn(null, "Stay in night", onStay, null, "on sv-cancel"));
-            btns.Add(Hud.Btn(null, "Leave and restart night", onLeave, null, "danger sv-confirm"));
+            btns.Add(Choice(stay, onStay, "on sv-cancel"));
+            btns.Add(Choice(go, onGo, "danger sv-confirm"));
         }
     }
 }

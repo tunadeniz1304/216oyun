@@ -33,16 +33,15 @@ namespace Casino.Tycoon
         public bool SaveToSlot(int slot, out string error)
         {
             if (G == null || G.Phase is Phase.Night or Phase.Closing) { error = "Save is available by day, on the map, or on the report."; return false; }
-            Saves.ActiveSlot = slot;
-            return Saves.TryWrite(slot, G.ToSave(), out error, true);
+            return Saves.SaveTo(slot, G.ToSave(), out error);
         }
 
         /// Pause menüsünden yuva yükleme. Oturum içi olduğundan dönüş özeti açılmaz.
         public void LoadSlot(int slot)
         {
-            Saves.ActiveSlot = slot;
             var f = Saves.ReadSlot(slot, out var problem, out var fromBackup);
-            if (f == null) { Hud.I.Toast(problem ?? "There is no saved game."); return; }
+            if (f == null) { Hud.I.Toast(problem ?? "There is no saved game."); return; } // oyun sürer, kendi yuvasına yazmayı da sürdürür
+            Saves.ActiveSlot = slot;
             PauseMenu.I?.Close();
             Begin(f, false);
             if (fromBackup && problem != null) Hud.I.Toast(problem);

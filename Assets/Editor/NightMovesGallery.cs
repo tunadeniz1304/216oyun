@@ -89,8 +89,20 @@ namespace Casino.EditorTools
             }
             Settings.Text = size; yield return 6;
             var moves = G.Find<NightMoves>();
-            Check(moves.Use(NightMove.Round), "ikram: " + moves.WhyNot(NightMove.Round));
-            Check(moves.Use(NightMove.Raise), "limit: " + moves.WhyNot(NightMove.Raise)); yield return 60;
+            // ilk tık sorar, ikincisi yapar (#1233)
+            foreach (var move in new[] { NightMove.Round, NightMove.Raise })
+            {
+                while (G.Find<Events>().Card != null) yield return 4; // kartı PlayGallery cevaplar
+                var button = Root.Query(className: "night-move-row").ToList()[(int)move];
+                string Line() => button.Q<Label>(className: "rig-state").text;
+                Click(button); yield return 8;
+                Check(moves.WhyNot(move) == null && Line().StartsWith("Sure? "), $"{move}: ilk tık sormadı: {Line()}");
+                PlayGallery.Shot("move_sure_" + move); yield return 2;
+                Click(button); yield return 8;
+                if (Line().StartsWith("Sure?")) { Click(button); yield return 8; } // arada müşteri girdi, bedel arttı
+                Check(moves.WhyNot(move) != null, $"{move}: ikinci tık yapmadı: {Line()}");
+            }
+            yield return 60;
             PlayGallery.Shot("move_running");
         }
     }

@@ -246,6 +246,7 @@ Sayılar öneridir, oynadıkça değişebilir.
 
 ## Gece hamleleri ve afiş (#689)
 - Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12, kalış +3 saniye), yüksek limit (15 saniye bahis x1,5, basınca ısı mekâna göre +1, +2, +4; #1128), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
+- İkram ve yüksek limit iki tıkla olur (#1233): ilk tık `Sure? $X` ya da `Sure? Heat +N` yazar, 5 saniye içindeki ikinci tık yapar. Sakin saat sormaz.
 - Afiş kapı açılmadan seçilir, seçilmezse etkisi yoktur. Aynısı üst üste asılırsa etkisi yarıya, sonra çeyreğe iner.
 - **#696 ayarı:** yüksek limit eskiden bedavaydı, "High table" bahsi x1,2, "Two for one" konforu +2 idi; botlar bunlarla kasalarını 4 katına çıkardı. O işte limit 1 ısı getirdi (#1128’den beri mekâna göre 1, 2, 4), bahis x1,1, konfor +1 oldu. Yüksek limit sakin geceyi bozmaz, yoksa gerçek bedeli yazanın dört katı olurdu.
 - **#1128 ayarı:** ikramın kazancı içeridekileri 10 saniye uzun tutmasından geliyordu. Kalış 3 saniyeye indi, bedel müşteri başına $2/$4/$6 yerine $4/$6/$8. Mutlu ve dolu salonda getirisi bedeline yakındır, mutsuz salonda bedelini geçer. Ölçümler `DENGE.md` içinde.
@@ -704,6 +705,7 @@ Bedel, kira ve sayılar öneridir.
 
 ## Son gecede borç kalmaz (#1159)
 - 60. gecede ve veda gecesinde banka, Rıza ve büyük kazanana kalan borcun hepsi kasadan alınır. Kasa eksiye düşebilir. Üç taksidi kaçan borcu yine haciz çözer.
+- Son gece ayrıca taksit istenmez: `Missed payment` yazmaz, kredi notu düşmez, yeni haciz çıkmaz (#1233). Kasa banka borcunun hepsine yetiyorsa `paid on time` sayılır.
 - Son gece borç almak serbesttir, ama ekranda taksit yerine o gece ödenecek toplam yazar.
 - `Last call` plakası rapor kapanınca yazılır; haciz ya da baskın oyunu bitirirse yazılmaz.
 
@@ -733,6 +735,7 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - `Continue` en son yazılan, bitmemiş oyunu açar ve hangi yuva olduğunu altında yazar. Hiç kayıt yoksa görünmez.
 - `New game` boş yuvayı kendisi seçer. Üçü de doluysa hangisinin üstüne başlanacağı sorulur, silmeden önce yine onay istenir.
 - Yuvalar aynı kartın içinde açılır, ayrı pencere yoktur. `Esc` geri döner.
+- Duraklat menüsünde dolu yuvaya `Save` ve oyun sürerken `Load` önce sorar (#1232). Başka yuvaya kaydedince mekânın ilk sabahı da o yuvaya gider, `Try again` oradan da çalışır.
 - Gece bırakılınca ana menüye değil aynı akşama dönülür. Oradan ana menüye çıkılabilir.
 - `Last call` oynanmadan `Keep playing` denirse önce sorulur: veda gecesi yalnız o sayfadan ve bir kez açılır.
 
