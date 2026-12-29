@@ -256,7 +256,7 @@ namespace Casino.Tests
         /// Hilecinin aldığı para için rapor çareyi söyler (#1141).
         [Test] public void A_cheats_loss_points_to_a_camera_or_a_doorman()
         {
-            var staff = new Staff(); g = Make.Day(staff, new ReportScreen()); var screen = g.Find<ReportScreen>(); var v = Make.Room(2); v.hall.room.w = 20; v.hall.room.d = 12; g.MoveIn(v, 0); var items = g.Venue.hall.items; items.Clear();
+            var staff = new Staff(); g = Make.Day(staff, new Wear(), new ReportScreen()); var screen = g.Find<ReportScreen>(); var v = Make.Room(2); v.hall.room.w = 20; v.hall.room.d = 12; g.MoveIn(v, 0); var items = g.Venue.hall.items; items.Clear();
             string Hint(params (string, float, bool)[] lines) => screen.CountHint(Page(1, lines));
             items.Add(new ItemData { id = 81, type = "blackjack", z = 2 });
             Assert.AreEqual(ReportScreen.CheatNoCamera, Hint((Cheat, -20, false), ("Missing cash", -12, false)));
