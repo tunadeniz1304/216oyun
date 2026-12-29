@@ -835,7 +835,7 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.918 (docs/DENGE.md #1010).
 - #1162'nin dışında kalan kart bedelleri, ödüller ve "iyi gece" sınırları aynı ölçüye çekildi. Kârın yanındaki payları değişmedi: örneğin masa hasarı %8,5, jackpot %70, harç %20.
 - Ev sahibi, dün gece mekânın kârının yaklaşık %35'i kazanıldıysa gelir ($300 / $1.450 / $6.600). Necmi, kârın üçte ikisine "iyi gece" der ($550 / $2.700 / $12.500).
-- Bilerek eski sayısında kalanlar: oda fiyatları ve kiraları, rakibin krupiyesini ayartma (8.8, masa rollerinin maaşı da eski ölçekte), Liman/Çarşı/Sahil binaları, tefecinin hazır tutarları, günlük siparişin ödülü (#1235'te ele alınıyor).
+- Bilerek eski sayısında kalanlar: oda fiyatları ve kiraları, rakibin krupiyesini ayartma (8.8, masa rollerinin maaşı da eski ölçekte), Liman/Çarşı/Sahil binaları, tefecinin hazır tutarları, günlük siparişin ödülü.
 - Yakalanan hileciden cebinde kalanı geri alınır. Masada kaybettiği para zaten kasadadır, ikinci kez yazılmaz.
 
 ## Kart dengesi ve günlük sipariş (#1235, 29 Aralık 2026)
