@@ -89,8 +89,12 @@ namespace Casino.Tycoon
         /// Krupiyelerin aldığı ve geri gelmeyen.
         public int DealersTook => Short(ByDealer);
 
+        /// Hilecinin aldığı ve geri gelmeyen (#1141).
+        public int CheatsTook => Short(ByCheat);
+
+        static bool ByCheat(string why) => why == EventTexts.Get("4.1").title;
         static bool ByDealer(string why) => why.StartsWith(StaffTrouble.Missing) || why == StaffTrouble.Recovered;
-        static bool StolenAtTables(string why) => ByDealer(why) || why == EventTexts.Get("4.1").title;
+        static bool StolenAtTables(string why) => ByDealer(why) || ByCheat(why);
         /// Yalnız deftere gece yazılmış kayıplar toplanır, yeni para kaybı uydurulmaz.
         int Short(Predicate<string> which)
         {

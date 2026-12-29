@@ -121,7 +121,7 @@ namespace Casino.Tycoon
             foreach (var g in Sim.Guests) { if (g.why == Leave.NoSeat) noSeat++; if (g.hands > 0) { played++; edge += g.edgeMood; } }
             int hands = 0; foreach (var t in Sim.Plan.tables) hands += t.hands; float room = hands > 0 ? (float)(Sim.TrustSum / hands) : 0; edge = played > 0 ? edge / played : 0;
 
-            string why = edge < -4 ? "High house edge" : noSeat * 4 > n ? "No free seats" : Sim.Unpaid > 0 && mood < 50 ? "Unpaid wins" : mood >= 60 ? "Happy guests" : "Dull night"; Feel(true); if (report.lines.Find(l => l.stat == Stat.Satisfaction && l.why == Tonight) is { } line) line.why = why;
+            Feel(true); if (report.lines.Find(l => l.stat == Stat.Satisfaction && l.why == Tonight) is { } line) line.why = MoodWhy(line.amount, mood, edge, noSeat * 4 > n, Sim.Unpaid);
             float joy = G.Get(Stat.Satisfaction); G.Add(Stat.Reputation, Tenth((joy - 50) / NightNumbers.ReputationStep), joy >= 50 ? "Happy guests" : "Unhappy guests");
             if (hands > 0) G.Add(Stat.Trust, Tenth(Math.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost)), room >= 0 ? "Fair tables" : "High house edge");
             if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
@@ -130,6 +130,12 @@ namespace Casino.Tycoon
             SplitToke(report);
             G.Count("guests", n); G.Count("big wins", Sim.BigWins);
         }
+        /// Uygun neden yoksa yazılan tarafsız söz.
+        public const string PlainNight = "Ordinary night";
+        /// Keyif satırının nedeni değişimle aynı yöndedir (#1141): düşüşte olumlu, artışta olumsuz neden yazılmaz.
+        public static string MoodWhy(float change, float mood, float edge, bool noSeats, int unpaid) =>
+            change >= 0 ? mood >= 60 ? "Happy guests" : PlainNight
+            : edge < -4 ? "High house edge" : noSeats ? "No free seats" : unpaid > 0 && mood < 50 ? "Unpaid wins" : mood < 60 ? "Dull night" : PlainNight;
         /// Büyük kazananın bıraktığı bahşiş, o gece masasında el oynanan krupiyelere bölünür (#931). Kasaya girmez.
         void SplitToke(NightReport report)
         {
