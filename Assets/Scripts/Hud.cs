@@ -144,7 +144,7 @@ namespace Casino
             var head = new VisualElement(); head.AddToClassList("drawer-head"); drawer.Add(head); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs);
             if (houseEdge) head.Add(groupTitle = Text("", "tray-title"));
             head.Add(shutDrawer = Btn(Ico.Close, null, ShowDrawer, "Close the shop. The Items button opens it again.", "drawer-close")); // yalnız House Edge'de görünür (Cards)
-            var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(cardScroll = scroll);
+            var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); scroll.AddToClassList("card-scroll"); drawer.Add(cardScroll = scroll);
             BuildTabs(tabs);
             Cards();
         }
@@ -191,6 +191,7 @@ namespace Casino
             }
             if (TabOf(cat).style.display == DisplayStyle.None) cat = Catalog.Categories[0];
             var selected = TabOf(cat);
+            if (groupTitle.text != selected.tooltip) cardScroll.scrollOffset = Vector2.zero; // yeni kategori hep baştan başlar
             groupTitle.text = selected.tooltip;
             foreach (var (_, _, sections) in DrawerGroups)
             {
@@ -378,8 +379,8 @@ namespace Casino
 
         // ---------- dükkân şeridi ve bildirim (#675) ----------
         const float CardStep = 192, DrawerPad = 28, DrawerEdge = 20, DrawerLeft = 110; // solda ray durur (#828)
-        /// Şeridin sol kenarı ve genişliği: kartlar kadar geniş, boş yerin ortasında. Sığmazsa bütün yeri kaplar, kartlar kayar.
-        public static (float left, float width) DrawerSpan(int cards, float tabs, float screen, float right) { float room = screen - DrawerLeft - right, w = Mathf.Min(room, Mathf.Max(cards * CardStep, tabs) + DrawerPad); return (Mathf.Max(DrawerLeft, (screen + DrawerEdge - right - w) / 2), w); }
+        /// Çekmecenin sol kenarı ve genişliği. Kart sayısına, başlığa ve sağ panele bakmaz: seçim değişince yerinden oynamaz (#1211). Yüksekliği Hud.uss'te sabittir.
+        public static (float left, float width) DrawerSpan(float screen) => (DrawerLeft, screen - DrawerLeft - DrawerEdge);
         /// Bildirim seçili eşyanın düğmelerine binecekse onların altına iner. bar: düğmelerin yeri, yoksa boş.
         public static float ToastTop(float top, Rect say, Rect bar) => bar.height > 0 && say.xMin < bar.xMax + 8 && say.xMax > bar.xMin - 8 && top < bar.yMax + 8 && top + say.height > bar.yMin - 8 ? bar.yMax + 8 : top;
         void Fit()
@@ -394,10 +395,7 @@ namespace Casino
             if (!houseEdge) { drawer.style.left = drawer.style.width = StyleKeyword.Null; toast.style.top = StyleKeyword.Null; Bar(true); return; }
             if (drawer.style.display != DisplayStyle.None)
             {
-                float tabs = 0; foreach (var t in tabOf.Values) if (t.style.display != DisplayStyle.None && t.layout.width > 0) tabs = Mathf.Max(tabs, t.layout.xMax);
-                if (Tycoon.Game.I?.Find<Tycoon.FirstNight>()?.Guiding == true) tabs += 372; // ilk gece notu ve aralık
-                if (shutDrawer.layout.width > 0 && groupTitle.layout.width > 0) tabs += shutDrawer.layout.width + groupTitle.layout.width + 24;
-                var (left, width) = DrawerSpan(cards.childCount, tabs, root.resolvedStyle.width, SideOpen ? 366 : DrawerEdge); drawer.style.left = left; drawer.style.width = width; drawer.style.right = StyleKeyword.Auto;
+                var (left, width) = DrawerSpan(root.resolvedStyle.width); drawer.style.left = left; drawer.style.width = width; drawer.style.right = StyleKeyword.Auto;
                 Bar(cards.childCount * CardStep + DrawerPad > width);
             }
             else if (tip != null) Peek(null, null);
@@ -661,8 +659,8 @@ namespace Casino
             if (root?.panel == null) return;
             // House Edge'de yan panel açıkken ipucu, sol menüyle hedef kutusunun arasında durur
             bool squeezed = GameMode.HouseEdge && SideOpen; hint.style.left = squeezed ? 186 : 0; hint.style.right = squeezed ? 606 : 0;
-            // House Edge'de sağ panel kamera ve hız düğmelerinin üstünde biter, uzunsa içinde kayar
-            float room = root.resolvedStyle.height - sideBox.resolvedStyle.top - dockR.resolvedStyle.height - 30; sideBox.style.maxHeight = GameMode.HouseEdge && room > 100 ? room : StyleKeyword.Null;
+            // House Edge'de sağ panel çekmecenin, o kapalıysa kamera ve hız düğmelerinin üstünde biter; uzunsa içinde kayar
+            float room = DockTop - sideBox.resolvedStyle.top - 10; sideBox.style.maxHeight = GameMode.HouseEdge && room > 100 ? room : StyleKeyword.Null;
             // eşya seçiliyken hedef pinleri kartın üstünde durur (#830)
             bool pinned = Tycoon.GoalsView.I && Tycoon.GoalsView.Pinned(GameMode.HouseEdge, CardOpen); sideBox.style.top = pinned ? Tycoon.GoalsView.CardTopUnderPins : StyleKeyword.Null;
             var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); GroupBar(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; Put(floating, pp.x - w / 2, pp.y - hh, w);

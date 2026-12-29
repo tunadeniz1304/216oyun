@@ -25,7 +25,7 @@ namespace Casino.Tests
         [TestCaseSource(nameof(Halls))] public void It_never_enters_the_building(District d, float w, float depth)
         {
             var s = Make(d, w, depth);
-            foreach (var k in s.tall.Append(s.props).Append(s.ground))
+            foreach (var k in s.tall.Append(s.props).Append(s.ground).Append(s.town))
                 foreach (var p in Points(k))
                     if (p.y > -.02f && p.x > s.left && p.x < s.right && p.z > s.front && p.z < s.back) Assert.Fail($"{d} {w}x{depth}: {p}");
         }
@@ -34,13 +34,13 @@ namespace Casino.Tests
         [TestCaseSource(nameof(Halls))] public void Nothing_stands_between_the_camera_and_the_hall(District d, float w, float depth)
         {
             var s = Make(d, w, depth);
-            var points = s.tall.Append(s.props).ToDictionary(k => k, Points);
+            var points = s.tall.Append(s.props).Append(s.town).ToDictionary(k => k, Points);
             float slope = Mathf.Tan(IsoCamera.Pitch * Mathf.Deg2Rad);
             for (int turn = 0; turn < 4; turn++)
             {
                 float yaw = 45 + turn * 90;
                 var ahead = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-                var seen = new List<MeshKit> { s.props };
+                var seen = new List<MeshKit> { s.props, s.town };
                 for (int i = 0; i < 4; i++) if (s.open || Vector3.Dot(Quaternion.Euler(0, i * 90, 0) * Vector3.forward, ahead) > .15f) seen.Add(s.tall[i]);
                 foreach (var k in seen)
                     foreach (var p in points[k])
@@ -52,6 +52,51 @@ namespace Casino.Tests
             }
         }
 
+        /// 3. mekân ada değildir (#1202): plajın ardında her yer kara, önünde her yer deniz; mekânın önü gemi için boş.
+        [Test] public void The_coast_joins_the_city([Values(0, 9)] int more)
+        {
+            var r = VenueDefs.Of(3).hall().room; var s = Make(District.Coast, r.w + more, r.d + more);
+            float sea = s.front - 8.8f;
+            var root = new GameObject("Ground"); root.AddComponent<MeshCollider>().sharedMesh = s.ground.ToMesh("ground", out _);
+            try
+            {
+                Physics.SyncTransforms();
+                for (float x = -90; x <= 90; x += 4.3f)
+                    for (float z = sea - 20; z <= 90; z += 4.3f)
+                    {
+                        if (new Vector2(x, z).magnitude > 95 || Mathf.Abs(z - sea) < 1) continue;
+                        if (x > s.left - 1 && x < s.right + 1 && z > s.front - 1 && z < s.back + 1) continue; // bina
+                        Assert.AreEqual(z > sea, Physics.Raycast(new Vector3(x, 9, z), Vector3.down, 9.5f), $"({x:0.0}, {z:0.0})");
+                    }
+            }
+            finally { Object.DestroyImmediate(root); }
+            Assert.IsTrue(s.open, "kamera dönünce yapılar kaybolmaz");
+            foreach (int wall in new[] { 0, 1, 3 }) Assert.Greater(Points(s.tall[wall]).Max(p => new Vector2(p.x, p.z).magnitude), 80, "yan " + wall);
+            foreach (var (_, at, _) in s.boats) { Assert.Less(at.z, sea, "tekne karada"); Assert.Greater(at.x, s.right, "tekne geminin yerinde"); }
+        }
+
+        /// 2. mekân ada değildir (#1203): dört yan da kara, su yok; mahalle her yönde ekranın köşesine kadar.
+        [Test] public void The_market_is_inside_the_city([Values(0, 9)] int more)
+        {
+            var r = VenueDefs.Of(2).hall().room; var s = Make(District.Market, r.w + more, r.d + more);
+            var root = new GameObject("Ground"); root.AddComponent<MeshCollider>().sharedMesh = s.ground.ToMesh("ground", out _);
+            try
+            {
+                Physics.SyncTransforms();
+                for (float x = -90; x <= 90; x += 4.3f)
+                    for (float z = -90; z <= 90; z += 4.3f)
+                    {
+                        if (new Vector2(x, z).magnitude > 95 || x > s.left - 1 && x < s.right + 1 && z > s.front - 1 && z < s.back + 1) continue;
+                        Assert.IsTrue(Physics.Raycast(new Vector3(x, 9, z), Vector3.down, 9.5f), $"({x:0.0}, {z:0.0}) boş");
+                    }
+            }
+            finally { Object.DestroyImmediate(root); }
+            Assert.IsTrue(s.water.Empty && s.waves.All(w => w.Empty), "çarşıda su yok");
+            var town = Points(s.town);
+            foreach (var way in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right }) Assert.Greater(town.Max(p => Vector3.Dot(p, way)), 75, way.ToString());
+            Assert.IsFalse(town.Any(p => p.y > .5f && Mathf.Abs(p.x - s.road.x) < s.road.wide / 2), "yolun üstünde yapı var");
+        }
+
         [Test] public void Every_venue_has_its_own_place()
         {
             CollectionAssert.AreEqual(new[] { District.Harbor, District.Market, District.Coast }, VenueDefs.All.Select(v => v.district));
@@ -59,7 +104,7 @@ namespace Casino.Tests
             {
                 var r = v.hall().room; var s = Make(v.district, r.w, r.d);
                 Assert.IsFalse(s.ground.Empty || s.props.Empty || s.tall[0].Empty || s.tall[1].Empty, v.name);
-                Assert.Less(s.tall.Append(s.props).Append(s.ground).Sum(k => Points(k).Length), 275000, v.name + ": çok ağır");
+                Assert.Less(s.tall.Append(s.props).Append(s.ground).Append(s.town).Sum(k => Points(k).Length), 275000, v.name + ": çok ağır");
             }
         }
 

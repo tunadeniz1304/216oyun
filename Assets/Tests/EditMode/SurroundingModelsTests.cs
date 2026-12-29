@@ -57,7 +57,7 @@ namespace Casino.Tests
             {
                 var site = Build(district, extra);
                 int count = 0;
-                foreach (var kit in site.tall.Append(site.props).Append(site.ground))
+                foreach (var kit in site.tall.Append(site.props).Append(site.ground).Append(site.town))
                 {
                     if (kit.Empty) continue;
                     var points = Points(kit);
@@ -120,8 +120,8 @@ namespace Casino.Tests
         [Test] public void Market_keeps_the_road_and_signs_on_the_same_seams()
         {
             var s = Build(District.Market);
-            Road(s, -16.46f, 3.4f, -32.46f, 24.26f, false);
-            Walks(s, new(-13.41f, -17), new(-13.41f, 17), new(-22.41f, -17), new(-22.41f, 17));
+            Road(s, -16.46f, 3.4f, -44.46f, 39.26f, false);
+            Walks(s, new(-13.41f, -27.46f), new(-13.41f, 22.26f), new(-22.41f, -27.46f), new(-22.41f, 22.26f));
             Assert.IsEmpty(s.boats);
             Positions(s.lamps, new(-14.73f, 2.6f, -4.6f), new(-14.73f, 2.6f, 4.6f));
             Positions(s.lampSpots, new(-15.44f, -.16f, -11), new(-15.44f, -.16f, -4.6f), new(-15.44f, -.16f, 4.6f),
@@ -136,14 +136,14 @@ namespace Casino.Tests
         [Test] public void Coast_keeps_the_promenade_and_moorings()
         {
             var s = Build(District.Coast);
-            Road(s, -20.46f, 3.6f, -12.86f, 27.26f, true);
-            Walks(s, new(-17.31f, -12.26f), new(-17.31f, 17), new(-22.76f, -13.96f), new(21.76f, -13.96f),
-                new(-26.41f, -12.26f), new(-26.41f, 17));
+            Road(s, -20.46f, 3.6f, -12.86f, 53.26f, true);
+            Walks(s, new(-17.31f, -12.26f), new(-17.31f, 32.26f), new(-48.56f, -13.96f), new(40.76f, -13.96f),
+                new(-26.41f, -12.26f), new(-26.41f, 32.26f));
             Positions(s.lamps, new(-18.63f, 2.6f, -5.4f), new(-18.63f, 2.6f, 5.4f));
             Positions(s.lampSpots, new(-19.38f, -.16f, -5.4f), new(-19.38f, -.16f, 5.4f),
                 new(-30.34f, -.03f, -13.08f), new(-11.94f, -.03f, -13.08f), new(6.46f, -.03f, -13.08f),
                 new(24.86f, -.03f, -13.08f), new(-27.98f, -.05f, -4.5f));
-            Boats(s, new[] { 70, 0 }, new(9.76f, -.3f, -25.26f), new(-9.76f, -.3f, -28.26f));
+            Boats(s, new[] { 70, 0 }, new(22.76f, -.3f, -25.26f), new(29.76f, -.3f, -29.26f));
         }
     }
 }

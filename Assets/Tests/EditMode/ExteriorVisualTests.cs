@@ -82,10 +82,10 @@ namespace Casino.Tests
             var s = Make(3);
 
             var wing = Points(s.tall[1]);
-            Assert.IsTrue(wing.Any(p => p.y > 7.55f), "yan otel kanadının çatısında havalandırma/parapet yok");
+            Assert.IsTrue(wing.Any(p => p.y > 5.4f && p.x > s.right + 19 && p.x < s.right + 26 && p.z > s.front && p.z < s.back + 3), "yan otel kanadının çatısında havalandırma/parapet yok");
 
             var main = Points(s.tall[0]);
-            Assert.IsTrue(main.Any(p => p.y > 9.9f && p.z > s.back + 7.2f),
+            Assert.IsTrue(main.Any(p => p.y > 7.7f && p.z > s.back + 20.2f && p.z < s.back + 25 && p.x > s.left && p.x < s.right),
                 "ana otelin arka çatı bandında havalandırma/kule yok");
         }
 
@@ -129,7 +129,7 @@ namespace Casino.Tests
                         Assert.Fail($"eşya {p} yürüyüş çizgisi {a}-{b} üstünde");
             }
 
-            int Total(Site site) => site.tall.Append(site.props).Append(site.ground).Sum(VertexCount);
+            int Total(Site site) => site.tall.Append(site.props).Append(site.ground).Append(site.town).Sum(VertexCount);
             Assert.Less(Total(s), 275000, "Coast: çok ağır");
             Assert.Less(Total(Make(3, 9)), 340000, "Coast +9: çok ağır");
         }

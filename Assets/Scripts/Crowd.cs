@@ -31,18 +31,18 @@ namespace Casino
             warm = true;
         }
 
-        void Spawn(Role r, bool inside, Look? look = null)
+        void Spawn(Role r, bool inside, Look? look = null, bool cruise = false)
         {
             if (r == Role.Bartender && Story.Rise && Story.I.d.hasan == 3) look = Look.Of(Who.Hasan);
             var at = DoorOutside; if (inside && W.nav.RandomFree(W.nav.Region(DoorInside), out var p)) at = p; else inside = false;
             var a = new GameObject(r.ToString()).AddComponent<Agent>(); a.transform.SetParent(transform); a.Init(r, at, inside, look); all.Add(a);
-            if (!inside && r == Role.Guest) Tycoon.Surroundings.Arrive(a);
+            if (!inside && r == Role.Guest) Tycoon.Surroundings.Arrive(a, cruise);
             if (!inside || r is Role.Waiter or Role.Guard) return; var s = r == Role.Guest ? Random.value < .7f ? PickSeat(a) : null : PickPost(r); if (s != null) a.StartAt(s);
         }
         /// House Edge: krupiyesi olmayan masa kapalıdır, VIP masası da burayı soranlara (Hasan Amca) değildir; koltuğu verilmez.
         static bool Closed(PlacedItem it) => GameMode.HouseEdge && (Tycoon.Game.I.Find<Tycoon.Staff>()?.OutOfUse(it.data) != null || Tycoon.VipRoom.Holds(it.data));
         /// Hikâye karakteri kapıdan girer.
-        public Agent Send(Role r, Look? look = null) { if (r == Role.Guest && look == null) { look = nextLook; nextLook = null; } Spawn(r, false, look); return all[^1]; }
+        public Agent Send(Role r, Look? look = null, bool cruise = false) { if (r == Role.Guest && look == null) { look = nextLook; nextLook = null; } Spawn(r, false, look, cruise); return all[^1]; }
         /// Müşteri kapıdan değil, içeride at'te belirir (tünelden gelen balina, #933).
         public Agent SendInside(Vector2 at)
         {

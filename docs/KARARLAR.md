@@ -436,7 +436,9 @@ Sayılar öneridir.
 - Gece başında peş peşe girer, sıradan turist gibi oynarlar. Yer bulamayan küsmez: gemi kötü bir geceye çevirmesin.
 - Raporda tek satır yazar: "Cruise visitors +4".
 - O sabah gazete çıkarsa "Tonight" satırı gemiyi yazar ve hep doğrudur. O gece gemi haberinin müşteri çarpanı işlemez, turistler iki kez sayılmaz.
-- F1: "The boat comes today".
+- 3. mekânda gemi kapılar açılınca plaj iskelesine yanaşır. Yolcular inince tahta kalkar, gemi sabaha kadar bekler. 2. mekânda turistler eskisi gibi gelir.
+- Gemide koltuklar, masalar ve küçük bir bar vardır. Kumar eşyası yoktur. İskele yürüyüşü turistin geliş saatini, parasını ya da kazancı değiştirmez.
+- F1: "The boat comes today". Sahilde gece "Replay docking" yalnız görüntüyü tekrarlar.
 
 ## Zaman kapsülü ve OPEN DOORS (#839)
 Seçimler öneridir.
@@ -743,14 +745,24 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 
 ## Liman çevresi (#1170)
 - 1. mekân ada değildir: deniz yalnız ön kenarda, öbür üç yanda sokaklar, depolar ve evler vardır. En uzak bakışta da ekranın köşesine kadar sürer.
-- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı ve sahil eskisi gibi, öndeki yapıları gizler.
+- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşıda yalnız salonun dibindeki dükkân sıraları gizlenir.
 - Sokak yayaları yolun ucunda küçülmez, tam boyda saydamlaşıp kaybolur.
+
+## Sahil çevresi (#1202)
+- 3. mekân ada değildir: deniz yalnız plaj tarafında, öbür üç yanda oteller, evler, parklar ve sokaklar vardır. Plaj, tahta yol ve arkasındaki sahil yolu iki uçta da ekranın dışına sürer.
+- İki otel otoparkın arkasındadır, salonu hiçbir açıda kapatmaz. Liman gibi burada da kamera dönünce hiçbir yapı gizlenmez.
+- Mekânın önündeki su boştur, gemi oraya yanaşır (#1205).
+
+## Çarşı çevresi (#1203)
+- 2. mekân tamamen karadadır, su yoktur: dört yan dar sokaklı, tenteli, vitrinleri gece yanan çarşı mahallesidir ve ekranın köşesine kadar sürer.
+- Salonun dibindeki dükkân sıraları kameranın önüne gelince eskisi gibi gizlenir. Arkadaki mahalle uzaktır, her açıda yerinde kalır.
 
 ## Üst şerit, siren ve dükkân çekmecesi (#1156)
 - Yedi gösterge tek parça şerittedir. Her gözün eni sabit, rakamların eni eşittir: para artarken ne komşusu ne de kendi yazısı oynar. Gece şerit yalnız kapı açılınca bir kez genişler.
 - Kasa on milyonu geçince `$12.3M` diye kısalır. Şerit sığmayınca (4:3 ekranda büyük yazı) daralır, orada bir milyondan sonra `$1.25M` yazar.
 - Siren ısıyı izler: 0-29 sönük, 30-59 kehribar, 60-79 kırmızı, 80 ve üstünde ya da baskın sürerken dönen alarm. "Fewer flashes" açıkken alarm durgun yanar. Durumu yazı da söyler.
 - Soldaki düğmelerde simge ve ad karenin içindedir. `Rooms` ve `Stats` da 3B simge aldı.
+- Çekmecenin yeri ve ölçüsü sabittir (#1211): soldan 110, sağdan 20 piksel boşluk, 249 piksel yükseklik; kartlar 184x153. Kategori, seçim ve sağ panel bunu değiştirmez, az kart soldan dizilir. Uzun adlı kartta resim küçülür. Sağ panel çekmecenin üstünde biter.
 - Çekmece tek parça vitrindir, sağ üst köşesinde yalnız ✕ durur. Bütün ipuçları en üst katta açılır, kapı düğmesinin arkasında kalmaz.
 - Seçili eşyanın araçları kapı düğmesine binecekse soluna çekilir.
 
@@ -787,3 +799,10 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Dilimli pirinç gövde, önde kelebek anahtarlı musluk ve damla tası, gagası ve kulpu okunan porselen demlik. Ölçüsü ve yeri aynıdır.
 - Küçük bardakta cam oyunda görünmez, yalnız çayın rengi kalır. Bardağın ağzı bu yüzden opak ve açık renktir (`m2.py`, `teacup`). Başka eşyaların `teaglass`'ı değişmedi.
 - `Casino > Eşyaya Yakından Bak`, `HE_ITEMS` ile verilen eşyayı dört yandan, oyun kamerasından ve katalog resmiyle çeker.
+
+## Hileci kapı dışarı (#1210)
+- Yalnız fedainin kendisinin yakaladığı hileci atılır. Tıklayarak yakalama, sarhoş, sivil polis ve kendi çıkan bugünkü gibi ayrılır. Geri alınan para, itibar ve ısı değişmedi.
+- Fedai hileciyi yakasından kaldırır, ensesinden ve kemerinden tutup parmak ucunda kapıya sürer. Kapıda sırayla fırlatır ve tekmeler, ikisi art arda gelmez.
+- Fedai kapıya yaklaşınca dışarıdan gelenler geri durup bakar, iş bitince yürür. Yol 2,2 saniyede açılmazsa hileciyi iter, hileci kaldırımda kendi ayağına takılır. Döner kapıda ve `Fewer effects` açıkken de bu kısa hâli oynar.
+- Atıştan kalkmaya kadar 3 saniye sürer. Gece ondan önce biterse hileci ortadan kalkar.
+- Çizilmiş kişilerin şapkası modelde ayrı bir parçadır (`PersonHat`): uçarken geride kalır, ardından uçar, kalkınca takar.
