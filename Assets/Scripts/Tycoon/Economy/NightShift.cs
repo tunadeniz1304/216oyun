@@ -127,7 +127,6 @@ namespace Casino.Tycoon
             if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
             float shame = Tenth(NightNumbers.DistrustReputation[Math.Clamp(G.Venue.tier, 1, 3) - 1] * NightNumbers.Distrust(G.Get(Stat.Trust)));
             if (shame > 0) G.Add(Stat.Reputation, -shame, "Low customer trust");
-            if (Tenth(Sim.Line.Shame) is var wait and > 0) G.Add(Stat.Reputation, -wait, PayLine.Why);
             SplitToke(report);
             G.Count("guests", n); G.Count("big wins", Sim.BigWins);
         }

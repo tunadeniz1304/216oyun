@@ -107,8 +107,8 @@ namespace Casino.Tests
             Assert.AreEqual("Listened to the jukebox", top[1].text);
             Assert.AreEqual(3, top[1].points);
             // keyfi kaçanda sorun yazar, süs onun önüne geçmez
-            (g.mood, g.edgeMood, g.queued) = (30, -40, 6);
-            Assert.IsTrue(GuestMind.Top(g, 30, 2).All(r => r.points < 0));
+            (g.mood, g.edgeMood) = (30, -40);
+            Assert.AreEqual("House edge feels high", GuestMind.Top(g, 30, 2)[0].text);
             // süs keyfi kavga sanılmaz
             Assert.IsFalse(GuestMind.Of(g, 30).Any(r => r.text == "Upset by a fight" && r.points < -40));
         }

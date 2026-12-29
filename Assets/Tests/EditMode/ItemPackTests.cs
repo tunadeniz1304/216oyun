@@ -229,7 +229,7 @@ namespace Casino.Tests
 
             var plain = Crowd("slot");
             Assert.Greater(plain.Line.Joined, 1);
-            Assert.Greater(plain.Line.Shame, 0);
+            Assert.IsTrue(plain.Guests.Any(x => x.lineShare > 0));
             foreach (var key in new[] { SlotFloor.Kiosk, SlotFloor.Change })
             {
                 var one = Crowd("slot", key);
