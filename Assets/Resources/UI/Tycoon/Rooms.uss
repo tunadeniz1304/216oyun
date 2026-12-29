@@ -40,7 +40,7 @@
 .rooms-own { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
 .btn.rooms-role { min-height: var(--press); margin: 0 0 0 8px; padding: 0 8px; font-size: 18px; }
 .btn.rooms-role .btn-text { margin: 0 2px 0 4px; font-size: 18px; }
-.btn.rooms-swap { width: 44px; height: 36px; margin: 0 0 0 8px; padding: 0; }
+.btn.rooms-swap { width: var(--press); height: var(--press); margin: 0 0 0 8px; padding: 0; }
 .btn.rooms-buy:hover { background-color: var(--buy-light); border-color: var(--buy-line); }
 .btn.rooms-buy.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); }
 .btn.rooms-buy.off { opacity: 1; background-color: var(--card-shut); border-color: var(--card-line); border-bottom-color: var(--card-edge); }
@@ -62,7 +62,7 @@
 .rooms-wider .btn.rooms-buy { min-width: 160px; margin: 0; flex-shrink: 0; }
 .rooms-wider .rooms-name { font-size: 22px; white-space: normal; }
 .rooms-link { -unity-font-style: bold; }
-.rooms-link:hover { color: #1F6E41; }
+.rooms-link:hover { color: var(--amber); }
 .rooms-wider .rooms-why { -unity-text-align: upper-left; }
 
 /* ---------- yıldız, komşu ve basamak (#684) ---------- */

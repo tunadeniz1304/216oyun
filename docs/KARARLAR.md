@@ -835,3 +835,13 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - `Pit stand` ($600, cazibe 3) ve `Change cart` ($500, cazibe 3) 3. mekânda satılır. İkisi de yalnız süstür: ne personel ister ne de servis sayılır.
 - F1'deki `Furnish the casino` iki masa çukurunun ortasına birer kürsü, video pokerlerin yanına arabayı koyar.
 - Modelleri `Tools/item_models/casino80.py` çizer.
+
+## Eşya çekmecesinde arama (#1238)
+- Çekmecenin başında `Search` ve `Available now` var. `/` aramayı açar, `Esc` siler ve kapatır. Arama bütün sekmelerde eşyanın ve sekmenin adına bakar.
+- Oda kartındaki `Open Items`, o odanın eşyasının sekmesini açar: tuvalette `Equipment`, barda `Bar and seating`.
+- Duvara asılanlar yerdekilerle birlikte seçilmez, duvar boyunca tek tek kayar. Kutunun içinde kaldılarsa alttaki yazı bunu söyler.
+
+## Gemi ve liman depoları (#1239, 29 Aralık 2026)
+- 3. mekânda kamera güneyde geminin durduğu yere kadar gider: gemi ve iskele dört açıdan da tam görünür. Kamera kendiliğinden kaymaz, gemi düdük çalarken `The riverboat is docking at the pier` bildirimi çıkar.
+- 1. mekânda arkadaki depo sırası binadan 9,5 metre uzaktadır (eskiden 5,5), kamera dönünce çatısı ekranın köşesini kapatmaz. Depolar yine hiçbir açıda gizlenmez.
+- Limandaki depo çatıları kiremit rengidir, mahyası, bacası ve tepe camı vardır. Gri çatı puslu havada denizle aynı renge düşüyordu.

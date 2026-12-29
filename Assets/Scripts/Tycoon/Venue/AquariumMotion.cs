@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -10,6 +11,8 @@ namespace Casino.Tycoon
     {
         /// Kabarcıkların kumun üstünden su yüzeyine kadar çıktığı aralık, metre.
         public const float BubbleBottom = .74f, BubbleTop = 1.385f;
+        /// Akvaryum su/kabarcık sesi: yalnız kameraya yakınken, seyrek aralıkla ve çok kısık (#1241).
+        public const float SoundNear = .35f, SoundLoud = .22f, SoundGap = 5.5f;
         const float Wobble = .009f;
 
         // Balıkların yatay yörüngesi: (rx, rz) elips yarıçapı, açısal hız, yön ve yukarı aşağı salınım.
@@ -28,7 +31,11 @@ namespace Casino.Tycoon
         readonly List<Fish> fish = new();
         readonly List<Bubble> bubbles = new();
         PlacedItem item;
-        float clock;
+        float clock, soundWait;
+
+        /// Kameraya yakınlık ve ses çıkışı (testler kendi kulağını takabilir).
+        public Func<Vector3, float> near = Sfx.Near;
+        public Func<string, Vector3, float, bool> speaker = (sound, at, loud) => Sfx.Soft(sound, at, loud);
 
         /// Hareketin çizim saati; durunca ilerlemez.
         public float Clock => clock;
@@ -40,6 +47,7 @@ namespace Casino.Tycoon
             if (!GameMode.HouseEdge || type != Lobby.Aquarium) return;
             var c = visual.gameObject.AddComponent<AquariumMotion>();
             c.item = item;
+            c.soundWait = 1.5f + (item && item.data != null ? item.data.id % 5 : 0) * .9f;
             c.Make();
         }
 
@@ -79,7 +87,15 @@ namespace Casino.Tycoon
             if (g == null || !item || item.data == null) return;
             bool works = !item.data.broken && g.OutOfUse(item.data) == null;
             // Fewer effects açıkken, oyun durunca, gece atlanırken ve eşya bozukken balıklar yerinde kalır.
-            if (works && !Effects.Fewer && !g.Skipping && dt > 0) clock += dt;
+            if (works && !Effects.Fewer && !g.Skipping && dt > 0)
+            {
+                clock += dt;
+                if (!g.LightsOff && (soundWait -= dt) <= 0)
+                {
+                    soundWait = SoundGap + (item.data.id % 3) * 1.2f;
+                    if (near(transform.position) >= SoundNear) speaker("aquarium", transform.position, SoundLoud);
+                }
+            }
             Pose();
         }
 

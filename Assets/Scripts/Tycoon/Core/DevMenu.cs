@@ -49,7 +49,7 @@ namespace Casino.Tycoon
         public static bool On { get; private set; }
         static bool EscPressed => On && Keyboard.current?.escapeKey.wasPressedThisFrame == true;
         /// Oyunun tuşları. Yazı yazılırken ve paneli kapatan Esc'te boştur: aynı tuş arkada pencere kapatmasın, menü açmasın (#1242).
-        internal static Keyboard Keys => Typing || EscPressed ? null : Keyboard.current;
+        internal static Keyboard Keys => Typing || Hud.Searching || EscPressed ? null : Keyboard.current;
         bool typed; // arama kutusu Esc'te odağı bizden önce bırakabilir: geçen karede yazılıyor muydu?
         /// İlk Esc arama kutusundan çıkar, ikincisi paneli kapatır.
         internal void Escape(bool typing) { if (typing) { search?.Blur(); Typing = false; } else Close(); }

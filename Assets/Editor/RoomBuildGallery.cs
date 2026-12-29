@@ -51,7 +51,7 @@ namespace Casino.EditorTools
             for (var e = Buy(RoomKind.Bar); e.MoveNext();) yield return e.Current;
             Check(Says("being built and opens tomorrow morning") && Rooms.Rent == rent, "yapılan oda bildirimi ya da kirası yanlış"); Shot("4_building"); yield return 5;
             Click(Card(RoomKind.Toilet).Q("open-items")); yield return 20;
-            Check(!TycoonHud.I.WindowOpen, "Open Items pencereyi kapatmadı"); Shot("5_items"); yield return 5;
+            Check(!TycoonHud.I.WindowOpen, "Open Items pencereyi kapatmadı"); Check(Root.Q<Label>(className: "tray-title").text == "Equipment" && Root.Query(className: "card").ToList().Exists(c => (string)c.userData == "wc" && c.worldBound.xMax <= Root.worldBound.xMax), "Open Items lavabonun sekmesini açmadı (#1238)"); Shot("5_items"); yield return 5;
 
             G.SkipNight(); yield return 20; G.NextDay(); yield return 30;
             Check(Rooms.Ready(RoomKind.Bar) && Rooms.Rent > rent, "sabah oda açılmadı ya da kiraya girmedi");

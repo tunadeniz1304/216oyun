@@ -104,17 +104,13 @@ namespace Casino.Tycoon
                 tabs.Add(Button("Train all (+1)", () => { trainAll = !trainAll; if (!trainAll) trainRole = null; confirmFire = pickFor = trainFor = 0; Redraw(); }, trainAll ? "on train-all" : "train-all"));
             tabs.Add(Hud.Text($"Wages tonight {Lang.Money(S.Wages)}", "staff-wages"));
 
-            var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             string listClass = hiring ? "staff-hire-list" : "staff-list";
-            list.AddToClassList(listClass);
             if (hiring)
-            {
-                window.Add(list);
-                HireTab(list.contentContainer);
-            }
-            else { shown.Clear(); TeamTab(list); }
-            if (window.panel != null && old != null && old.ClassListContains(listClass))
-                list.schedule.Execute(() => list.scrollOffset = offset);
+                HireTab(TycoonHud.Scroll(listClass, window));
+            else { shown.Clear(); TeamTab(); }
+            var current = window.Q<ScrollView>();
+            if (window.panel != null && old != null && current != null && old.ClassListContains(listClass))
+                current.schedule.Execute(() => current.scrollOffset = offset);
         }
 
         void Show(bool hire)
@@ -144,7 +140,7 @@ namespace Casino.Tycoon
             Hud.I?.Toast(message, seated > 0);
         }
 
-        void TeamTab(ScrollView list)
+        void TeamTab()
         {
             if (G.Phase == Phase.Day && G.Cash < S.Wages)
             {
@@ -200,10 +196,10 @@ namespace Casino.Tycoon
                 actions.Add(Button("Cancel", () => { trainAll = false; trainRole = null; Redraw(); }, "train-cancel"));
             }
 
-            window.Add(list);
+            var list = TycoonHud.Scroll("staff-list", window);
             if (S.All.Count == 0) list.Add(Hud.Text("Nobody works here yet.", "staff-empty"));
 
-            var grid = TycoonHud.Box("staff-grid", list.contentContainer);
+            var grid = TycoonHud.Box("staff-grid", list);
             foreach (var w in InOrder(S.All)) Row(grid, w);
             KeeperRow(grid);
         }

@@ -42,6 +42,9 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Gemi yanaşırken çıkan bildirim (#1239).
+        internal const string News = "The riverboat is docking at the pier";
+
         internal static (Vector3 offset, float power, float down) Pose(float clock, int visitors)
         {
             float power = 1 - Mathf.Clamp01(clock / 4);
@@ -99,7 +102,11 @@ namespace Casino.Tycoon
         {
             if (root.gameObject.activeSelf != visible) root.gameObject.SetActive(visible);
             if (!visible) { previous = -1; return; }
-            if (previous >= 0 && previous < 3 && clock >= 3 && clock < 4) RiverBoat.Whistle(horn);
+            if (previous >= 0 && previous < 3 && clock >= 3 && clock < 4)
+            {
+                RiverBoat.Whistle(horn);
+                if (Hud.I) Hud.I.Toast(News, true);
+            }
             previous = clock;
             var (offset, power, down) = Pose(clock, visitors);
             root.localPosition = pier.berth + offset;
