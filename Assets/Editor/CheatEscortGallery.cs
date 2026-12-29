@@ -12,6 +12,8 @@ namespace Casino.EditorTools
     {
         [MenuItem("Casino/Hileci Yakalama Galerisi")]
         public static void Run() => PlayGallery.Run("FEDAI", Walk);
+        [MenuItem("Casino/Kapı Dışarı Galerisi")]
+        public static void RunDoor() => PlayGallery.Run("KAPI", Door);
 
         static Game G => Game.I;
         static HiddenGuests Hidden => G.Find<HiddenGuests>();
@@ -105,6 +107,58 @@ namespace Casino.EditorTools
             else Check(left < 1, $"{name}: kapıya varmadan bıraktı {left}");
             yield return 20; Shot($"escort_{name}_door"); yield return 2;
             Cam.Frame();
+        }
+
+        // ---------- kapı dışarı (#1210) ----------
+        /// Üç mekânın kapısında fırlatma, tekme ve kısa hâli, kare kare: Builds/door_*.png. Sonuncusu 3x hızdadır.
+        static IEnumerator Door()
+        {
+            bool real = Settings.CloseUps, few = Effects.Fewer;
+            Settings.CloseUps = Effects.Fewer = false;
+            Size(700, 520);
+            for (int tier = 1; tier <= 3; tier++)
+            {
+                GameRunner.I.StartNew(); yield return 5;
+                if (tier == 1) G.MoveIn(VenueDefs.Of(1).Make(), 0); else G.Find<Moving>().Jump(tier);
+                yield return 5; IntroStage.I.End();
+                G.Find<FirstNight>().Again(false); G.Find<Renovation>().DoAll();
+                if (tier == 1) VenueKit.Furnish(G, new[] { ("hilo", -1f, 1f, 0f, 1.8f), ("barbut", 2f, 0f, 0f, 2f) }, new (RoomKind, string, float, float, float, float, int)[0], true);
+                else if (tier == 2) ClubVenue.Furnish(G); else CasinoVenue.Furnish(G);
+                if (!G.Find<Staff>().OnFloor(Role.Guard)) G.Find<Staff>().ForceHire(Role.Guard);
+                G.Set(Stat.Cash, 90000, "Test"); yield return 30;
+                Events.Data.waiting.Clear();
+                Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+                Root.style.display = UnityEngine.UIElements.DisplayStyle.None;
+                Sim.Speed = 3; while (G.Clock < 6 && G.Phase == Phase.Night) yield return 1; Sim.Speed = 1;
+                var guard = Crowd.I.all.First(a => a.role == Role.Guard);
+                Cam.target = new Vector3(Crowd.I.DoorOutside.x + .3f, 0, 0); Cam.size = 1.9f; yield return 60;
+                foreach (var (name, who, brief, speed) in new[] { ("one", "tourist_yusuf", false, 1), ("two", "local_behcet", false, 1), ("brief", "guest_arda", true, 1), ("fast", "tourist_pelin", false, 3) })
+                {
+                    int again = 0;
+                retry:
+                    for (int i = 0; i < 600 && (guard.Escorting || guard.body.Tossing != PersonBody.TossPose.None || StaffFloor.IsBusy(guard)); i++) yield return 1;
+                    Effects.Fewer = brief; Sim.Speed = speed;
+                    var look = Look.For(Role.Guest); look.figure = who; Crowd.I.nextLook = look;
+                    var cheat = Crowd.I.SendInside(guard.Pos2 + new Vector2(-.5f, 0)); var body = cheat.body;
+                    cheat.SendOut(); guard.TakeOut(cheat);
+                    float start = G.Clock, next = 0, tossed = 0, up = 0; int shot = 0;
+                    while (body && G.Phase == Phase.Night && G.Clock < start + 30 && shot < 34)
+                    {
+                        // yolda başka işe çağrılan fedai bırakır: yeniden çekilir
+                        if (tossed == 0 && !guard.Escorting && StaffFloor.IsBusy(guard) && again++ < 4) { Debug.Log($"KAPI {tier} {name}: fedai işe çağrıldı"); yield return 60; goto retry; }
+                        if (tossed == 0 && guard.body.Tossing != PersonBody.TossPose.None) tossed = next = G.Clock;
+                        if (up == 0 && body.Tossing == PersonBody.TossPose.Limp) up = G.Clock;
+                        if (tossed > 0 && G.Clock >= next) { next = G.Clock + .12f; Shot($"door_{tier}_{name}_{shot++:00}"); }
+                        yield return 1;
+                    }
+                    Debug.Log($"KAPI {tier} {name}: atıştan kalkıp gidene {up - tossed:0.0} sn");
+                    Check(tossed > 0 && up > tossed, $"{tier} {name}: atılmadı ya da kalkmadı");
+                    Check(up - tossed < 3.6f, $"{tier} {name}: uzun sürdü {up - tossed:0.0}"); // yol doluysa kısa hâli oynar, o kapıdan yürüyerek çıkar
+                }
+                (Sim.Speed, Effects.Fewer) = (1, false);
+                Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
+            }
+            (Settings.CloseUps, Effects.Fewer) = (real, few);
         }
     }
 }

@@ -41,6 +41,26 @@ namespace Casino.EditorTools
             return W.Add(d);
         }
 
+        /// Bir topun düşüşü tek seferde çekilir, oyunun hızından etkilenmez: Builds/plinko_box<kutu>_00.jpg, saniyede 30 kare.
+        static void FilmDrop(PlacedItem p, int box)
+        {
+            const int w = 480, h = 640; const float gap = 1 / 30f; string dir = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds");
+            foreach (var past in Directory.GetFiles(dir, $"plinko_box{box}_*.jpg")) File.Delete(past);
+            var dice = new System.Random(box * 7 + 1); int path = 0; while (new PlinkoRound { path = path }.Box != box) path = dice.Next(1 << PlinkoBoard.Rows);
+            var r = new PlinkoRound { path = path, shake = (float)dice.NextDouble(), pays = MachineGames.PlinkoPays[box] }; p.Screen.On = false; p.Screen.On = true; p.Screen.Play(r);
+            var cam = new GameObject("PlinkoCamera").AddComponent<Camera>(); cam.CopyFrom(Camera.main); cam.enabled = false; cam.rect = new Rect(0, 0, 1, 1); cam.orthographicSize = 1.12f;
+            cam.transform.rotation = Quaternion.Euler(12, p.transform.eulerAngles.y + 14, 0); cam.transform.position = p.transform.position + Vector3.up * 1.3f - cam.transform.forward * IsoCamera.Dist;
+            var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 }; var tex = new Texture2D(w, h, TextureFormat.RGB24, false); cam.targetTexture = rt;
+            for (int i = 0; i * gap < PlinkoBoard.End(r) + .5f; i++)
+            {
+                if (i > 0) p.Screen.Step(gap); cam.Render();
+                var old = RenderTexture.active; RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); RenderTexture.active = old;
+                File.WriteAllBytes(Path.Combine(dir, $"plinko_box{box}_{i:00}.jpg"), tex.EncodeToJPG(92));
+            }
+            Check(Mathf.Abs(p.Screen.transform.localPosition.x - PlinkoBoard.BoxX(box)) < .001f, $"top {box}. kutuya inmedi"); Debug.Log($"PLINKO kutu {box}: yol {path}, {PlinkoBoard.Taps(r)} çarpma, {PlinkoBoard.End(r):0.00} sn");
+            cam.targetTexture = null; Object.Destroy(cam.gameObject); Object.Destroy(rt); Object.Destroy(tex);
+        }
+
         static IEnumerator Walk()
         {
             GameRunner.I.StartNew(); yield return 10;
@@ -59,6 +79,8 @@ namespace Casino.EditorTools
                 var r = Machines.Sample(p.data, p != b, new System.Random(p == a ? 5 : 11)); p.Screen.Play(r);
             }
             yield return 60; Close("plinko_drop", b, 1.55f, 8, 0);
+            // sekiz kutunun her birine düşen top: filmi ve bıraktığı iz (#1206)
+            for (int box = 0; box < PlinkoBoard.Boxes; box++) { FilmDrop(b, box); yield return 1; }
             IsoCamera.I.target = new Vector3(-2, 0, 3); IsoCamera.I.size = 4; yield return 40; Shot("plinko_hall");
             BuildController.I.Select(b); yield return 20; Shot("plinko_panel"); BuildController.I.Select(null);
             W.Remove(a.data.id); W.Remove(c.data.id); yield return 5;

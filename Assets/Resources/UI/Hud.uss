@@ -282,12 +282,14 @@
 .root .fn-note { width: 360px; background-color: var(--slate-deep); border-radius: var(--radius); padding-left: 8px; color: var(--text); }
 .fn-note .fn-note-text { white-space: normal; color: var(--text); }
 
+/* kartlar ve kaydırma çubuğu için sabit yer: kategori değişince çekmecenin boyu oynamaz (#1211) */
+.he-tray .card-scroll { height: 173px; }
 .he-tray .cards { padding-top: 4px; }
-.he-tray .card.fx { width: 184px; flex-shrink: 0; border-width: 0; border-radius: 12px; padding: 5px 6px 7px 6px; background-color: var(--card); background-image: resource("UI/Sprites/Card"); -unity-background-image-tint-color: var(--slate-line); }
+.he-tray .card.fx { width: 184px; height: 153px; flex-shrink: 0; border-width: 0; border-radius: 12px; padding: 5px 6px 7px 6px; background-color: var(--card); background-image: resource("UI/Sprites/Card"); -unity-background-image-tint-color: var(--slate-line); }
 .he-tray .card.fx:hover { background-image: resource("UI/Sprites/CardHover"); -unity-background-image-tint-color: var(--edge); }
 .he-tray .card.fx.on { background-image: resource("UI/Sprites/CardHover"); -unity-background-image-tint-color: var(--amber); background-color: var(--amber-soft); }
-.he-tray .card.fx .card-pic { height: 92px; border-width: 0; border-radius: 7px; background-color: var(--slate-light); -unity-background-scale-mode: scale-to-fit; }
-.he-tray .card.fx .card-swatch { margin: 5px; height: 78px; border-radius: var(--radius-small); -unity-background-scale-mode: scale-and-crop; }
+.he-tray .card.fx .card-pic { height: 92px; flex-shrink: 1; border-width: 0; border-radius: 7px; background-color: var(--slate-light); -unity-background-scale-mode: scale-to-fit; }
+.he-tray .card.fx .card-swatch { margin: 5px; height: 82px; border-radius: var(--radius-small); -unity-background-scale-mode: scale-and-crop; }
 .he-tray .card.fx .card-name { padding: 0; white-space: normal; color: var(--text); flex-grow: 1; }
 .he-tray .card.fx .card-price { top: 5px; right: 4px; border-radius: 6px; background-color: var(--slate-deep); color: var(--amber); }
 .he-tray .card-values { flex-direction: row; align-items: center; margin: 3px 4px 0 4px; min-height: 24px; }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Casino.Tycoon;
 using UnityEngine;
 using static UnityEngine.Mathf;
@@ -20,63 +21,23 @@ namespace Casino
         /// Müşterinin durduğu yer: tahtanın sağında, kolun yanında, topa bakar.
         public static readonly Vector3 Stand = new(.54f, 0, -.33f); public const float StandYaw = -14;
 
-        /// Kolun çekilme süresi; topun düşüş ivmesi. Gerçekten yavaştır, göz topu izleyebilsin.
-        const float Pull = .32f, G = 11;
+        /// Kolun çekilme süresi: top bu an bırakılır.
+        public const float Pull = .32f;
 
         public static float PegY(int row) => Top - row * Step;
         public static float BoxX(int box) => (box - (Boxes - 1) / 2f) * Gap;
-        /// Bu sırada topun değdiği çivi.
-        static float PegX(PlinkoRound r, int row)
-        {
-            int right = 0;
-            for (int i = 0; i < row; i++) right += r.path >> i & 1;
-            return (right - row / 2f) * Gap;
-        }
-        static int Way(PlinkoRound r, int row) => (r.path >> row & 1) == 1 ? 1 : -1;
-        /// Her değişte biraz başka zıplar. Aynı el hep aynı yolu çizer.
-        static float Chance(PlinkoRound r, int row, int salt) => Repeat(Sin((r.shake * 97 + row * 13.7f + salt * 5.1f) * 12.9898f) * 43758.55f, 1);
+        /// Bu sıradaki çivi sayısı ve çivinin yeri.
+        public static int Pegs(int row) => row % 2 == 0 ? Boxes - 1 : Boxes;
+        public static float PegX(int row, int i) => (i - (Pegs(row) - 1) / 2f) * Gap;
 
-        /// Topun çiviye değdiği yer: gideceği yana biraz kayık.
-        static Vector2 Touch(PlinkoRound r, int row)
-        {
-            float a = Lerp(16, 34, Chance(r, row, 0)) * Deg2Rad;
-            return new Vector2(PegX(r, row) + Way(r, row) * Sin(a) * (Ball + Peg), PegY(row) + Cos(a) * (Ball + Peg));
-        }
-
-        /// Topun t anındaki yeri (x, y), kaç kere bir yere değdiği (son değiş kutunun dibi) ve kutuya vardığı an.
-        static (Vector2 at, int taps, float end) Trace(PlinkoRound r, float t)
-        {
-            var from = new Vector2(0, Hopper); float start = Pull, up = 0; var at = from; int taps = 0;
-            for (int leg = 0; leg <= Rows; leg++)
-            {
-                bool last = leg == Rows;
-                var to = last ? new Vector2(BoxX(r.Box), Landing) : Touch(r, leg);
-                float drop = from.y - to.y, span = (up + Sqrt(up * up + 2 * G * drop)) / G, s = t - start;
-                if (s >= 0 && s < span)
-                {
-                    // kutuya girerken yana erkenden geçer: bölmenin üstüne basmaz
-                    float k = last ? Min(1, s / span * 2.2f) : s / span;
-                    // yön değiştirirken önce değdiği çividen açılır, yanından geçer
-                    float turn = leg > 0 && !last && Way(r, leg) != Way(r, leg - 1) ? Way(r, leg - 1) * .016f * Sin(k * PI) : 0;
-                    at = new Vector2(Lerp(from.x, to.x, k) + turn, from.y + up * s - G * s * s / 2);
-                }
-                else if (s >= span) { at = to; taps = leg + 1; }
-                start += span; from = to; up = last ? 0 : Lerp(.42f, .84f, Chance(r, leg, 1));
-            }
-            return (at, taps, start);
-        }
-
-        /// Sonucun belli olduğu an: top kutunun dibinde.
-        public static float End(PlinkoRound r) => Trace(r, 0).end;
-        public static int Taps(PlinkoRound r, float t) => Trace(r, t).taps;
-        public static Vector3 At(PlinkoRound r, float t)
-        {
-            var (at, _, end) = Trace(r, t);
-            if (t > end) at.y += Abs(Sin((t - end) * 14)) * .05f * Exp(-(t - end) * 7); // dipte bir iki sekiş
-            return new Vector3(at.x, at.y, BallZ);
-        }
-        /// Topun kendi çevresinde dönüşü: gittiği yana yuvarlanır.
-        public static float Spin(PlinkoRound r, float t) => -At(r, t).x / Ball * Rad2Deg * 1.4f;
+        /// Sonucun belli olduğu an: top kutusunun ortasında.
+        public static float End(PlinkoRound r) => PlinkoFall.Of(r).End;
+        /// Bu ana kadar duyulan çarpma; bütün düşüşte duyulan (sonuncusu kutunun dibi).
+        public static int Taps(PlinkoRound r, float t) => PlinkoFall.Of(r).Hits(t);
+        public static int Taps(PlinkoRound r) => PlinkoFall.Of(r).Taps;
+        public static Vector3 At(PlinkoRound r, float t) { var p = PlinkoFall.Of(r).Place(t); return new Vector3(p.x, p.y, BallZ); }
+        /// Topun kendi çevresinde dönüşü, derece: sürtündüğü çividen gelir.
+        public static float Spin(PlinkoRound r, float t) => PlinkoFall.Of(r).Turn(t) * Rad2Deg;
 
         /// Kolun eğimi: hızla iner, yavaş kalkar.
         public static float Tilt(float t) => -58 * (t < .2f ? SmoothStep(0, 1, t / .2f) : 1 - SmoothStep(0, 1, (t - .34f) / .5f));
@@ -84,6 +45,136 @@ namespace Casino
         public const float Grip = .42f;
         /// Kolun topuzunun yeri, eşyanın ölçüsünde.
         public static Vector3 KnobAt(float t) => Pivot + Quaternion.Euler(Tilt(t), 0, 0) * Knob;
+    }
+
+    /// Topun baştan hesaplanan düşüşü (#1206): yer çekimi, çarpmada kaybolan hız, sürtünmeyle dönüş. Her çarpmada küçük bir pay
+    /// denenir; top elin yolundan ayrılırsa o pay atılır, bir başkası denenir. Unity fiziği karışmaz, aynı el hep aynı düşer.
+    public class PlinkoFall
+    {
+        /// Bir uçuş: bu andan sonraki değişe kadar top yalnız düşer. hit: bu uçuş duyulan bir çarpmayla başladı.
+        public struct Leg { public float t, x, y, vx, vy, angle, spin; public bool hit; }
+        public readonly List<Leg> legs = new();
+        /// Topun kutunun dibine ilk değdiği ve yerine oturduğu an; ilk değişe kadarki sesli çarpmalar.
+        public float Floor, End; public int Taps;
+
+        /// Yer çekimi; çarpmada hızın geri dönen payı (en az, en çok); çivinin yanından sürterek geçerken kalan hız; bir çarpmanın en çok kaç derece sapabildiği.
+        const float G = 10, Soft = .25f, Hard = .45f, Slip = .95f, Tilt = 24;
+        /// Düşüşün en kısa ve en uzun süresi, topun en hızlı düşüşü. Bir çarpmada denenen pay, bir tohumda denenen çarpma.
+        const float Quick = 1.95f, Slow = 2.72f, Fast = 3.4f; const int Tries = 4, Budget = 80;
+        /// Hesabın adımı; bundan yavaş çarpma duyulmaz; topun ortasının yan duvara, bölmenin tepesine ve çiviye değdiği uzaklıklar.
+        const float Slice = 1 / 120f, Quiet = .3f, Wall = PlinkoBoard.Boxes * PlinkoBoard.Gap / 2 - PlinkoBoard.Ball - .004f, Post = .009f, PostTop = .667f, Reach = PlinkoBoard.Ball + PlinkoBoard.Peg;
+        /// Aynı yolun kaç ayrı düşüşü var.
+        public const int Looks = 32;
+        static readonly Dictionary<int, PlinkoFall> made = new();
+
+        readonly int[] gaps = new int[PlinkoBoard.Rows]; readonly int box; uint dice; int left;
+
+        public static PlinkoFall Of(PlinkoRound r)
+        {
+            int look = Min((int)(r.shake * Looks), Looks - 1), key = r.path * Looks + look;
+            if (!made.TryGetValue(key, out var f)) made[key] = f = new PlinkoFall(r, key);
+            return f;
+        }
+        PlinkoFall(PlinkoRound r, int key)
+        {
+            box = r.Box; for (int row = 0, right = 0; row < gaps.Length; row++) gaps[row] = right += r.path >> row & 1;
+            for (uint seed = 1; ; seed++)
+            {
+                dice = (uint)(key + 1) * 2654435761u ^ seed * 40503u; left = Budget; legs.Clear();
+                legs.Add(new Leg { t = PlinkoBoard.Pull, y = PlinkoBoard.Hopper, vx = Lerp(-.14f, .14f, Luck()) });
+                if (Next(0) && End is > Quick and < Slow) break;
+            }
+        }
+        float Luck() { dice ^= dice << 13; dice ^= dice >> 17; dice ^= dice << 5; return (dice & 0xffffff) / (float)0x1000000; }
+
+        static (float x, float y) At(in Leg l, float s) => (l.x + l.vx * s, l.y + l.vy * s - G * s * s / 2);
+        /// Bu sırada topun geçmesi gereken aralığın ortası.
+        float Way(int row) => (gaps[row] - (row + 1) / 2f) * PlinkoBoard.Gap;
+
+        /// Son uçuşu bir sonraki değişe kadar sürer, oradan devam eder. row: topun daha geçmediği ilk sıra. Yoldan çıkarsa false.
+        bool Next(int row)
+        {
+            if (--left < 0) return false;
+            var l = legs[^1]; float s = 0, nx = 0, ny = 0;
+            while (true)
+            {
+                float was = s; s += Slice; var (x, y) = At(l, s);
+                if (Touch(x, y, out nx, out ny))
+                {
+                    for (int i = 0; i < 6; i++) { float half = (was + s) / 2; var (hx, hy) = At(l, half); if (Touch(hx, hy, out float ax, out float ay)) { s = half; nx = ax; ny = ay; } else was = half; }
+                    s = was; break;
+                }
+                if (G * s - l.vy > Fast) return false; // çivilere değmeden boşluğa düşüyor
+                if (y <= PlinkoBoard.Landing) return Land(l, (l.vy + Sqrt(l.vy * l.vy + 2 * G * (l.y - PlinkoBoard.Landing))) / G);
+                if (row < PlinkoBoard.Rows && y < PlinkoBoard.PegY(row)) { if (Abs(x - Way(row)) > PlinkoBoard.Gap / 2) return false; row++; }
+                if (y < PostTop && Abs(x - PlinkoBoard.BoxX(box)) > PlinkoBoard.Gap / 2) return false;
+                if (row > 0 && y > PlinkoBoard.PegY(row - 1) + Reach) return false;
+            }
+            var (px, py) = At(l, s); // bundan sonra hiç takılmasa da geç kalır
+            if (l.t + s + Sqrt(2 * (py - PlinkoBoard.Landing) / G) > Slow - .27f) return false;
+            float vx = l.vx, vy = l.vy - G * s, into = -(vx * nx + vy * ny);
+            // sapma daha çok gitmesi gereken yana denenir
+            float want = Sign(px - (row < PlinkoBoard.Rows ? Way(row) : PlinkoBoard.BoxX(box)));
+            for (int i = 0, n = legs.Count; i < Tries; i++)
+            {
+                float a = want * Lerp(-Tilt * .3f, Tilt, Luck()) * Deg2Rad * Clamp01(into), mx = nx * Cos(a) - ny * Sin(a), my = nx * Sin(a) + ny * Cos(a);
+                float hard = vx * mx + vy * my, slide = -vx * my + vy * mx, back = Max(-hard * Lerp(Soft, Hard, Luck()), .12f);
+                float grip = slide * Slip; // çivi topu biraz tutar, kaybolan hız dönüşe geçer
+                var to = new Leg { t = l.t + s, x = px, y = py, vx = mx * back - my * grip, vy = my * back + mx * grip, angle = l.angle + l.spin * s, spin = Lerp(l.spin, slide / PlinkoBoard.Ball, .6f), hit = into > Quiet && s > .02f }; // iki yere birden değen top tek ses verir
+                if (to.vx * nx + to.vy * ny < .1f) { float more = .1f - (to.vx * nx + to.vy * ny); to.vx += nx * more; to.vy += ny * more; }
+                legs.Add(to);
+                if (Next(row)) return true;
+                legs.RemoveRange(n, legs.Count - n);
+                if (left < 0) return false;
+            }
+            return false;
+        }
+
+        /// Çanak gibi dip: ilk sekiş topu ortaya getirir, ikincisi küçüktür, sonra durur.
+        bool Land(in Leg l, float s)
+        {
+            float vy = l.vy - G * s, x = l.x + l.vx * s, t = l.t + s, angle = l.angle + l.spin * s, mid = PlinkoBoard.BoxX(box), up = -vy * .36f, air = 2 * up / G;
+            if (l.hit && s < .02f) { var one = l; one.hit = false; legs[^1] = one; } // dibin sesiyle üst üste binmesin
+            Floor = t; Taps = 1; foreach (var a in legs) if (a.hit) Taps++;
+            float vx = (mid - x) / air, spin = -vx / PlinkoBoard.Ball;
+            legs.Add(new Leg { t = t, x = x, y = PlinkoBoard.Landing, vx = vx, vy = up, angle = angle, spin = spin, hit = true });
+            End = t + air; up *= .42f;
+            legs.Add(new Leg { t = End, x = mid, y = PlinkoBoard.Landing, vy = up, angle = angle + spin * air });
+            legs.Add(new Leg { t = End + 2 * up / G, x = mid, y = PlinkoBoard.Landing, angle = angle + spin * air });
+            return true;
+        }
+
+        /// Top burada çiviye, yan duvara ya da kutu bölmesine değiyor mu? Yön, değilen yerden topa.
+        static bool Touch(float x, float y, out float nx, out float ny)
+        {
+            nx = ny = 0;
+            if (Abs(x) > Wall) { nx = -Sign(x); return true; }
+            int row = RoundToInt((PlinkoBoard.Top - y) / PlinkoBoard.Step);
+            if (row is >= 0 and < PlinkoBoard.Rows)
+            {
+                int last = PlinkoBoard.Pegs(row) - 1, i = Clamp(RoundToInt(x / PlinkoBoard.Gap + last / 2f), 0, last);
+                if (Near(x - PlinkoBoard.PegX(row, i), y - PlinkoBoard.PegY(row), Reach, ref nx, ref ny)) return true;
+            }
+            float dx = x - Clamp(RoundToInt(x / PlinkoBoard.Gap), 1 - PlinkoBoard.Boxes / 2, PlinkoBoard.Boxes / 2 - 1) * PlinkoBoard.Gap; // iki uçta bölme yok, duvar var
+            if (y > PostTop) return Near(dx, y - PostTop, PlinkoBoard.Ball + Post, ref nx, ref ny);
+            if (Abs(dx) < PlinkoBoard.Ball + Post) { nx = Sign(dx); return true; }
+            return false;
+        }
+        static bool Near(float dx, float dy, float r, ref float nx, ref float ny)
+        {
+            float d = dx * dx + dy * dy; if (d >= r * r) return false;
+            d = Sqrt(d); nx = dx / d; ny = dy / d; return true;
+        }
+
+        /// Bu andaki uçuş ve başından beri geçen süre. Top bırakılmadan önce ve durduktan sonra süre ilerlemez.
+        Leg Now(float t, out float s)
+        {
+            int i = legs.Count - 1; while (i > 0 && legs[i].t > t) i--;
+            s = i == legs.Count - 1 ? 0 : Max(t - legs[i].t, 0); return legs[i];
+        }
+        public Vector2 Place(float t) { var (x, y) = At(Now(t, out float s), s); return new Vector2(x, y); }
+        public float Turn(float t) { var l = Now(t, out float s); return l.angle + l.spin * s; }
+        public int Hits(float t) { int n = 0; foreach (var l in legs) if (l.hit && l.t <= t) n++; return n; }
     }
 
     /// Oynanan tahtanın canlı parçaları: top, kol, ampuller ve kazanan kutunun ışığı. MachineScreen çağırır.
@@ -154,10 +245,9 @@ namespace Casino
             // ---------- çiviler ----------
             for (int row = 0; row < PlinkoBoard.Rows; row++)
             {
-                int n = row % 2 == 0 ? PlinkoBoard.Boxes - 1 : PlinkoBoard.Boxes;
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < PlinkoBoard.Pegs(row); i++)
                 {
-                    var p = V((i - (n - 1) / 2f) * PlinkoBoard.Gap, PlinkoBoard.PegY(row), PlinkoBoard.Face);
+                    var p = V(PlinkoBoard.PegX(row, i), PlinkoBoard.PegY(row), PlinkoBoard.Face);
                     k.Push(p, Quaternion.Euler(-90, 0, 0));
                     k.Lathe(new[] { P(.024f, 0), P(.02f, .008f), P(PlinkoBoard.Peg, .012f), P(PlinkoBoard.Peg, .082f), P(.019f, .086f), P(.02f, .096f), P(.013f, .104f), P(0, .106f) }, 12, (j, _) => j < 2 ? Pal.GoldDark : Pal.Gold);
                     k.Pop();
