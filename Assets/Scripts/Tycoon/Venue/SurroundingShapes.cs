@@ -420,11 +420,16 @@ namespace Casino.Tycoon
             Drum(k, V(s.right + 3.6f, Pave, s.back + 7), Pal.RedDark); Drum(k, V(s.right + 3.9f, Pave, s.back + 7.6f), Pal.Navy); Timber(k, V(s.right + 5.6f, Pave, s.back + 6.3f), 0);
 
             // depoların önündeki yükleme yeri
-            for (float x = s.left + 4.6f; x < s.right; x += 7.2f)
+            for (float x = s.left + 4.6f; x < s.right; x += 5.6f)
             {
                 float z = s.back + Sheds - 1.6f;
                 Pallet(k, V(x, Pave, z), 3); Boxed(k, V(x - .2f, Pave + .13f, z), -4, .6f); Pallet(k, V(x + .1f, Pave, z - 1.4f), -5); Drum(k, V(x + 1.1f, Pave, z + .3f), Pal.RedDark); Drum(k, V(x + 1.2f, Pave, z - .4f), Pal.Navy);
             }
+
+            // iki deponun arasındaki boşluk
+            Timber(k, V(s.right + 3.4f, Pave, s.back + Sheds + 2.6f), 90); Pallet(k, V(s.right + 4.6f, Pave, s.back + Sheds + 1.6f), 4); Boxed(k, V(s.right + 4.6f, Pave + .13f, s.back + Sheds + 1.6f), 8, .7f); Drum(k, V(s.right + 4.7f, Pave, s.back + Sheds + 3), Pal.Navy);
+            int n = 0;
+            for (float x = s.left + 1.8f; x < s.right; x += 4.4f, n++) if (n % 2 == 0) Rope(k, V(x, Pave, s.back + 5.4f)); else { Drum(k, V(x, Pave, s.back + 5.3f), Pal.Teal); Boxed(k, V(x + .8f, Pave, s.back + 5.4f), 11, .55f); }
 
             for (float x = s.left + .8f; x < east - 3; x += 5.2f) { Timber(k, V(x, Pave, back + .75f), 0); Drum(k, V(x + 2.3f, Pave, back + .6f), Pal.Navy); Boxed(k, V(x + 3, Pave, back + .75f), 9, .6f); }
 
