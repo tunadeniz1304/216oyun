@@ -22,6 +22,7 @@ namespace Casino.Tests
         NightFloor floor;
         HiddenGuests hidden;
         Events events;
+        bool oldFewer;
 
         [SetUp] public void Up()
         {
@@ -29,6 +30,7 @@ namespace Casino.Tests
             GameMode.OldMenu = false;
             StaffFloor.DropErrands();
             (oldWorld, oldCrowd, oldUI, oldLook) = (World.I, Crowd.I, StoryUI.I, Settings.CloseUps);
+            (oldFewer, Effects.Fewer) = (Effects.Fewer, false); // oyuncunun ayarı açıksa kısa sahne oynar
             world = World.I = new GameObject("TestWorld").AddComponent<World>();
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             StoryUI.I = world.gameObject.AddComponent<StoryUI>();
@@ -55,9 +57,12 @@ namespace Casino.Tests
         [TearDown] public void Down()
         {
             LogAssert.ignoreFailingMessages = false;
+            Effects.Fewer = oldFewer;
             if (Settings.CloseUps != oldLook) Settings.CloseUps = oldLook;
             Game.Close();
             StaffFloor.DropErrands();
+            if (around) Object.DestroyImmediate(around);
+            Surroundings.I = null;
             Object.DestroyImmediate(crowd.gameObject);
             Object.DestroyImmediate(world.gameObject);
             (World.I, Crowd.I, StoryUI.I) = (oldWorld, oldCrowd, oldUI);
@@ -149,6 +154,135 @@ namespace Casino.Tests
             Assert.IsTrue(guard && guard.StateName is "Think" or "Walk", "işine döner");
             Assert.IsFalse(TableLook.On, "ekran yokken kamera inmez");
             Assert.AreEqual(0, hidden.Data.look);
+        }
+
+        // ---------- kapı dışarı (#1210) ----------
+        /// Çevreyi kurar, kapının içine tutulmuş bir hileci koyar ve atılana kadar oynatır.
+        (Agent guard, ThrownGuest cheat) ThrowOut(string figure = null)
+        {
+            LogAssert.ignoreFailingMessages = true;
+            around = new GameObject("Around");
+            Surroundings.I = around.AddComponent<Surroundings>();
+            Surroundings.I.UseRoot(around);
+            Assert.IsNotNull(staff.ForceHire(Role.Guard));
+            StaffFloor.Sync(true);
+            g.Set(Stat.Cash, 9000, "test");
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            return ThrowNext(figure);
+        }
+
+        (Agent guard, ThrownGuest cheat) ThrowNext(string figure = null)
+        {
+            if (figure != null) { var l = Look.For(Role.Guest); l.figure = figure; crowd.nextLook = l; }
+            var guard = Guard;
+            guard.LetGo();
+            var cheat = crowd.SendInside(guard.Pos2 + new Vector2(-.5f, 0)); // yanında başlar: yetişmesi beklenmez
+            cheat.SendOut();
+            guard.TakeOut(cheat);
+            var body = cheat.gameObject;
+            for (int i = 0; i < 900 && body && !body.GetComponent<ThrownGuest>(); i++) Frame();
+            Assert.IsTrue(body, "atılmadan kayboldu");
+            return (guard, body.GetComponent<ThrownGuest>());
+        }
+        GameObject around;
+
+        [Test] public void A_thrown_cheat_lands_gets_up_and_limps_away()
+        {
+            var (guard, cheat) = ThrowOut();
+            Assert.IsNotNull(cheat, "atılmadı");
+            Assert.IsFalse(crowd.all.Any(a => a && a.gameObject == cheat.gameObject), "kalabalıkta kaldı");
+            Assert.IsFalse(guard.Escorting);
+            var body = cheat.GetComponent<PersonBody>();
+            float high = 0, low = 9, door = crowd.DoorInside.x;
+            for (float t = 0; t < ThrownGuest.Whole(cheat.Kind) + .2f && cheat; t += .05f)
+            {
+                cheat.Step(.05f);
+                if (!cheat) break;
+                body.PoseAt(t);
+                float hip = body.transform.TransformPoint(0, body.HipNow, 0).y;
+                (high, low) = (Mathf.Max(high, hip), Mathf.Min(low, hip));
+                Assert.Greater(hip, .05f, "yere gömüldü");
+            }
+            Assert.IsFalse(cheat, "yerde kaldı");
+            Assert.IsTrue(body, "kalkmadan silindi");
+            Assert.Greater(high, .55f, "havalanmadı");
+            Assert.Less(low, .2f, "yere kapaklanmadı");
+            Assert.Less(body.transform.position.x, door - 1, "kaldırıma çıkmadı");
+            Assert.Less(Vector3.Angle(body.transform.up, Vector3.up), 1, "ayağa kalkmadı");
+            var walk = body.GetComponent<Passer>();
+            Assert.IsNotNull(walk);
+            Assert.AreEqual(PersonBody.TossPose.Limp, body.Tossing);
+            for (int i = 0; i < 400 && walk; i++) walk.Step(.05f);
+            Assert.IsFalse(body, "sahneden silinmedi");
+        }
+
+        [Test] public void Two_in_a_row_fly_differently_and_quickly()
+        {
+            var next = Agent.NextThrow;
+            Assert.AreEqual(next, ThrowOut().cheat.Kind);
+            Assert.AreNotEqual(next, Agent.NextThrow, "sıradaki aynı biçimde uçacak");
+            foreach (var k in new[] { Throw.Fling, Throw.Kick }) Assert.LessOrEqual(Agent.Wind + ThrownGuest.Whole(k), 3);
+        }
+
+        [Test] public void With_fewer_effects_he_only_trips()
+        {
+            bool was = Effects.Fewer;
+            try
+            {
+                Effects.Fewer = true;
+                Assert.AreEqual(Throw.Trip, ThrowOut().cheat.Kind);
+            }
+            finally { Effects.Fewer = was; }
+        }
+
+        [Test] public void The_guard_can_leave_for_a_new_job_at_the_door()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            around = new GameObject("Around");
+            Surroundings.I = around.AddComponent<Surroundings>();
+            Surroundings.I.UseRoot(around);
+            staff.ForceHire(Role.Guard);
+            StaffFloor.Sync(true);
+            g.Set(Stat.Cash, 9000, "test");
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            var guard = Guard;
+            var cheat = crowd.SendInside(guard.Pos2 + new Vector2(-.5f, 0));
+            cheat.SendOut();
+            guard.TakeOut(cheat);
+            for (int i = 0; i < 900 && guard.body.Tossing == PersonBody.TossPose.None; i++) Frame();
+            Assert.AreNotEqual(PersonBody.TossPose.None, guard.body.Tossing, "atmaya başlamadı");
+            Assert.IsTrue(StaffFloor.Send(guard, new Vector2(0, -2), Act.Look, 1, null));
+            Assert.IsFalse(guard.Escorting);
+            Assert.AreEqual(PersonBody.TossPose.None, guard.body.Tossing);
+            Assert.IsTrue(!cheat || !cheat.Held && cheat.body.Tossing == PersonBody.TossPose.None);
+            for (int i = 0; i < 300 && crowd.all.Contains(cheat); i++) Frame();
+            Assert.IsFalse(crowd.all.Contains(cheat), "hileci kendi çıkar");
+        }
+
+        [Test] public void Nobody_stays_on_the_ground_when_the_night_ends()
+        {
+            var (_, cheat) = ThrowOut();
+            cheat.Step(.3f);
+            Assert.IsTrue(cheat.Down);
+            var body = cheat.gameObject;
+            Assert.IsTrue(g.SkipNight());
+            Assert.AreEqual(Phase.Report, g.Phase);
+            cheat.Step(.05f);
+            Assert.IsFalse(body, "raporda havada kaldı");
+        }
+
+        [TestCase("local_behcet", true)] [TestCase("tourist_yusuf", true)] [TestCase("guest_arda", false)]
+        public void The_hat_flies_after_its_owner(string figure, bool hat)
+        {
+            var (_, cheat) = ThrowOut(figure);
+            var body = cheat.GetComponent<PersonBody>();
+            int Corners() => body.GetComponentInChildren<SkinnedMeshRenderer>().sharedMesh.triangles.Length;
+            int bare = Corners();
+            Assert.AreEqual(hat, around.transform.Find("Hat") != null);
+            while (cheat) cheat.Step(.05f);
+            Assert.IsNull(around.transform.Find("Hat"), "şapka yerde kaldı");
+            if (hat) Assert.Greater(Corners(), bare + 900, "takmadı");
+            else Assert.AreEqual(bare, Corners());
         }
 
         [Test] public void A_new_job_comes_first()

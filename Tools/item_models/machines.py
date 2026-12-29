@@ -85,43 +85,53 @@ def pack(x, y, z, a, b, rz=0, rx=0):
 
 @item(2, yaw=30, pitch=14)
 def cigmachine():
-    F = -.205
-    for sx in (-1, 1):
-        for sy in (-1, 1): LA([(.034, 0), (.034, .012), (.018, .024), (.027, .13)], CR, sx * .34, sy * .15, seg=34)
-    B(0, 0, .12, .80, .41, 1.34, 'wood:walnut', .02); B(0, 0, .125, .812, .422, .035, BK, 0)
-    B(0, 0, 1.455, .82, .43, .05, 'wood:oak', .014); ring(rrect(.816, .426, .02, 2), 1.452, .007, CR)
+    """70'lerin kollu makinesi (#1209): iki sıra dikey sütun, her sütunda paketi, fiyatı ve kendi metal kolu."""
+    F, WAL, n = -.205, 'wood:walnut', 8
+    B(0, 0, 0, .76, .37, .1, BK, .006); B(0, 0, .09, .80, .41, 1.365, WAL, .018)
+    # fırçalanmış metal başlık ve ön çerçeve
+    B(0, 0, 1.45, .82, .43, .055, ST_, .012); lock(0, F - .012, 1.478)
     for s in (-1, 1):
-        TU([(s * .386, F - .004, .17), (s * .386, F - .004, 1.44)], .011, CR); vents(s * .4, .03, 1.12, 7, .24)
-        with at(s * .402, .0, .66, 90 * s): frame(.3, .7, .005, GL)
-    # ışıklı tabela
-    B(0, F, 1.262, .73, .024, .168, LIT, .006); frame(.735, .172, .009, CR, 0, F - .012, 1.346); say('CIGARETTES', 0, F - .014, 1.346, .108, 'plastic:dred')
-    # iki sıra paket, camın arkasında
-    B(0, F + .003, .90, .73, .02, .335, BK, 0)
-    for r in (0, 1):
-        for k in range(10): pack(-.315 + k * .07, F - .02, .925 + r * .158, *PACKS[(k * 3 + r * 7) % 10])
-        B(0, F - .02, .913 + r * .158, .71, .034, .011, CR, 0)
-    glint(.7, .32, 0, F - .036, 1.068); frame(.735, .345, .01, CR, 0, F - .03, 1.068)
-    # çekme kolları; biri yarıya kadar çekili
-    B(0, F - .003, .795, .73, .014, .095, ST_, .005)
-    for k in range(10):
-        x, out = -.315 + k * .07, .085 if k == 6 else .045
-        B(x, F - .011, .864, .048, .004, .017, 'plastic:' + ('white', 'yellow')[k % 3 == 1], 0); disc(x, F - .009, .828, .021, .008, CR, 'y', 10)
-        TU([(x, F - .014, .828), (x, F - out, .828)], .006, CR); S(x, F - out - .008, .828, .0175, 'plastic:' + ('cream', 'dred')[k % 2])
-    # afiş: batan güneş ve tüten sigara
-    B(-.105, F - .002, .47, .48, .014, .29, 'plastic:cream', .005); frame(.48, .29, .007, GL, -.105, F - .011, .615)
-    disc(-.2, F - .009, .60, .088, .003, 'plastic:orange', 'y', 22)
-    for k in range(4): B(-.2, F - .0135, .525 + k * .021, .18, .002, .008, 'plastic:cream', 0)
-    with at(.0, F - .02, .535, 0, 0, -14): TU([(-.15, 0, 0), (.02, 0, 0)], .0125, 'plastic:white'); TU([(.02, 0, 0), (.08, 0, 0)], .013, 'plastic:orange'); S(-.153, 0, 0, .012, 'glow:red@2')
-    TU([(-.15, F - .016, .505), (-.17, F - .016, .56), (-.13, F - .016, .61), (-.16, F - .016, .66)], .0055, 'plastic:grey', smooth=True)
-    say('PULL', .035, F - .0125, .69, .085, 'plastic:dred')
-    # para bölümü
-    B(.255, F - .006, .47, .19, .02, .29, CR, .008); B(.255, F - .018, .695, .12, .008, .042, BK, 0); B(.255, F - .023, .711, .055, .004, .008, GL, 0)
-    disc(.215, F - .016, .645, .019, .014, 'plastic:red', 'y', 12); lock(.297, F - .016, .645)
-    B(.255, F - .012, .49, .1, .014, .1, BK, .004); B(.255, F - .032, .485, .11, .034, .014, CR, .005); coin(.24, F - .034, .5, .016); coin(.272, F - .03, .5, .016)
-    # paketin düştüğü hazne
-    B(0, F - .008, .2, .64, .05, .215, CR, .014); B(0, F - .026, .232, .56, .026, .15, BK, .006); B(0, F - .046, .2, .64, .036, .034, CR, .012)
-    with at(0, F - .036, .385, 0, 32): B(0, 0, -.055, .55, .008, .055, ST_, 0)
-    pack(-.09, F - .012, .249, 'red', 'white', 14, 90); B(.12, F - .036, .235, .05, .03, .007, 'plastic:dred', 0, 20)
+        TU([(s * .378, F - .006, .12), (s * .378, F - .006, 1.44)], .013, CR); vents(s * .4, .03, 1.14, 7, .24)
+        with at(s * .402, 0, .62, 90 * s): frame(.3, .82, .005, GL)
+    TU([(-.378, F - .006, .125), (.378, F - .006, .125)], .011, CR)
+    # tabela: kırmızı zemin, el yazısı gibi yatık krem yazı, altında çizgi, iki yanında yıldız
+    B(0, F, 1.265, .735, .022, .165, 'plastic:red', .005); frame(.735, .165, .008, CR, 0, F - .012, 1.3475)
+    for z in (1.279, 1.411): B(0, F - .012, z, .69, .004, .006, 'glow:#ffcf70@2', 0)
+    say('Cigarettes', 0, F - .0135, 1.357, .125, 'glow:#fff0d0@1.4', slant=.32); EXT([(-.2, 1.297), (.24, 1.306), (.24, 1.312), (-.2, 1.305)], .002, 'glow:#fff0d0@1.4', 0, 'y').location.y = F - .013
+    for s in (-1, 1):
+        with at(s * .322, F - .014, 1.35): star(.028, .003, 'glow:#ffcf70@2')
+    # iki kat sütun
+    for t, base in enumerate((.955, .655)):
+        B(-.055, F + .004, base, .61, .018, .295, 'plastic:cream', 0); B(-.055, F - .012, base + .284, .61, .03, .012, CR, 0)
+        for k in range(n + 1): B(-.355 + k * .075, F - .012, base + .062, .006, .026, .222, CR, 0)
+        for k in range(n):
+            x, brand = -.3175 + k * .075, PACKS[(k * 3 + t * 7) % 10]
+            # paket sütunun ağzında, üstünde sıradakilerin durduğu karanlık oluk
+            EXT([(-.024, 0), (.024, 0), (.006, .078), (-.006, .078)], .004, BK, 0, 'y').location = (x, F - .007, base + .2)
+            pack(x, F - .02, base + .102, *brand)
+            B(x, F - .012, base + .063, .064, .008, .034, 'plastic:white', 0); B(x, F - .0165, base + .089, .064, .002, .008, tint(brand[0]), 0); say('75', x, F - .0175, base + .0755, .022, 'plastic:dred', 'Inter-SemiBold')
+        # kolların çıktığı metal kuşak; ikinci kolu biri çekmiş
+        B(-.055, F - .012, base, .61, .036, .06, ST_, .008); B(-.055, F - .0305, base + .004, .6, .002, .004, CHAR, 0)
+        for k in range(n):
+            x, out = -.3175 + k * .075, .125 if (t, k) == (1, 5) else .09
+            disc(x, F - .03, base + .034, .022, .006, CHAR, 'y', 12); TU([(x, F - .034, base + .034), (x, F - out + .012, base + .034)], .0068, CR); LA([(.009, 0), (.0195, .006), (.0225, .016), (.0165, .027), (.001, .03)], GL, seg=40).matrix_world = Matrix.Translation((x, F - out + .018, base + .034)) @ Matrix.Rotation(pi / 2, 4, 'X')
+    # "PULL" kolların hemen altında: yukarıdan bakınca kolların arkasında kalmasın diye aşağıda ve iri
+    B(-.055, F - .004, .545, .61, .012, .11, 'plastic:dred', 0); say('PULL', -.055, F - .0115, .58, .064, 'plastic:yellow', 'Inter-SemiBold')
+    for x in (-.3, -.225, .115, .19): EXT([(x - .021, .563), (x + .021, .563), (x, .598)], .002, 'plastic:yellow', 0, 'y').location.y = F - .011
+    # sağda dar para plakası: yuva, fiyat, iade düğmesi ve iade gözü
+    B(.312, F - .004, .61, .105, .022, .64, CR, .008); B(.312, F - .017, 1.13, .07, .008, .08, BK, .003); B(.312, F - .0215, 1.145, .008, .003, .05, GL, 0)
+    B(.312, F - .016, 1.02, .085, .004, .07, 'plastic:yellow', 0); say('75c', .312, F - .0185, 1.055, .046, 'plastic:dred', 'Inter-SemiBold')
+    disc(.312, F - .015, .955, .022, .016, 'plastic:red', 'y', 14); lock(.312, F - .015, .875)
+    B(.312, F - .013, .66, .08, .012, .1, BK, .003); B(.312, F - .03, .645, .092, .034, .016, CR, .005); coin(.303, F - .032, .661, .017); coin(.325, F - .028, .661, .017)
+    # paketin düştüğü dar metal tepsi
+    B(-.055, F - .004, .437, .43, .02, .1, CR, .008); B(-.055, F - .012, .464, .38, .012, .058, BK, 0)
+    EXT([(-.0, 0), (-.062, .008), (-.068, .03), (-.06, .032), (-.054, .016), (0, .012)], .43, CR, 0, 'x').location = (-.055, F - .004, .437)
+    for s in (-1, 1): B(-.055 + s * .211, F - .036, .439, .008, .058, .03, CR, 0)
+    pack(-.13, F - .012, .463, 'red', 'white', 10, 90)
+    # alt kapak: krem yüz, dönemin üç renk şeridi ve kilit
+    B(0, F - .002, .15, .68, .01, .26, 'plastic:cream', .004); frame(.68, .26, .007, CR, 0, F - .008, .28)
+    for k, c in enumerate(('dred', 'orange', 'yellow')): B(0, F - .008, .205 + k * .034, .664, .003, .026, 'plastic:' + c, 0)
+    lock(.29, F - .008, .365)
     # üstte unutulmuş kül tablası, paket ve kibrit
     LA([(.001, 1.505), (.052, 1.505), (.058, 1.528), (.05, 1.53), (.042, 1.512), (.001, 1.512)], CR, .2, .0, seg=50)
     TU([(.19, .01, 1.517), (.25, -.02, 1.532)], .005, 'plastic:white'); S(.187, .011, 1.516, .006, 'glow:red@2'); pack(-.14, .06, 1.518, 'white', 'red', 28, 90); B(-.02, -.06, 1.505, .05, .036, .008, 'plastic:dred', 0, -25)

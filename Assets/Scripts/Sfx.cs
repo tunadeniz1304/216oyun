@@ -33,8 +33,10 @@ namespace Casino
         }
         // ---------- kayıtlı sesler ----------
         readonly Dictionary<string, AudioClip[]> takes = new();
-        /// Resources/Audio içindeki kayıtlar, sesin adına göre: "flip_1" ve "flip_2" aynı sesin iki çekimidir, arka arkaya aynısı çalmasın diye. Kaynakları CREDITS.md içinde. LoadAll alt klasörlere de iner: şarkılar (HallMusic) efekt sayılmaz, belleğe açılmaz.
-        public static IEnumerable<IGrouping<string, AudioClip>> Recorded() => Resources.LoadAll<AudioClip>("Audio").Except(Resources.LoadAll<AudioClip>("Audio/Music")).OrderBy(c => c.name).GroupBy(c => c.name.Split('_')[0]);
+        /// Kendi kaynağından sürekli çalan döngüler, şimdilik karlı gecenin rüzgârı (Rain).
+        public const string Loops = "Audio/Loops";
+        /// Resources/Audio içindeki kayıtlar, sesin adına göre: "flip_1" ve "flip_2" aynı sesin iki çekimidir, arka arkaya aynısı çalmasın diye. Kaynakları CREDITS.md içinde. LoadAll alt klasörlere de iner: şarkılar (HallMusic) ve döngüler (Loops) efekt sayılmaz, belleğe açılmaz.
+        public static IEnumerable<IGrouping<string, AudioClip>> Recorded() => Resources.LoadAll<AudioClip>("Audio").Except(Resources.LoadAll<AudioClip>("Audio/Music")).Except(Resources.LoadAll<AudioClip>(Loops)).OrderBy(c => c.name).GroupBy(c => c.name.Split('_')[0]);
         AudioClip Clip(string k) => takes.TryGetValue(k, out var t) ? t[Random.Range(0, t.Length)] : clips.GetValueOrDefault(k);
 
         // ---------- ses bölümleri ----------
@@ -45,7 +47,7 @@ namespace Casino
             Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel hop clack chips slot beep mine rocket peg jackpot chip cash win pay count cheerup derbybell");
             Are(SoundPart.Tables, "tombala bingo coinpusher keno giantslot crapsdice sicbodice cashcount");
             Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave chime cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap ooh walk step vinyl cheer engine talk vip gull ferry firstcar");
-            Are(SoundPart.Crowd, "cloche curtain revolving");
+            Are(SoundPart.Crowd, "cloche curtain revolving thud");
             Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
             Are(SoundPart.Warnings, "crate");
             Are(SoundPart.Crowd, "canary");

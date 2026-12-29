@@ -28,7 +28,7 @@ LIMIT = 9210  # piyanonun üçgen sayısı: hiçbir eşya bundan ağır olmaz
 # Ahşaplar kendiliğinden B, ikinci ahşap B2 olur. size: oyundaki ölçüsü (kitteki 1). paint: kendiliğinden bulunan renk uymazsa Palette adı.
 CHOSEN = {
     "housecat": {},
-    "samovar": {},
+    "samovar": {"paint": {"brass:#a87a32": "GoldDark", "gloss:white": "Porcelain", "glass:#d9e8ee": "White", "liquid:#8f2408": "BottleRed"}},
     "discoball": {},
     "pooltable": {"A": ("felt:#0f5f43", "felt:#0c4f38")},
     "decolamp": {"size": .82},

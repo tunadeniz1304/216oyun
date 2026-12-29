@@ -20,7 +20,7 @@ namespace Casino.Tycoon
         /// Gündüz yağış incedir, sesi de kısıktır: dükkâna bakan oyuncunun önünü kapatmaz.
         public const float ByDay = .45f;
         /// Kar tanesinin yarı eni ve yana salınışı, metre.
-        const float FlakeHalf = .06f, Sway = .2f;
+        const float FlakeHalf = .075f, Sway = .2f;
         const float FadeTime = .5f, TopY = 10.5f, BotY = -.4f, SpanY = TopY - BotY, HalfWidth = .024f, Margin = .45f;
         const float SlantX = -.18f, SlantZ = .12f, MinLen = .75f, MaxLen = 1.25f;
         static readonly Vector3 FallDir = new Vector3(SlantX, -1f, SlantZ).normalized;
@@ -65,7 +65,7 @@ namespace Casino.Tycoon
         Mesh streakMesh, wetMesh, puddleMesh;
         Material rainMat, wetMat, puddleMat, roadMat;
         AudioSource src;
-        AudioClip clip, wind;
+        AudioClip clip, wind, madeWind; // madeWind: kayıt yoksa kodla üretilen rüzgâr, yalnız o silinir
         float fade, clock, wet, white, night;
         int drawn;
         /// Havada görünen yağış; yenisi eskisi dinince başlar.
@@ -105,9 +105,9 @@ namespace Casino.Tycoon
         void OnDestroy()
         {
             if (src) { src.Stop(); src.clip = null; }
-            foreach (var o in new UnityEngine.Object[] { streakMesh, wetMesh, puddleMesh, rainMat, wetMat, puddleMat, roadMat, soft, blob, clip, wind }) Kill(o);
+            foreach (var o in new UnityEngine.Object[] { streakMesh, wetMesh, puddleMesh, rainMat, wetMat, puddleMat, roadMat, soft, flake, blob, clip, madeWind }) Kill(o);
             DropTrails();
-            streakMesh = wetMesh = puddleMesh = null; rainMat = wetMat = puddleMat = roadMat = null; clip = wind = null;
+            streakMesh = wetMesh = puddleMesh = null; rainMat = wetMat = puddleMat = roadMat = null; clip = wind = madeWind = null;
             if (Mood.I) Mood.I.cloud = 0;
         }
         static void Kill(UnityEngine.Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -287,7 +287,7 @@ namespace Casino.Tycoon
         readonly List<Shine> shines = new();
         Vector3[] wetVerts;
         Vector2 wetToward;
-        Texture2D soft;
+        Texture2D soft, flake;
 
         void BuildWetRoad(Site site)
         {
@@ -336,6 +336,16 @@ namespace Casino.Tycoon
                     soft.SetPixel(x, y, new Color(1, 1, 1, a * a * (3 - 2 * a)));
                 }
             soft.Apply(false, true);
+
+            // tane beyazdır, kenarı mavimsi koyudur: karlı zeminin üstünde de seçilir
+            flake = new Texture2D(32, 32, TextureFormat.RGBA32, false) { name = "Flake", wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    float far = new Vector2(x - 15.5f, y - 15.5f).magnitude / 15.5f, core = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, .62f, far)), rim = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.55f, 1, far));
+                    var c = Color.Lerp(new Color(.42f, .52f, .68f), Color.white, core); c.a = Mathf.Max(core, rim * .55f); flake.SetPixel(x, y, c);
+                }
+            flake.Apply(false, true);
 
             wetMat = Instantiate(Mats.Overlay);
             wetMat.SetTexture("_BaseMap", soft);
@@ -434,6 +444,8 @@ namespace Casino.Tycoon
             roadGo = Flat("RoadCover", k.ToMesh("RoadCover", out _), roadMat);
         }
 
+        /// Limanın Street'e ait yolu: Surroundings karı onun üstüne de serer. Öteki mekânlarda null.
+        public Mesh RoadShape => roadGo ? roadGo.GetComponent<MeshFilter>().sharedMesh : null;
         GameObject Flat(string name, Mesh mesh, Material mat)
         {
             var g = new GameObject(name);
@@ -447,14 +459,20 @@ namespace Casino.Tycoon
         }
 
         // ---------- ses ----------
+        public const string WindLoop = Sfx.Loops + "/snowwind";
+
         void BuildAudio()
         {
             var d = Wave();
             clip = AudioClip.Create("rain loop", d.Length, 1, Synth.Hz, false);
             clip.SetData(d, 0);
-            var w = WindWave();
-            wind = AudioClip.Create("snow wind loop", w.Length, 1, Synth.Hz, false);
-            wind.SetData(w, 0);
+            wind = Resources.Load<AudioClip>(WindLoop); // gerçek kar fırtınasından kesildi (#1201)
+            if (!wind)
+            {
+                var w = WindWave();
+                wind = madeWind = AudioClip.Create("snow wind loop", w.Length, 1, Synth.Hz, false);
+                wind.SetData(w, 0);
+            }
             src = gameObject.AddComponent<AudioSource>();
             (src.clip, src.loop, src.spatialBlend, src.volume, src.playOnAwake) = (clip, true, 0, 0, false);
         }
@@ -476,7 +494,7 @@ namespace Casino.Tycoon
             return Even(d);
         }
 
-        /// Karlı gecenin sekiz saniyelik rüzgârı: alçak, boğuk, ağır ağır kabarıp iner. Dikişsiz döner.
+        /// Rüzgârın kaydı yoksa çalan yedeği, sekiz saniye: alçak, boğuk, ağır ağır kabarıp iner. Dikişsiz döner.
         public static float[] WindWave()
         {
             int n = Synth.Hz * 8;
@@ -531,7 +549,7 @@ namespace Casino.Tycoon
             if (sky != shown && fade <= 0)
             {
                 shown = sky;
-                rainMat.SetTexture("_BaseMap", shown == Sky.Snow ? soft : null);
+                rainMat.SetTexture("_BaseMap", shown == Sky.Snow ? flake : null);
             }
             if (drawn != StreakCount)
             {
@@ -607,13 +625,13 @@ namespace Casino.Tycoon
                 puddleMat.SetColor(Base, c);
             }
             if (!roadGo) return;
-            bool cover = wet > .005f || white > .005f;
+            bool cover = wet > .005f; // karı Surroundings serer
             if (roadGo.activeSelf != cover) roadGo.SetActive(cover);
-            if (cover) roadMat.SetColor(Base, white > wet ? WithAlpha(SnowTint(night), .62f * white) : new Color(.05f, .08f, .12f, .3f * wet));
+            if (cover) roadMat.SetColor(Base, new Color(.05f, .08f, .12f, .3f * wet));
         }
         static Color WithAlpha(Color c, float a) { c.a = a; return c; }
-        /// Karın rengi: gündüz neredeyse beyaz, gece sokağın mavisinde.
-        public static Color SnowTint(float night) => Color.Lerp(new Color(.86f, .91f, .95f), new Color(.38f, .43f, .56f), night);
+        /// Karın rengi: gündüz sıcak beyaz, gece sokağın mavisinde.
+        public static Color SnowTint(float night) => Color.Lerp(new Color(.98f, .965f, .94f), new Color(.44f, .5f, .64f), night);
 
         // ---------- kışlık giyim ----------
         static readonly (Mesh mesh, int[] subs)[] beanies = new (Mesh, int[])[4], scarves = new (Mesh, int[])[4];

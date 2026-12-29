@@ -417,5 +417,49 @@ namespace Casino.Tests
             }
             CollectionAssert.IsSubsetOf(new[] { "deal", "flip", "card", "chips", "dice" }, Sfx.Recorded().Select(t => t.Key), "kart, fiş ve zar kayıttan çalar");
         }
+
+        // ---------- kavga, jackpot, tombala ve kar rüzgârı (#1201) ----------
+        static float[] Samples(AudioClip c) { var d = new float[c.samples * c.channels]; Assert.IsTrue(c.GetData(d, 0), c.name); return d; }
+        /// On milisaniyelik dilimlerin yüksekliği.
+        static float[] Loudness(AudioClip c)
+        {
+            var d = Samples(c); int k = c.frequency / 100;
+            return Enumerable.Range(0, d.Length / k).Select(i => (float)Math.Sqrt(d.Skip(i * k).Take(k).Average(x => (double)x * x))).ToArray();
+        }
+
+        [Test] public void The_fight_the_jackpot_and_the_tombala_are_recordings()
+        {
+            var takes = Sfx.Recorded().ToDictionary(g => g.Key, g => g.ToArray());
+            Assert.GreaterOrEqual(takes["fight"].Length, 2, "kavga arka arkaya aynı çalmasın");
+            Assert.GreaterOrEqual(takes["tombala"].Length, 2, "bir elde beş kez çalar");
+            Assert.That(takes["jackpot"].Single().length, Is.InRange(2.5f, 3), "en görkemli kazanma sesi");
+            foreach (var name in takes.Keys.Where(k => k != "jackpot")) Assert.Less(takes[name].Max(c => Loudness(c).Max()) * .5f, Loudness(takes["jackpot"][0]).Max(), name + " jackpottan görkemli olmasın");
+        }
+
+        /// Top kafesten çıkarken çalar, .22 saniyede yerine varır: en gür vuruş o anda olmalı.
+        [Test] public void The_tombala_ball_is_heard_when_it_lands()
+        {
+            foreach (var c in Sfx.Recorded().Single(g => g.Key == "tombala"))
+            {
+                var e = Loudness(c);
+                Assert.That(Array.IndexOf(e, e.Max()) / 100f, Is.InRange(.2f, .26f), c.name);
+                Assert.Less(c.length, .7f, c.name + " sıradaki topun üstüne biner");
+            }
+        }
+
+        [Test] public void The_snow_wind_recording_loops_without_a_seam()
+        {
+            var c = Resources.Load<AudioClip>(Rain.WindLoop);
+            Assert.IsTrue(c, "karlı gecenin rüzgârı kayıttan çalar");
+            CollectionAssert.DoesNotContain(Sfx.Recorded().SelectMany(g => g), c, "döngü tek seferlik efekt değildir");
+            StringAssert.Contains($"`{c.name}`", File.ReadAllText(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "CREDITS.md")));
+            var d = Samples(c); float step = 0;
+            for (int i = 1; i < d.Length; i++) step = Math.Max(step, Math.Abs(d[i] - d[i - 1]));
+            Assert.LessOrEqual(Math.Abs(d[0] - d[^1]), step, "dikiş tıklaması");
+            var e = Loudness(c); float mean = e.Average();
+            Assert.That(e[0] / e[^1], Is.InRange(.4f, 2.5f), "başı ile sonu aynı yükseklikte");
+            Assert.Less(e.Max(), mean * 3, "esinti yumuşak kabarır, darbe yok");
+            Assert.That(mean * Rain.SnowVolume, Is.InRange(.002f, Rain.MaxVolume * .14f), "duyulur ama yağmurdan sessizdir");
+        }
     }
 }

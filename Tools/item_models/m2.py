@@ -58,9 +58,62 @@ def blackout():
         with at(s*.53,-.13): CLOTH(.62,1.5,5,.035,'velvet:#101a33',.09); GRID(.66,.03,40,2,lambda x,y:(x,.036*cos(tau*5*x/.62)*.9-.004,.13+y),'cloth:#b98a35')
 @item(1)
 def samovar():
-    ped(0,0,.5,'wood:walnut',.16); C(0,0,.5,.42,.035,'wood:mahog'); T(0,0,.518,.42,.012,'brass'); LA(spl([(.001,.535),(.3,.537),(.33,.56)]),'chrome')
-    with at(0,.03,.545,-20,s_=1.35): B(0,0,0,.24,.24,.03,'brass',.012); LA(spl([(.07,.03),(.05,.07),(.09,.11),(.15,.18),(.165,.3),(.15,.4),(.1,.44),(.1,.47),(.12,.49),(.06,.52),(.055,.58)],5),'gold'); [T(0,0,z,r,.006,'brass') for z,r in((.17,.147),(.41,.143))]; [TU([(s*.15,0,.36),(s*.23,0,.38),(s*.23,0,.27),(s*.16,0,.25)],.011,'brass',smooth=True) for s in(-1,1)]; TU([(0,-.15,.2),(0,-.24,.2),(0,-.25,.16)],.012,'brass',smooth=True); B(0,-.21,.21,.08,.012,.02,'brass',.005); LA(spl([(.001,.58),(.07,.58),(.09,.64),(.07,.71),(.03,.73),(.001,.735)]),'gloss:white'); S(0,0,.745,.014,'gloss:red'); TU([(.07,0,.63),(.13,0,.66),(.15,0,.71)],.012,'gloss:white',smooth=True); [EXT([(q*.018*cos(k*tau/5+rad(18*q)),q*.018*sin(k*tau/5+rad(18*q))) for k in range(1) for q in(1,2)]+[(0,0)],.001,'gloss:red') for _ in(1,)] if 0 else None
-    [teaglass(.29*cos(a),.29*sin(a)-.0,.545,1.1) for a in(-2.3,-1.7,-1.0,-.35)]
+    # Pirinç semaver (#1207): dilimli gövde, önde musluk, tepede porselen demlik, tepside dört ince belli
+    DK='brass:#a87a32'; W='gloss:white'
+    LA([(0,0),(.27,0),(.27,.03),(.24,.055),(0,.055)],'brass',seg=64)
+    LA([(.225,.055),(.215,.095),(.13,.15),(.085,.215),(.1,.29),(.15,.34),(.145,.375),(.095,.41),(.115,.45),(.23,.5)],'wood:walnut',seg=60,ang=60)
+    LA([(.23,.496),(.418,.496),(.418,.532),(.33,.532)],'wood:mahog',seg=80); T(0,0,.514,.42,.013,'brass',seg=80)
+    LA([(.001,.536),(.325,.536),(.352,.556),(.362,.556),(.342,.53)],'chrome',seg=76)
+    with at(0,.045,-.035,-14,s_=1.07):
+        # ayaklar, iki katlı kare kaide, boyun
+        [S(sx*.11,sy*.11,.553,.02,DK) for sx in(-1,1) for sy in(-1,1)]; B(0,0,.566,.27,.27,.026,'brass',.008); B(0,0,.592,.205,.205,.02,DK,.006)
+        LA([(.092,.612),(.066,.63),(.05,.655),(.056,.688),(.09,.712),(.125,.73)],'gold',seg=48,ang=60)
+        # dilimli gövde: 14 boğum, omuza doğru genişler
+        pr=[(.125,.73),(.158,.762),(.18,.83),(.194,.915),(.196,.985),(.182,1.03),(.166,1.05)]; n=14*6; v=[]; f=[]; m=len(pr)
+        for i in range(n):
+            a=tau*i/n
+            for k,(r,z) in enumerate(pr): q=r*(1-.085*(1-abs(cos(7*a)))**2*sin(pi*(k+.4)/(m-.2))); v.append((q*cos(a),q*sin(a),z))
+        for i in range(n): f+=[(i*m+k,(i+1)%n*m+k,(i+1)%n*m+k+1,i*m+k+1) for k in range(m-1)]
+        put(mesh(v,f),'gold',ang=50)
+        T(0,0,.733,.13,.011,DK); T(0,0,1.053,.168,.013,DK)
+        LA([(.168,1.058),(.158,1.088),(.125,1.112),(.094,1.126),(.084,1.15)],'gold',seg=60,ang=60)
+        # taç: demliğin oturduğu delikli bilezik
+        LA([(.084,1.148),(.104,1.156),(.104,1.168),(.07,1.168)],DK,seg=52); [B(.093*cos(tau*k/10),.093*sin(tau*k/10),1.166,.014,.018,.03,DK,0,math.degrees(tau*k/10)) for k in range(10)]
+        LA([(.001,1.19),(.1,1.19),(.104,1.198),(.1,1.206),(.06,1.206)],'gold',seg=52)
+        # yan kulplar: pirinç kollar, koyu tutamak
+        for s in(-1,1):
+            for z in(.915,1.0): TU([(s*.17,0,z),(s*.225,0,z+.012),(s*.252,0,.965)],.012,'brass',smooth=True); rod_(s*.17,0,z,.026,.02,DK,'x',s)
+            LA([(.001,.895),(.012,.897),(.021,.92),(.021,1.01),(.012,1.033),(.001,1.035)],'plastic:black',s*.248,0,0,40)
+        # musluk: gövdeden çıkan boru, aşağı bükülen ağız, kelebek anahtar
+        rod_(0,-.165,.815,.044,.03,DK,'y',-1); rod_(0,-.18,.815,.021,.09,'brass','y',-1); S(0,-.265,.815,.032,'gold')
+        TU([(0,-.27,.815),(0,-.31,.812),(0,-.322,.79),(0,-.322,.752)],.017,'brass',smooth=True); rod_(0,-.322,.74,.023,.022,DK)
+        rod_(0,-.265,.84,.012,.04,DK); [S(sx*.027,-.265,.895,.024,'brass',(1,.45,.85),16) for sx in(-1,1)]
+        # iki madalya
+        for a in(-38,38):
+            with at(0,0,.93,a): rod_(0,-.18,0,.03,.016,DK,'y',-1); rod_(0,-.194,0,.02,.008,'gold','y',-1)
+        # demlik: basık porselen gövde, kırmızı kuşak, kapak
+        LA([(.05,1.206),(.086,1.22),(.112,1.262),(.117,1.31),(.1,1.36),(.062,1.395)],W,seg=64,ang=70); T(0,0,1.312,.115,.0085,'gloss:red')
+        LA([(.066,1.394),(.064,1.41),(.042,1.434),(.012,1.446),(.001,1.447)],W,seg=44,ang=60); T(0,0,1.396,.065,.0082,'gold'); S(0,0,1.462,.021,'gloss:red')
+        # gaga ve kulp yanlardan okunsun
+        sp=((-.09,1.268,.036),(-.135,1.295,.029),(-.172,1.335,.021),(-.196,1.378,.016),(-.222,1.402,.013)); k=10; v=[]
+        for i,(x,z,r) in enumerate(sp):
+            (x0,z0,_),(x1,z1,_)=sp[max(0,i-1)],sp[min(len(sp)-1,i+1)]; d=math.hypot(x1-x0,z1-z0); nx,nz=-(z1-z0)/d,(x1-x0)/d
+            v+=[(x+r*cos(tau*j/k)*nx,r*sin(tau*j/k),z+r*cos(tau*j/k)*nz) for j in range(k)]
+        put(mesh(v,[tuple(range(k)),tuple(range(k*(len(sp)-1),k*len(sp)))]+[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in range(len(sp)-1) for j in range(k)]),W,ang=60)
+        TU([(.09,0,1.365),(.145,0,1.405),(.198,0,1.378),(.192,0,1.3),(.145,0,1.258),(.096,0,1.258)],.0135,W,smooth=True)
+    # damla tası
+    LA([(.001,.545),(.042,.538),(.062,.565),(.068,.596),(.06,.596),(.048,.565),(.001,.556)],'brass',-.083,-.289,0,44,60)
+    for a in(-2.98,-2.46,-1.13,-.6): teacup(.283*cos(a),.283*sin(a),.538,math.degrees(a))
+def rod_(x,y,z,r,h,m,ax='z',s=1): 
+    with at(x,y,z,0,-90*s if ax=='y' else 0,90*s if ax=='x' else 0): return LA([(.001,0),(r,0),(r,h),(.001,h)],m,seg=34)
+def teacup(x,y,z,rz):
+    """Uzaktan da ince belli okunan bardak: çayı dolu, ağzı açık renk, altın halkalı; tabağında şeker ve kaşık"""
+    with at(x,y,z,rz,s_=1.32):
+        LA([(.034,0),(.054,.015),(.03,.008),(.001,.008)],'gloss:white',seg=48)
+        # cam oyunda görünmez: ağzı ve dibi açık renk, çayın üstü yukarıdan seçilir
+        LA([(.001,.008),(.024,.008),(.028,.02)],'glass:#d9e8ee',seg=36); LA([(.028,.02),(.0275,.032),(.0205,.05),(.0225,.062)],'liquid:#8f2408',seg=36,ang=70)
+        LA([(.0225,.062),(.0305,.09),(.0315,.1),(.0265,.1),(.0255,.09)],'glass:#d9e8ee',seg=36,ang=60); LA([(.001,.086),(.0268,.086),(.0268,.091),(.001,.091)],'liquid:#8f2408',seg=36)
+        B(.037,.016,.011,.015,.013,.012,'gloss:white',0,25); B(0,-.04,.0145,.06,.005,.003,'chrome',0); S(.036,-.04,.017,.009,'chrome',(1.4,1,.5),10)
 @item(1,pitch=-14,yaw=30,floor=False)
 def ceilingfan():
     C(0,0,.36,.09,.05,'brass'); C(0,0,.1,.018,.3,'brass'); LA(spl([(.001,-.06),(.08,-.05),(.14,0),(.14,.06),(.08,.1),(.001,.1)]),'brass'); LA(spl([(.001,-.2),(.07,-.19),(.12,-.13),(.09,-.06)]),'glow:#ffe2b0@4')

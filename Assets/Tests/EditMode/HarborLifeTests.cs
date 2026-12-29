@@ -130,14 +130,33 @@ namespace Casino.Tests
             life.Light(Color.white, 1); life.Step(.05f); Assert.Less(gull.localScale.x, .01f);
         }
 
+        /// Noktanın altında ya da üstünde zemin parçası var mı (yukarıdan bakınca)?
+        static bool Covers(Vector3[] v, int[] tri, Vector3 p)
+        {
+            static float Side(Vector3 a, Vector3 b, Vector3 c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]];
+                if (Mathf.Abs(Side(a, b, c)) < 1e-4f) continue;
+                float q = Side(a, b, p), w = Side(b, c, p), e = Side(c, a, p);
+                if (q >= 0 && w >= 0 && e >= 0 || q <= 0 && w <= 0 && e <= 0) return true;
+            }
+            return false;
+        }
+
         /// En uzak bakışta bile ekranın dört köşesi suyun ya da kaldırımın üstüne düşer.
         [Test] public void The_edge_of_the_world_is_never_on_screen([Values] District d, [Values(0, 1, 2, 3)] int turn)
         {
-            var water = Points(Around(d).water);
-            Assert.IsNotEmpty(water);
-            float x = water.Max(v => v.x), z = water.Max(v => v.z), top = water.Max(v => v.y);
-            Assert.AreEqual(-x, water.Min(v => v.x), .01f); Assert.AreEqual(-z, water.Min(v => v.z), .01f);
-            Assert.Less(top, -.2f, "kaldırımın altındadır");
+            var site = Around(d); var water = Points(site.water); bool sea = d != District.Market; // çarşı karadadır (#1203)
+            Assert.AreEqual(sea, water.Length > 0);
+            float x = 0, z = 0, top = 0; Vector3[] land = null; int[] tri = null;
+            if (sea)
+            {
+                x = water.Max(v => v.x); z = water.Max(v => v.z); top = water.Max(v => v.y);
+                Assert.AreEqual(-x, water.Min(v => v.x), .01f); Assert.AreEqual(-z, water.Min(v => v.z), .01f);
+                Assert.Less(top, -.2f, "kaldırımın altındadır");
+            }
+            else { var m = site.ground.ToMesh("land", out _); (land, tri) = (m.vertices, m.triangles); }
             var r = VenueDefs.All.First(v => v.district == d).hall().room;
             var look = Quaternion.Euler(IsoCamera.Pitch, 45 + turn * 90, 0); var ahead = look * Vector3.forward;
             const float size = 24, wide = size * 21 / 9f;
@@ -145,7 +164,8 @@ namespace Casino.Tests
             {
                 var from = new Vector3(tx * r.w * .7f, 0, tz * r.d * .7f) + look * new Vector3(a * wide, b * size, -IsoCamera.Dist);
                 var p = from + ahead * ((top - from.y) / ahead.y);
-                Assert.Less(Mathf.Abs(p.x), x, $"{d} yön {turn}: {p}"); Assert.Less(Mathf.Abs(p.z), z, $"{d} yön {turn}: {p}");
+                if (sea) { Assert.Less(Mathf.Abs(p.x), x, $"{d} yön {turn}: {p}"); Assert.Less(Mathf.Abs(p.z), z, $"{d} yön {turn}: {p}"); }
+                else Assert.IsTrue(Covers(land, tri, p), $"{d} yön {turn}: {p} zeminin dışında");
                 float depth = Vector3.Dot(p - from, ahead); Assert.That(depth, Is.InRange(1, 110), "kameranın görebildiği aralıkta");
             }
         }
