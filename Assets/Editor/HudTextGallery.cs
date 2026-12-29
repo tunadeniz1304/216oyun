@@ -130,11 +130,11 @@ namespace Casino.EditorTools
         /// Raydaki chip'ler birbirine ve alttaki kutulara değmiyor mu?
         static void Dock(string when)
         {
-            var boxes = Root.Query(className: "he-chip").ToList().Where(b => b.worldBound.width > 1).Append(Root.Q(className: "bl")).Append(Root.Q(className: "br")).ToList();
+            var boxes = Root.Query(className: "he-tile").ToList().Where(b => b.worldBound.width > 1).Append(Root.Q(className: "bl")).Append(Root.Q(className: "br")).ToList();
             foreach (var a in boxes)
             {
                 Check(a.worldBound.xMin >= 0 && a.worldBound.xMax <= Root.worldBound.xMax, $"{when}: '{a.Q<Label>()?.text}' ekrandan taşıyor");
-                if (!a.ClassListContains("he-chip")) foreach (var c in a.Children().Where(c => c.worldBound.width > 1)) Check(c.worldBound.xMin >= a.worldBound.xMin - 1 && c.worldBound.xMax <= a.worldBound.xMax + 1, $"{when}: '{a.Q<Label>()?.text}' düğmesinin içi taşıyor");
+                if (!a.ClassListContains("he-tile")) foreach (var c in a.Children().Where(c => c.worldBound.width > 1)) Check(c.worldBound.xMin >= a.worldBound.xMin - 1 && c.worldBound.xMax <= a.worldBound.xMax + 1, $"{when}: '{a.Q<Label>()?.text}' düğmesinin içi taşıyor");
                 foreach (var b in boxes) if (a != b) Check(!a.worldBound.Overlaps(b.worldBound), $"{when}: '{a.Q<Label>()?.text}' ile '{b.Q<Label>()?.text}' üst üste");
             }
         }

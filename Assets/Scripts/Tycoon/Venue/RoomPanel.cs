@@ -26,7 +26,7 @@ namespace Casino.Tycoon
         public override void BuildUI(TycoonHud hud)
         {
             if (World.I) { World.I.Changed -= RoomCurtain.Place; World.I.Changed += RoomCurtain.Place; RoomCurtain.Place(); }
-            var b = hud.MenuButton(Ico.Room, "Rooms", () => hud.Window("Rooms", p =>
+            hud.MenuButton(Ico.Room, "Rooms", () => hud.Window("Rooms", p =>
             {
                 hover = null;
                 hoverParcel = null;
@@ -47,8 +47,6 @@ namespace Casino.Tycoon
                 p.RegisterCallback<DetachFromPanelEvent>(_ => source = null);
                 Fill();
             }, "Rooms"));
-            b.RemoveAt(0);
-            b.Insert(0, new Drawing(26, PlanIcon)); // Ico.Room alttaki "Hall" düğmesinde
             G.Changed += (_, _, _) => { Fill(); FillPick(); };
             PlaceView.Attach(hud, this);
         }
@@ -738,26 +736,6 @@ namespace Casino.Tycoon
             p.LineTo(new Vector2(tip, 12) * s);
             p.LineTo(new Vector2(x, 19) * s);
             p.Stroke();
-        }
-
-        static void PlanIcon(Painter2D p, Rect box)
-        {
-            float s = box.width / 24;
-            p.lineCap = LineCap.Round;
-            p.lineJoin = LineJoin.Round;
-            p.lineWidth = 2.3f * s;
-            void Path(params float[] a)
-            {
-                p.BeginPath();
-                p.MoveTo(new Vector2(a[0], a[1]) * s);
-                for (int i = 2; i < a.Length; i += 2) p.LineTo(new Vector2(a[i], a[i + 1]) * s);
-                p.Stroke();
-            }
-            Path(3, 4, 21, 4, 21, 20, 3, 20, 3, 4);
-            Path(3, 13, 6, 13);
-            Path(10, 13, 15, 13);
-            Path(19, 13, 21, 13);
-            Path(12, 13, 12, 20);
         }
 
         /// Painter2D ile çizilen öğe. size 0 ise ölçüsü stilden gelir.

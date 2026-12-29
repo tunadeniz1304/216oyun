@@ -345,7 +345,7 @@ namespace Casino.Tycoon
             if (!stats)
             {
                 stats = true;
-                hud.MenuButton(Ico.Grid, "Stats", () => CareerPage.OpenNights(hud, G));
+                hud.MenuButton(Ico.Chart, "Stats", () => CareerPage.OpenNights(hud, G));
             }
             if (button || !G.Core.endless) return;
             button = true;

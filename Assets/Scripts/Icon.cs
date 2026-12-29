@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Casino
 {
     public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat, Wrench, Drop, Litter, Punch, Badge, Star, Queue, Alarm, Grid, Book,
-        Map, Bank, Cup, Cap, Venue, Tables, Machines, Seating, Till, Stage, Plant, Frame, Camera, Floor, Paint, Carton }
+        Map, Bank, Cup, Cap, Venue, Tables, Machines, Seating, Till, Stage, Plant, Frame, Camera, Floor, Paint, Carton, Chart, SirenOff, SirenAmber }
 
     /// Arayüz simgeleri: 3D PNG'si bulunanlar doku, kalanlar 24x24'lük vektör çizim.
     public class Icon : VisualElement
@@ -20,7 +20,8 @@ namespace Casino
             // yeni arayüz (#818): sol ray ve inşa grupları
             Ico.Map, Ico.Bank, Ico.Cup, Ico.Cap, Ico.Venue,
             Ico.Tables, Ico.Machines, Ico.Seating, Ico.Till, Ico.Stage, Ico.Plant, Ico.Frame, Ico.Camera, Ico.Floor, Ico.Paint,
-            Ico.Carton // göstergelerin yanındaki karton kutu (#974)
+            Ico.Carton, // göstergelerin yanındaki karton kutu (#974)
+            Ico.Chart, Ico.SirenOff, Ico.SirenAmber // "Stats" düğmesi ve ısıya göre yanan siren (#1156), Casino > Arayüz Simgelerini Yaz
         };
 
         static readonly Dictionary<Ico, Texture2D> TextureCache = new Dictionary<Ico, Texture2D>();

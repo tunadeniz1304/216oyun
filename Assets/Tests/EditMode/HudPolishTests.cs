@@ -37,6 +37,51 @@ namespace Casino.Tests
 
         }
 
+        // ---------- üst şerit ve siren (#1156) ----------
+        [TestCase(10, Ico.SirenOff)] [TestCase(29.9f, Ico.SirenOff)] [TestCase(30, Ico.SirenAmber)] [TestCase(45, Ico.SirenAmber)] [TestCase(70, Ico.Alarm)] [TestCase(85, Ico.Alarm)]
+        public void The_siren_follows_the_heat(float heat, Ico look)
+        {
+            var s = new Siren(); s.Set(GaugeInfo.Siren(heat, false));
+            Assert.AreEqual(look, s.Look); Assert.IsNotNull(Icon.TextureOf(look), "simgesi yok");
+            s.Set(GaugeInfo.Siren(heat, true)); Assert.AreEqual(3, s.Level, "baskında ısı ne olursa olsun alarm");
+        }
+
+        [Test] public void The_alarm_turns_unless_the_player_wants_fewer_flashes()
+        {
+            bool was = Settings.FewerFlashes;
+            try
+            {
+                var s = new Siren(); s.Set(2); Settings.FewerFlashes = false; Assert.IsFalse(s.Moving, "alarm değilken durgun");
+                s.Set(3); Assert.IsTrue(s.Moving);
+                Settings.FewerFlashes = true; Assert.IsFalse(s.Moving);
+            }
+            finally { Settings.FewerFlashes = was; }
+        }
+
+        [Test] public void Every_digit_is_equally_wide()
+        {
+            var wide = "0123456789".Select(c => EvenDigits.Asset.characterLookupTable[c].glyph.metrics.horizontalAdvance).Distinct().ToList();
+            Assert.AreEqual(1, wide.Count);
+            StringAssert.Contains("-unity-text-generator: standard", File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Core.uss")), "yoksa yazı tipindeki en okunmaz");
+        }
+
+        [Test] public void The_cash_text_never_outgrows_its_place()
+        {
+            Assert.AreEqual("$1,248,200", GaugeInfo.CashText(1248200)); Assert.AreEqual("$9,999,999", GaugeInfo.CashText(9999999)); Assert.AreEqual("$12.3M", GaugeInfo.CashText(12345678)); Assert.AreEqual("-$12.3M", GaugeInfo.CashText(-12345678));
+            Assert.AreEqual("$999,999", GaugeInfo.CashText(999999, true)); Assert.AreEqual("$1.25M", GaugeInfo.CashText(1248200, true));
+        }
+
+        /// Göz enleri stilde sabittir; toplamları, şeridin ne zaman daralacağını söyleyen sayıyla aynı.
+        [Test] public void Every_gauge_has_a_fixed_width_and_the_bar_knows_the_sum()
+        {
+            string core = File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Core.uss")), large = File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Large.uss"));
+            static float Wide(string sheet, string rule) => float.Parse(Regex.Match(sheet, @"(?m)^" + Regex.Escape(rule) + @"(?:,[^{]*)? \{[^}]*?width: (\d+)px").Groups[1].Value);
+            var cells = new[] { "night", "cash", "rep", "heat", "joy", "trust", "guests" };
+            float around = 7 * (1 + 2) + Wide(core, ".he-top-btn") + 2 * 6 + 2 * 2, day = cells.Sum(c => Wide(core, ".g-" + c)) + around;
+            Assert.AreEqual(TycoonHud.DayBar, day); Assert.AreEqual(TycoonHud.NightBar, day - Wide(core, ".g-night") + Wide(core, ".g-night.dark"));
+            foreach (var c in cells) Assert.IsTrue(large.Contains($".he-tight .g-{c}"), "dar şeritte eni yok: " + c);
+        }
+
         [Test] public void Guests_gauge_counts_open_seats_by_day_and_inside_by_night()
         {
             var g = Make.Day(new NightShift(), new VenueStats(), new Staff());
@@ -214,10 +259,10 @@ namespace Casino.Tests
         }
 
         // ---------- R1 kontrast doğrulamaları (mekân temaları, olay şeridi, fotoğraf modu, harita MARKET) ----------
-        [TestCase("Tycoon/Core.uss|.he-stat .stat-value", "Tycoon/Core.uss|.he-stat")]
-        [TestCase("Tycoon/Core.uss|.he-stat .he-low", "Tycoon/Core.uss|.he-stat")]
+        [TestCase("Tycoon/Core.uss|.he-stat .stat-value", "Tycoon/Core.uss|.he-topbar")]
+        [TestCase("Tycoon/Core.uss|.he-stat .he-low", "Tycoon/Core.uss|.he-topbar")]
         [TestCase("Tycoon/Core.uss|.btn.he-menu", "Tycoon/Core.uss|.btn.he-menu")]
-        [TestCase("Tycoon/Core.uss|.he-chip .btn-text", "Tycoon/Core.uss|.he-chip .btn-text")]
+        [TestCase("Tycoon/Core.uss|.he-tile .btn-text", "Tycoon/Core.uss|.btn.he-tile")]
         [TestCase("Tycoon/Core.uss|.he-badge", "Tycoon/Core.uss|.he-badge")]
         [TestCase("Tycoon/Core.uss|.he-badge.warn", "Tycoon/Core.uss|.he-badge.warn")]
         [TestCase("Tycoon/Core.uss|.he-badge.good", "Tycoon/Core.uss|.he-badge.good")]

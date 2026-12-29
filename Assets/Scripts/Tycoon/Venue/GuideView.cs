@@ -141,16 +141,17 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Dükkânın üst sırasında, sekmelerin sağında: neden bu kadar az eşya var?
+        /// Dükkânın üst sırasında, seçili grubun adının sağında (#1156): neden bu kadar az eşya var?
         void Note(bool on)
         {
-            var tabs = on && Hud.I.DrawerOpen && !hud.Blocks ? Seen(root.Q(className: "drawer"))?.Q(className: "tabs") : null;
-            note.style.display = tabs != null ? DisplayStyle.Flex : DisplayStyle.None;
-            if (tabs == null) return;
-            var r = layer.WorldToLocal(tabs.worldBound);
-            note.style.right = layer.layout.width - r.xMax;
-            note.style.top = r.y;
-            note.style.height = r.height;
+            var title = on && Hud.I.DrawerOpen && !hud.Blocks ? Seen(root.Q(className: "drawer"))?.Q(className: "tray-title") : null;
+            note.style.display = title != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (title == null) return;
+            const float high = 38;
+            var r = layer.WorldToLocal(title.worldBound);
+            note.style.left = r.xMax + 16;
+            note.style.top = r.center.y - high / 2;
+            note.style.height = high;
         }
 
         // ---------- eksik olan yere götürme ----------
@@ -455,7 +456,7 @@ namespace Casino.Tycoon
             float hurry = Mathf.Clamp01(1.2f - (Time.unscaledTime - leadAt));
             float beat = (Mathf.Sin(Time.unscaledTime * (hurry > 0 ? 16 : 5)) - 1) * (4 + 6 * hurry);
             var way = facing switch { Side.Up => Vector2.up, Side.Down => Vector2.down, Side.Left => Vector2.right, _ => Vector2.left };
-            arrow.style.translate = say.style.translate = new Translate(way.x * beat, way.y * beat);
+            arrow.style.translate = say.style.translate = new Translate(way.x * beat, Mathf.Max(way.y * beat, -Mathf.Max(0, say.layout.y))); // sallanırken ekranın tepesinden çıkmaz
             ring.style.opacity = .75f + .25f * Mathf.Sin(Time.unscaledTime * 5);
         }
 

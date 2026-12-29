@@ -19,7 +19,9 @@ namespace Casino.Tycoon
     {
         public static TycoonHud I;
         VisualElement layer, front, tips, top, tip, menu, actions, lastBox, right, bottom, scrim, open, title;
+        VisualElement nightBox;
         VisualElement[] heatParts;
+        Siren siren;
         FaceGlyph joyFace;
         ScaleGlyph trustScale;
         Label night, nightState, cash, rep, heat, heatState, joy, trust, guests, openTitle, openSub;
@@ -85,7 +87,8 @@ namespace Casino.Tycoon
         /// Üst göstergelerin yanına yalnız simgeli düğme (#974'ün kutusu). tip: üstüne gelince yazan cümle, her seferinde sorulur.
         public VisualElement TopButton(Ico icon, string name, Func<string> tip, Action act)
         {
-            var b = Box("he-top-btn", top[0], true); b.name = name; b.Add(new Icon(icon, 48));
+            Box("he-sep", top[0]);
+            var b = Box("he-top-btn", top[0], true); b.name = name; b.Add(new Icon(icon, 40));
             b.RegisterCallback<PointerEnterEvent>(_ => ShowTip(b, tip())); b.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
             b.RegisterCallback<ClickEvent>(_ => { HideTip(); act(); });
             return b;
@@ -93,17 +96,17 @@ namespace Casino.Tycoon
         /// Panelle işin bitti, kaldır.
         public void Drop(VisualElement p) { timed.RemoveAll(t => t.e == p); p.RemoveFromHierarchy(); }
 
-        /// Gündüz menüsü düğmesi. Soldaki rayda casino-chip olur (#828), "Last night" sağ altta, kapının üstünde küçük simgedir (#839).
-        /// Düğmeyi arayan `name`e bakar: chip'in altında yazan ad kısadır.
+        /// Gündüz menüsü düğmesi. Soldaki rayda simgesi ve adı içinde duran karedir (#828, #1156), "Last night" sağ altta, kapının üstünde küçük simgedir (#839).
+        /// Düğmeyi arayan `name`e bakar: karede yazan ad kısadır.
         public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day)
         {
             acts[text] = act;
             bool rail = text != "Last night";
-            var b = Hud.Btn(icon, rail ? GaugeInfo.RailName(text) : null, act, rail ? null : text, rail ? "he-menu he-chip" : "he-menu he-last-btn he-mini");
+            var b = Hud.Btn(icon, rail ? GaugeInfo.RailName(text) : null, act, rail ? null : text, rail ? "he-menu he-tile" : "he-menu he-last-btn he-mini");
             b.name = text;
             if (rail)
             {
-                var ico = b.Q<Icon>(); ico.style.width = ico.style.height = StyleKeyword.Null; ico.AddToClassList("he-chip-ico");
+                var ico = b.Q<Icon>(); ico.style.width = ico.style.height = StyleKeyword.Null; ico.AddToClassList("he-tile-ico");
                 b.Add(badges[text] = Hud.Text("", "he-badge")); Show(badges[text], false);
                 int place = GaugeInfo.RailPlace(text), at = 0;
                 while (at < menu.childCount && GaugeInfo.RailPlace(menu[at].name) <= place) at++;
@@ -210,27 +213,30 @@ namespace Casino.Tycoon
             top = Box("topbar", layer);
             var p = Box("he-topbar", top);
 
-            // Yedi kapsül (#827): simge soldan taşar, adı ipucunda yazar.
-            VisualElement Capsule(VisualElement icon, out Label value)
+            // Tek parça şeritte yedi göz (#1156): simge içeride durur, adı ipucunda yazar. Her gözün eni stilde sabittir,
+            // rakamların eni de eşittir: sayı değişince ne komşusu ne de kendi yazısı oynar.
+            VisualElement Capsule(string cls, VisualElement icon, out Label value)
             {
-                var s = Box("he-stat", p, true);
-                icon.AddToClassList("he-gauge-ico"); s.Add(icon);
+                if (p.childCount > 0) Box("he-sep", p);
+                var s = Box("he-stat " + cls, p, true);
+                icon.AddToClassList("he-gauge-ico"); icon.style.width = icon.style.height = StyleKeyword.Null; s.Add(icon); // boyu stilden: dar şeritte küçülür
                 var body = Box("he-stat-body", s); var row = Box("he-stat-row", body);
                 row.Add(value = Hud.Text("", "stat-value"));
+                value.style.unityFontDefinition = EvenDigits.Font;
                 return s;
             }
             static Label State(Label value) { var l = Hud.Text("", "he-state"); value.parent.Add(l); return l; }
 
-            var nightBox = Capsule(new Icon(Ico.Moon, 54), out night); nightState = State(night);
-            Capsule(new Icon(Ico.Coin, 54), out cash);
-            Capsule(new Icon(Ico.Star, 54), out rep);
-            var heatBox = Capsule(new Icon(Ico.Alarm, 54), out heat); heatState = State(heat);
+            nightBox = Capsule("g-night", new Icon(Ico.Moon, 38), out night); nightState = State(night);
+            Capsule("g-cash", new Icon(Ico.Coin, 38), out cash);
+            Capsule("g-rep", new Icon(Ico.Star, 38), out rep);
+            var heatBox = Capsule("g-heat", siren = new Siren(), out heat); heatState = State(heat);
             var bar = Box("he-heat", heatBox[1]);
             heatParts = new VisualElement[GaugeInfo.HeatParts.Length];
             for (int i = 0; i < heatParts.Length; i++) heatParts[i] = Box("he-heat-fill hp" + i, Box("he-heat-part", bar));
-            Capsule(joyFace = new FaceGlyph(42), out joy);
-            Capsule(trustScale = new ScaleGlyph(40), out trust);
-            var guestsBox = Capsule(new Icon(Ico.People, 54), out guests);
+            Capsule("g-joy", joyFace = new FaceGlyph(24), out joy);
+            Capsule("g-trust", trustScale = new ScaleGlyph(24), out trust);
+            var guestsBox = Capsule("g-guests", new Icon(Ico.People, 38), out guests);
 
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
             Explain(GaugeBoxOf(Stat.Cash), Stat.Cash, "Cash: the money in your till. Winners are paid from it, and robbers want it.");
@@ -269,7 +275,7 @@ namespace Casino.Tycoon
             tip.style.width = wide; tip.style.right = StyleKeyword.Auto; tip.style.bottom = StyleKeyword.Auto; hinted = null;
             tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, Mathf.Max(bar.xMin, bar.xMax - wide));
             tip.style.top = bar.yMax + 8;
-            ToFront(gauge); Show(tip, true);
+            tips.BringToFront(); Show(tip, true);
         }
 
         // ---------- tooltip ----------
@@ -303,12 +309,8 @@ namespace Casino.Tycoon
         /// Ekrandaki ipucunun yazısı, kutu kapalıysa null.
         public string ShownTip => tip != null && tip.style.display != DisplayStyle.None ? tip.Q<Label>().text : null;
         static bool Hidden(VisualElement v) { for (; v != null; v = v.parent) if (v.resolvedStyle.display == DisplayStyle.None) return true; return false; }
-        /// İpucu, elemanın kendi katının hemen önünde durur.
-        void ToFront(VisualElement of)
-        {
-            while (of != null && of.parent != tips.parent) of = of.parent;
-            if (of != null) tips.PlaceInFront(of); else tips.BringToFront();
-        }
+        /// Bütün ipuçlarının katı: her şeyin üstündedir, hiçbir ipucu kapı düğmesinin arkasında kalmaz (#1156).
+        public VisualElement Tips { get { tips?.BringToFront(); return tips; } }
         void Unhint() { if (hinted == null) return; hinted = null; HideTip(); }
         /// Elemanın altında, ekranın alt yarısındaysa üstünde; ekranın dışına taşmaz.
         void Hint(VisualElement v)
@@ -320,7 +322,7 @@ namespace Casino.Tycoon
             tip.style.width = StyleKeyword.Auto; tip.style.maxWidth = 380;
             tip.style.left = right ? StyleKeyword.Auto : at.xMin; tip.style.right = right ? all.width - at.xMax : StyleKeyword.Auto;
             tip.style.top = low ? StyleKeyword.Auto : at.yMax + 8; tip.style.bottom = low ? all.height - at.yMin + 8 : StyleKeyword.Auto;
-            ToFront(v); Show(tip, true); hinted = v;
+            tips.BringToFront(); Show(tip, true); hinted = v;
         }
 
         readonly Dictionary<Stat, IVisualElementScheduledItem> flashes = new();
@@ -336,8 +338,8 @@ namespace Casino.Tycoon
         const long FlashTime = 1200;
         /// Sağ üst köşedeki düğmelerin kapladığı en: kutu, kenar boşluğu ve ara.
         const float CornerWide = 350;
-        /// Büyük yazıda üst çubuğun bütün sayılarıyla kapladığı en. Köşe düğmelerinden artan yer bundan azsa (4:3 ekran) simgeler gizlenir, aralar daralır (#729).
-        const float TightBar = 1050;
+        /// Üst şeridin gündüz ve gece kapladığı en (gözlerin enleri Core.uss'te sabit). Köşe düğmelerinden artan yer bundan azsa (büyük yazı, 4:3 ekran) şerit daralır (#729, #1156).
+        internal const float DayBar = 1062, NightBar = 1144;
         void HideTip() { if (tip != null) Show(tip, false); }
 
         public VisualElement DoorActions => actions;
@@ -361,6 +363,7 @@ namespace Casino.Tycoon
             heatState.text = GaugeInfo.HeatState(heatVal, safe);
             heatState.EnableInClassList("he-low", hz >= 2 && !safe);
             for (int i = 0; i < heatParts.Length; i++) heatParts[i].style.width = Length.Percent(GaugeInfo.HeatFill(i, heatVal) * 100);
+            ShowSiren();
 
             // Satisfaction: 3 yüz + sayı
             int jz = GaugeInfo.JoyZone(joyVal);
@@ -376,6 +379,8 @@ namespace Casino.Tycoon
 
             UpdateGuests();
         }
+
+        void ShowSiren() => siren?.Set(GaugeInfo.Siren(G.Get(Stat.Heat), G.Find<Police>() is { } p && (p.Raiding || p.Announcing)));
 
         void UpdateGuests()
         {
@@ -521,8 +526,8 @@ namespace Casino.Tycoon
             open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); LayoutZones();
         }
 
-        /// Rayın üstünde ve altında kalan yer (Core.uss, .he-side) ve bir chip'in boyu. Sığmazsa chip'ler küçülür.
-        const float RailTop = 80, RailBottom = 100, RailStep = 86;
+        /// Rayın üstünde ve altında kalan yer (Core.uss, .he-side) ve bir karenin boyu. Sığmazsa kareler küçülür.
+        const float RailTop = 88, RailBottom = 100, RailStep = 88;
         /// Dağıtılmış gündüz bölgelerini dükkân çekmecesine, yan panele ve köşe kutularına değmeyecek biçimde hizalar (#674).
         void LayoutZones()
         {
@@ -547,17 +552,17 @@ namespace Casino.Tycoon
         {
             if (G == null || top == null) return;
             ApplyVenueTheme(G.Venue?.tier ?? 1);
-            float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
+            float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = GaugeInfo.CashText(cashShown, top.ClassListContains("he-tight")); cash.EnableInClassList("he-low", cashShown < 0);
             bool dark = G.Phase is Phase.Night or Phase.Closing;
             night.text = dark ? G.ClockText : G.PastTheEnd ? $"{G.Night}" : $"{G.Night}/{Tuning.Nights}";
-            Show(nightState, dark); if (dark) nightState.text = $"Night {G.Night}";
+            Show(nightState, dark); nightBox.EnableInClassList("dark", dark); if (dark) nightState.text = $"Night {G.Night}";
 
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
             // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
             foreach (var side in new[] { menu, actions }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
-            top.EnableInClassList("he-tight", Settings.Text == TextSize.Large && top.layout.width - corner < TightBar);
+            top.EnableInClassList("he-tight", top.layout.width - corner < (dark ? NightBar : DayBar));
             float crowd = top[0].layout.width + 2 * corner - top.layout.width;
             top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, corner) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
 
@@ -569,6 +574,7 @@ namespace Casino.Tycoon
             else if (dark && Time.frameCount % 12 == 0)
             {
                 UpdateGuests();
+                ShowSiren(); // baskın ısı değişmeden de başlar ve biter
             }
 
             var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy || PhotoMode.On) return;

@@ -728,3 +728,11 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - 1. mekân ada değildir: deniz yalnız ön kenarda, öbür üç yanda sokaklar, depolar ve evler vardır. En uzak bakışta da ekranın köşesine kadar sürer.
 - Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı ve sahil eskisi gibi, öndeki yapıları gizler.
 - Sokak yayaları yolun ucunda küçülmez, tam boyda saydamlaşıp kaybolur.
+
+## Üst şerit, siren ve dükkân çekmecesi (#1156)
+- Yedi gösterge tek parça şerittedir. Her gözün eni sabit, rakamların eni eşittir: para artarken ne komşusu ne de kendi yazısı oynar. Gece şerit yalnız kapı açılınca bir kez genişler.
+- Kasa on milyonu geçince `$12.3M` diye kısalır. Şerit sığmayınca (4:3 ekranda büyük yazı) daralır, orada bir milyondan sonra `$1.25M` yazar.
+- Siren ısıyı izler: 0-29 sönük, 30-59 kehribar, 60-79 kırmızı, 80 ve üstünde ya da baskın sürerken dönen alarm. "Fewer flashes" açıkken alarm durgun yanar. Durumu yazı da söyler.
+- Soldaki düğmelerde simge ve ad karenin içindedir. `Rooms` ve `Stats` da 3B simge aldı.
+- Çekmece tek parça vitrindir, sağ üst köşesinde yalnız ✕ durur. Bütün ipuçları en üst katta açılır, kapı düğmesinin arkasında kalmaz.
+- Seçili eşyanın araçları kapı düğmesine binecekse soluna çekilir.
