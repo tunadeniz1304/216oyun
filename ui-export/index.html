@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>House Edge arayüzü</title>
+  <link rel="stylesheet" href="styles/Tokens.css">
+  <link rel="stylesheet" href="kabuk.css">
+</head>
+<body>
+  <nav id="liste" aria-label="Ekranlar"></nav>
+  <header>
+    <label>Boy
+      <select id="boy"><option>1280×720</option><option>1600×900</option><option selected>1920×1080</option></select>
+    </label>
+    <fieldset id="yazi"><legend>Yazı</legend><button data-v="">Normal</button><button data-v="_large">Large</button></fieldset>
+    <fieldset id="vakit"><legend>Vakit</legend><button data-v="day">Gündüz</button><button data-v="night">Gece</button></fieldset>
+    <fieldset id="isi"><legend>Isı</legend><button data-v="10">10</button><button data-v="45">45</button><button data-v="85">85</button></fieldset>
+    <label>Oyundaki hâli <input id="oyun" type="range" min="0" max="100" value="0"></label>
+    <a id="ayri" target="_blank">Ayrı aç</a>
+  </header>
+  <section id="alan">
+    <div id="cerceve"><iframe id="sayfa" title="Ekran"></iframe><img id="resim" alt=""></div>
+  </section>
+  <script src="ekranlar.js"></script>
+  <script src="kabuk.js"></script>
+</body>
+</html>

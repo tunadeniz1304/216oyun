@@ -1,0 +1,21 @@
+/* Assets/Resources/UI/Tycoon/Pause.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="Pause"]) {
+/* Duraklat menüsü ve ayarlar (PauseMenu). */
+
+.ps-box { padding: 24px 44px 20px 44px; background-color: var(--slate); border-width: var(--line); border-color: var(--edge); border-radius: var(--radius-large); }
+.ps-title { font-family: "Bitter-Bold"; font-size: 56px; color: var(--text); letter-spacing: 0.06em; margin: 0 0 20px 0; padding: 0; }
+.ps-note { max-width: 380px; font-size: 18px; color: var(--text-soft); margin: 4px 0 8px 0; padding: 0; white-space: normal; text-align: center; --valign: center; }
+
+.ps-settings { width: 620px; }
+.ps-row { min-height: 60px; }
+.ps-value { width: 150px; font-family: "Bitter-Bold"; font-size: 20px; margin: 0; padding: 0; color: var(--text); text-align: center; --valign: center; }
+.ps-tabs { margin-bottom: 6px; }
+.ps-tabs .tab { padding: 0 18px; margin-right: 6px; background-color: var(--card); }
+.ps-tabs .tab:hover { background-color: var(--slate-light); }
+.ps-tabs .tab.on, .ps-tabs .tab.on:hover { background-color: var(--amber); }
+.ps-list { height: 306px; }
+.btn.ps-choice { width: 126px; height: 42px; margin: 0 0 0 8px; padding: 0; }
+.btn.ps-choice.short { width: 72px; }
+.ps-choice .hint-text { color: var(--text); }
+.ps-choice.on .hint-text { color: var(--ink); }
+}

@@ -1,0 +1,67 @@
+/* Assets/Resources/UI/Tycoon/Large.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="Large"]) {
+/* Büyük yazı (#670): bütün arayüz 1,3 kat büyür, ekranda 1920 yerine 1477 birim yer kalır.
+   Burada yalnız sığmayanlar daraltılır, alt satıra geçer ya da kaydırılır. PauseMenu kök öğeye he-large sınıfını verir. */
+
+/* üst şerit sığmıyorsa (4:3 ekranda büyük yazı): simgeler ve yazılar küçülür, gözler yine sabit enlidir (#729, #1156) */
+.he-tight .he-topbar { padding: 0 3px; }
+.he-tight .he-sep { margin: 0; }
+.he-tight .he-stat { padding: 0 2px; }
+.he-tight .he-gauge-ico, .he-tight .g-joy .he-gauge-ico, .he-tight .g-trust .he-gauge-ico { width: 20px; height: 20px; margin-right: 3px; }
+.he-tight .g-night .he-gauge-ico { display: none; }
+.he-tight .he-stat .stat-value { font-size: 18px; }
+.he-tight .he-state { margin-left: 4px; }
+.he-tight .g-night { width: 62px; }
+.he-tight .g-night.dark { width: 142px; }
+.he-tight .g-cash { width: 127px; }
+.he-tight .g-rep, .he-tight .g-joy { width: 67px; }
+.he-tight .g-heat { width: 135px; }
+.he-tight .g-trust { width: 101px; }
+.he-tight .g-guests { width: 110px; }
+.he-tight .he-top-btn { width: 40px; }
+
+/* pencereler: ekranın tamamına yakınını kullanır, başlık ve alt satır ezilmez, orta bölüm kayar */
+.he-large .panel.he-window { max-width: 97%; max-height: 95%; }
+.he-large .side-head { flex-shrink: 0; }
+.he-large .vs-scroll { width: 1130px; }
+.he-large .vs-body { width: 1096px; }
+.he-large .vs-value { min-height: 0; margin-bottom: 4px; padding: 4px 12px; }
+.he-large .vs-work { min-height: 96px; margin-bottom: 4px; }
+.he-large .wear-fund, .he-large .wear-repair-bar { flex-shrink: 0; }
+.he-large .rooms-body.wide { width: 1360px; padding-right: 18px; }
+.he-large .wide .rooms-left { width: 350px; }
+
+/* yardım: üstteki ve alttaki çubukların arasına sığar */
+.he-large .help.wide { width: 1300px; padding: 12px 24px; }
+.he-large .help .group { margin: 2px 0; }
+.he-large .help-row { margin-top: 4px; }
+.he-large .help-col { width: 612px; }
+
+/* eşya paneli açıkken hedef özeti üstteki ipucu çubuğuyla çakışır: panel kapanınca geri gelir */
+.he-large .goals.slim { visibility: hidden; }
+.he-large .goals .unity-scroll-view__content-container { padding-right: 8px; }
+.he-large .btn.short-borrow, .he-large .short-line { flex-shrink: 0; }
+.he-large .move-list { min-height: 60px; }
+.he-large .move-window .side-title { flex-shrink: 0; }
+
+/* gazete: iki satırlı başlık ve "Tonight" köşesiyle de ekrana sığar (#841) */
+.he-large .np-photo { height: 240px; }
+
+/* kapı düğmesi hedef panelinin yanında: gider satırı uzayınca alt satıra geçer */
+.he-large .he-actions .open { max-width: 400px; padding-top: 3px; padding-bottom: 3px; }
+
+.he-large .btn.goals-buy { padding-left: 2px; padding-right: 2px; }
+.he-large .goals-buy .hint-text { white-space: normal; text-align: center; --valign: center; }
+
+/* bitiş sayfası: iki sütun kayar, altındaki düğmeler yerinde kalır */
+.he-large .cr-page .unity-scroll-view__content-container { padding-right: 10px; }
+.he-large .cr-buttons { margin-top: 8px; }
+.he-large .cr-tabs { flex-shrink: 0; }
+
+/* ana menü kartı (#1155): üç yuva alçak ekrana da sığar */
+.he-large .panel.sv-card { margin-left: 32px; padding: 14px 24px 12px 24px; }
+.he-large .sv-sub { margin-bottom: 8px; }
+.he-large .sv-page > .menu { margin-bottom: 6px; }
+.he-large .sv-slot { padding: 6px 12px 8px 12px; margin-bottom: 6px; }
+.he-large .sv-acts { margin-top: 4px; }
+}

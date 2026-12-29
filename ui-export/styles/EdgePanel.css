@@ -1,0 +1,21 @@
+/* Assets/Resources/UI/Tycoon/EdgePanel.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="EdgePanel"]) {
+.edge-rule { flex-direction: row; justify-content: space-between; margin: 0 0 5px 0; padding: 8px 12px; }
+.edge-name { font-size: 18px; margin: 0; padding: 0; }
+.edge-step { flex-direction: row; align-items: center; justify-content: space-between; }
+.edge-value { font-size: 19px; margin: 0; padding: 0; }
+.edge-say { font-size: 18px; color: var(--text-soft); margin: 3px 0 0 2px; padding: 0; white-space: normal; }
+.edge-card { width: 250px; }
+.edge-card .edge-raise { flex-direction: column; align-items: stretch; margin: 6px 0; padding: 6px; color: var(--text); }
+/* basılamazken de nedeni okunur */
+.edge-card .edge-raise.off { opacity: 1; background-color: var(--card-off); border-color: var(--card-line); }
+.edge-card .edge-raise .rig-name { color: var(--text); }
+.edge-card .edge-raise .rig-state, .edge-card .edge-raise.off .rig-name { color: var(--text-soft); opacity: 1; }
+.edge-raise .rig-name, .edge-raise .rig-state { white-space: normal; text-align: center; --valign: center; }
+.edge-line { flex-direction: row; justify-content: space-between; margin-top: 6px; }
+.edge-line.edge-history { margin-top: 3px; }
+.edge-key { font-size: 18px; margin: 0; padding: 0; }
+/* Kazanç bloğu başlığın hemen altında (#904) */
+.he-gain { margin: 2px 0 8px 0; padding: 4px 8px 6px 8px; border-radius: 8px; background-color: var(--slate-deep); border-width: 1px; border-color: var(--card-line); }
+.he-gain .edge-line.edge-history { margin-top: 4px; }
+}

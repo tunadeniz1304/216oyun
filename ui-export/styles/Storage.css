@@ -1,0 +1,13 @@
+/* Assets/Resources/UI/Tycoon/Storage.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="Storage"]) {
+/* Karton kutunun listesi (#974) */
+.panel.he-window.st-window { min-width: 420px; max-width: 760px; max-height: 70%; }
+/* hepsini sırayla yerleştirme (#1160) */
+.st-all { align-self: flex-start; margin: 0 4px 8px 4px; }
+.st-list { flex-direction: row; flex-wrap: wrap; }
+.st-card { width: 164px; margin: 4px; padding: 8px; align-items: center; border-radius: 12px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
+.st-card:hover { border-color: var(--amber); }
+.st-pic { width: 140px; height: 96px; background-size: contain; }
+.st-name { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: var(--text); white-space: normal; text-align: center; --valign: center; }
+.st-note { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
+}

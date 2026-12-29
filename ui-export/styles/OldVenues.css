@@ -1,0 +1,31 @@
+/* Assets/Resources/UI/Tycoon/OldVenues.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="OldVenues"]) {
+/* Eski mekân: taşınma ekranındaki seçim, harita kartının düğmeleri ve sabah sorusu. */
+
+.old-move { flex-shrink: 0; margin-top: 12px; }
+.old-title { font-size: 20px; margin: 0 0 6px 0; padding: 0; color: var(--text); }
+.old-picks { flex-direction: row; }
+.old-pick { flex-grow: 1; flex-basis: 0; justify-content: center; margin-right: 8px; padding: 6px 10px; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
+.old-pick:hover { background-color: var(--slate-light); }
+.old-pick.on { border-color: var(--buy-line); background-color: var(--good-soft); }
+/* kendi müdürün kalınca seçim kapanır: yazısı yine okunur */
+.old-picks[disabled] { opacity: 1; }
+.old-pick[disabled] { opacity: 0.8; }
+.old-pick-name { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
+.old-pick-line { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); }
+.old-own { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: var(--text-soft); }
+
+/* harita kartı: satırlar sıkışık, yoksa kart ekrandan taşar */
+.map-row.line.old-line { min-height: 30px; }
+.btn.old-btn { padding: 0 10px; height: 40px; margin: 7px 0 0 0; }
+.old-btn .btn-text, .old-btn .hint-text { font-size: 18px; margin: 0; padding: 0; }
+/* geri alınamayan düğme sorulmuş hâlde */
+.btn.old-btn.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: #FFFFFF; }
+.btn.old-btn.ask:hover { background-color: var(--ask-light); border-color: var(--ask-line); }
+.btn.old-hire { padding: 0 10px; height: 36px; margin-top: 5px; }
+.old-hire .hint-text { font-size: 18px; }
+
+/* sabah sorusu */
+.old-window { width: 460px; }
+.old-say { font-size: 19px; margin: 0 0 8px 0; padding: 0; color: var(--text-soft); white-space: normal; }
+}

@@ -1,0 +1,28 @@
+/* Assets/Resources/UI/Tycoon/Rivals.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="Rivals"]) {
+/* Rakipler: "City ranking" penceresi ve iddia sonucu. */
+.rank-window { width: 700px; }
+.rank-row { flex-direction: row; align-items: center; padding: 6px 8px; margin-bottom: 4px; border-radius: 8px; }
+.rank-row.me { background-color: var(--amber-soft); }
+.rank-head { margin-bottom: 0; }
+.rank-head u-label { font-size: 18px; color: var(--text-soft); }
+.rank-place { width: 36px; font-size: 22px; margin: 0; padding: 0; color: var(--text); }
+.rank-name { flex-grow: 1; font-size: 20px; margin: 0; padding: 0; color: var(--text); }
+.rank-week { width: 170px; font-size: 20px; margin: 0; padding: 0; color: var(--text); text-align: right; --valign: center; }
+.ph-said .rank-week { width: auto; }
+.rank-guests { width: 140px; font-size: 20px; margin: 0; padding: 0; color: var(--text); text-align: right; --valign: center; }
+.rank-move { width: 40px; align-items: flex-end; }
+.rank-arrow { width: 16px; height: 13px; }
+.rank-arrow.up { color: var(--good); }
+.rank-arrow.down { color: var(--alarm); }
+.rank-note { font-size: 18px; margin: 8px 0 0 0; padding: 0; white-space: normal; color: var(--text-soft); }
+.btn.rank-next { margin: 10px 0 0 0; min-height: 48px; justify-content: center; }
+.btn.rank-next.off, .btn.rank-next.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
+.btn.rank-next.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: #FFFFFF; }
+.rank-adverts { margin-top: 12px; padding: 10px 8px 0 8px; border-top-width: 1px; border-top-color: var(--card-line); }
+.rank-why { font-size: 18px; margin: 6px 0 0 0; padding: 0; white-space: normal; color: var(--alarm); }
+.rank-halls { flex-direction: row; flex-wrap: wrap; margin-top: 6px; }
+.btn.rank-hall { flex-grow: 1; margin: 0 6px 6px 0; min-height: 48px; justify-content: center; }
+.rank-inside { width: 860px; }
+.rank-photo { width: 100%; height: 450px; border-radius: 8px; background-color: #1F2630; background-size: contain; }
+}

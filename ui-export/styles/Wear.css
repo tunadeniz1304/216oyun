@@ -1,0 +1,50 @@
+/* Assets/Resources/UI/Tycoon/Wear.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="Wear"]) {
+/* Yıpranma: seçili eşyanın dayanıklılık çubuğu, bakım fonu ve salondaki anahtar işaretleri. */
+
+.wear { margin-top: 12px; }
+.wear-head { flex-direction: row; justify-content: space-between; align-items: center; }
+.wear-name { font-size: 18px; color: var(--text-soft); margin: 0; padding: 0; }
+.wear-value { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
+.wear-bar { height: 12px; margin-top: 5px; border-radius: 6px; background-color: var(--card-line); overflow: hidden; }
+.wear-fill { height: 12px; border-radius: 6px; background-color: var(--buy); }
+.wear-edge { position: absolute; top: 0; width: 2px; height: 12px; background-color: rgba(241, 245, 249, 0.6); }
+.wear-say { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: var(--text-soft); white-space: normal; }
+.wear.worn .wear-fill { background-color: #C98A1B; }
+.wear.worn .wear-say { color: var(--amber); }
+.wear.broken .wear-fill { background-color: #B5303F; }
+.wear.broken .wear-say { color: var(--alarm); }
+.wear.broken .wear-value { color: var(--alarm); }
+.btn.wear-repair { margin: 8px 0 0 0; }
+.btn.wear-repair.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: #FFFFFF; }
+.wear-undo { font-size: 18px; margin: 6px 0 0 0; padding: 0; color: var(--alarm); white-space: normal; }
+.wear.tight { flex-direction: row; align-items: center; }
+.wear.tight .wear-text { flex-grow: 1; flex-basis: 0; }
+.wear.tight .wear-repair { height: 40px; margin: 0 0 0 10px; padding: 0 10px; }
+.wear.tight.worn .wear-name { color: var(--amber); }
+
+/* mekân penceresinin altı */
+.wear-fund { flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 12px; background-color: var(--slate-deep); }
+/* Üç sütunun da genişliği sabit: sıfırdan büyüyen sütunda yazının boyu yanlış ölçülüyor, kutu üç kat uzayıp üstündeki satırları eziyordu (#417). */
+.wear-fund-text { width: 362px; flex-shrink: 0; }
+.wear-fund-name { font-size: 23px; margin: 0; padding: 0; color: var(--text); }
+.wear-fund-about { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); white-space: normal; }
+.wear-fund-opts { flex-direction: row; align-items: center; flex-shrink: 0; }
+.wear-fund-opt { font-size: 19px; margin: 0 8px 0 0; padding: 8px 16px; }
+.wear-fund-side { width: 350px; flex-shrink: 0; margin-left: auto; align-items: flex-end; }
+.wear-fund-total { font-size: 20px; margin: 0; padding: 0; color: var(--text); }
+
+/* toplu tamir çubuğu */
+.wear-repair-bar { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 6px; padding: 5px 16px; border-radius: 12px; background-color: var(--slate-deep); }
+.wear-repair-info { font-size: 19px; margin: 0; padding: 0; color: var(--text); }
+.wear-repair-bar .wear-undo { margin: 0 20px 0 auto; }
+.btn.wear-repair-all { margin: 0; height: 42px; padding: 0 16px; }
+.btn.wear-repair-all.off, .btn.wear-repair-all.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
+
+/* salondaki işaretler */
+.wear-anchor { position: absolute; width: 0; height: 0; align-items: center; }
+.wear-mark { position: absolute; left: -21px; top: -42px; width: 42px; height: 42px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 0; overflow: visible; align-items: center; justify-content: center; color: #C7434F; }
+.wear-mark.worn { border-color: #A35F10; color: #A35F10; }
+.wear-mark:hover { scale: 1.12 1.12; }
+.wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 18px; color: #F3EBDD; background-color: rgba(16, 24, 34, 0.92); border-radius: 8px; white-space: nowrap; }
+}

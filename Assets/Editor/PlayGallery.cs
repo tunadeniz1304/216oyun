@@ -163,6 +163,9 @@ namespace Casino.EditorTools
             return a;
         }
 
+        /// Yalnız arayüz, zemini saydam. Satırlar aşağıdan yukarı (UiExport okur).
+        internal static (Color32[] pixels, int width, int height) Layer() => (Read(ui), ui.width, ui.height);
+
         /// Ekranı Builds/file.png olarak yazar.
         public static void Shot(string file)
         {
