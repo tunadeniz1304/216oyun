@@ -148,7 +148,7 @@ namespace Casino.EditorTools
                     PauseMenu.I.Back(); yield return 5;
                 }
                 PauseMenu.I.Close(); PauseMenu.I.OpenSettings(); yield return 10;
-                foreach (var tab in new[] { "Sound", "Screen", "Play" })
+                foreach (var tab in new[] { "Sound", "Screen", "Play", "Controls" })
                 {
                     Click(Pause.Q(className: "ps-tabs").Query<Label>(className: "tab").ToList().Find(t => t.text == tab)); yield return 10;
                     Look("settings_" + tab.ToLowerInvariant() + end, "ps-settings"); yield return 3;

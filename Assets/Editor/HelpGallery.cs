@@ -136,7 +136,7 @@ namespace Casino.EditorTools
             ["Ctrl + Z"] = Undo, ["Ctrl + Y"] = Undo, ["G"] = Snap, ["V"] = Walls, ["Z / X"] = Camera, ["F"] = Fit, ["Right drag, wheel"] = MoveCamera, ["W A S D"] = Slide, ["Delete"] = Remove
         };
 
-        static IEnumerator Tap(params Key[] k)
+        internal static IEnumerator Tap(params Key[] k)
         {
             InputSystem.QueueStateEvent(keys, new KeyboardState(k)); yield return 3;
             InputSystem.QueueStateEvent(keys, new KeyboardState()); yield return 3;

@@ -5,7 +5,7 @@ namespace Casino.Tycoon
 {
     public enum TextSize { Normal, Large }
 
-    /// Oyuncunun ayarları: ses ve bölümleri, pencere ya da tam ekran, çözünürlük, kare sınırı, yanıp sönmeler, yazı boyu, sahnelerin akışı. Oyun kaydına girmez, bilgisayarda durur (PlayerPrefs).
+    /// Oyuncunun ayarları: ses ve bölümleri, pencere ya da tam ekran, çözünürlük, kare sınırı, yanıp sönmeler, yazı boyu, sahnelerin akışı. Kısayollar Keymap'tedir. Oyun kaydına girmez, bilgisayarda durur (PlayerPrefs).
     /// Ekranı SettingsPanel çizer. Yeni ayar: burada bir özellik, orada bir satır.
     public static class Settings
     {
@@ -34,6 +34,7 @@ namespace Casino.Tycoon
             closeUps = PlayerPrefs.GetInt(CloseKey, 1) == 1;
             frames = Allowed(PlayerPrefs.GetInt(FrameKey, UsualFrames));
             LimitFrames();
+            Keymap.Load();
         }
 
         // ---------- ses ----------

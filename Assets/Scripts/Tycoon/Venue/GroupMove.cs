@@ -27,8 +27,8 @@ namespace Casino
 
         bool OtherKey(Keyboard kb)
         {
-            // Backspace yalnız tek eşyada satar, orada ikinci basışı da sayılır
-            foreach (var key in kb.allKeys) if (key != kb.deleteKey && !(GroupCount == 0 && key == kb.backspaceKey) && key.wasPressedThisFrame) return true;
+            // yedek satış tuşu (Backspace) yalnız tek eşyada satar, orada ikinci basışı da sayılır
+            foreach (var key in kb.allKeys) if (key.wasPressedThisFrame && !Tycoon.Keymap.Is(Tycoon.KeyAct.Sell, 0, key.keyCode) && !(GroupCount == 0 && Tycoon.Keymap.Is(Tycoon.KeyAct.Sell, 1, key.keyCode))) return true;
             return false;
         }
 

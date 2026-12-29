@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using KeyAct = Casino.Tycoon.KeyAct;
+using Keymap = Casino.Tycoon.Keymap;
 
 namespace Casino
 {
@@ -201,8 +203,8 @@ namespace Casino
             if (Tycoon.TycoonHud.I && Tycoon.TycoonHud.I.Blocks || StoryUI.I && StoryUI.I.KeyAdvance(kb)) return; bool build = GameMode.Building; if (Story.InNight && kb.lKey.wasPressedThisFrame) Story.I.ToggleLights(); if (Story.InNight && kb.hKey.wasPressedThisFrame && Story.I.AnyRig) { Story.I.AllHonest(); Sfx.Play("turn"); }
             bool ctrl = kb.ctrlKey.isPressed, shift = kb.shiftKey.isPressed; if (Hud.I.Typing) return;
             if (ctrl) { if (!build) return; if (kb.zKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); if (shift) W.Redo(); else W.Undo(); } if (kb.yKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); W.Redo(); } if (kb.dKey.wasPressedThisFrame) Duplicate(); return; }
-            if (kb.qKey.wasPressedThisFrame) Rotate(-1, shift); if (kb.eKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame) Rotate(1, shift); if (kb.deleteKey.wasPressedThisFrame || GroupCount == 0 && kb.backspaceKey.wasPressedThisFrame) Delete(); if (kb.escapeKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); else if (CopyAsked) DropCopy(); else if (selected || GroupActive) Select(null); else Hud.I.ClosePanels(); }
-            if (kb.zKey.wasPressedThisFrame) IsoCamera.I.Turn(-1); if (kb.xKey.wasPressedThisFrame) IsoCamera.I.Turn(1); if (kb.vKey.wasPressedThisFrame) W.ToggleWalls(); if (kb.fKey.wasPressedThisFrame) IsoCamera.I.Frame(); if (SpeedKeysAllowed) { if (kb.spaceKey.wasPressedThisFrame) Hud.I.TogglePause(); if (GameMode.HouseEdge) SpeedKeys(kb); } if (kb.gKey.wasPressedThisFrame) ToggleSnap();
+            if (Keymap.Pressed(kb, KeyAct.RotateLeft)) Rotate(-1, shift); if (Keymap.Pressed(kb, KeyAct.RotateRight)) Rotate(1, shift); if (Keymap.Pressed(kb, KeyAct.Sell, 0) || GroupCount == 0 && Keymap.Pressed(kb, KeyAct.Sell, 1)) Delete(); if (kb.escapeKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); else if (CopyAsked) DropCopy(); else if (selected || GroupActive) Select(null); else Hud.I.ClosePanels(); }
+            if (Keymap.Pressed(kb, KeyAct.TurnLeft)) IsoCamera.I.Turn(-1); if (Keymap.Pressed(kb, KeyAct.TurnRight)) IsoCamera.I.Turn(1); if (Keymap.Pressed(kb, KeyAct.Walls)) W.ToggleWalls(); if (Keymap.Pressed(kb, KeyAct.FitHall)) IsoCamera.I.Frame(); if (SpeedKeysAllowed) { if (Keymap.Pressed(kb, KeyAct.Pause)) Hud.I.TogglePause(); if (GameMode.HouseEdge) SpeedKeys(kb); } if (Keymap.Pressed(kb, KeyAct.Snap)) ToggleSnap();
         }
 
         /// Izgaraya oturtmayı açar ya da kapatır: G tuşu ve House Edge'deki "Snap" düğmesi.
@@ -210,7 +212,7 @@ namespace Casino
 
         public static bool SpeedKeysAllowed => Tycoon.Game.I?.Find<Tycoon.Events>()?.Card == null && !Tycoon.RaidMoment.On;
 
-        static void SpeedKeys(Keyboard kb) { if (kb.digit1Key.wasPressedThisFrame) Hud.I.SetSpeed(1); if (kb.digit2Key.wasPressedThisFrame) Hud.I.SetSpeed(2); if (kb.digit3Key.wasPressedThisFrame) Hud.I.SetSpeed(3); }
+        static void SpeedKeys(Keyboard kb) { if (Keymap.Pressed(kb, KeyAct.Speed1)) Hud.I.SetSpeed(1); if (Keymap.Pressed(kb, KeyAct.Speed2)) Hud.I.SetSpeed(2); if (Keymap.Pressed(kb, KeyAct.Speed3)) Hud.I.SetSpeed(3); }
 
         static bool Ground(Ray r, float y, out Vector3 p) { p = default; if (Mathf.Abs(r.direction.y) < 1e-4f) return false; p = r.origin + r.direction * ((y - r.origin.y) / r.direction.y); return true; }
 
