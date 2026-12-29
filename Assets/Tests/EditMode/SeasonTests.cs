@@ -131,7 +131,7 @@ namespace Casino.Tests
         /// Karın kalınlığı vardır, kenarı yüzeye iner; ince korkulukta ve tentenin altında durmaz (#1204).
         [Test] public void Snow_is_thick_soft_at_the_edge_and_skips_thin_and_covered_things()
         {
-            var roof = SnowCover.Lay(Shape(k => k.Box(Vector3.zero, new Vector3(3, 1, 3), Pal.Red)));
+            var roof = SnowCover.Lay(Shape(k => k.Box(Vector3.zero, new Vector3(3, 1, 3), Pal.Red, 0)));
             Assert.That(roof.at.Max(p => p.y) - .5f, Is.InRange(SnowCover.Thin, SnowCover.Thick + .001f));
             Assert.Less(roof.at.Min(p => p.y) - .5f, .01f, "kenarı dama inmiyor");
             Assert.IsEmpty(SnowCover.Lay(Shape(k => k.Box(Vector3.zero, new Vector3(.04f, 1, 3), Pal.Red))).tri, "ince korkulukta kar duruyor");
