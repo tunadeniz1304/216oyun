@@ -148,11 +148,7 @@ namespace Casino.Tycoon
         void DrawLeaveConfirm()
         {
             subpage = true;
-            SaveUI.DrawLeaveNightConfirm(NewPage("ps-back"), G.Night, G.ClockText, Close, () =>
-            {
-                Close();
-                GameRunner.I.ToMenu();
-            });
+            SaveUI.DrawLeaveNightConfirm(NewPage("ps-back"), G.Night, G.ClockText, Close, GameRunner.I.RestartNight);
         }
         static void Item(VisualElement box, string text, System.Action go, string cls = "")
         {

@@ -53,6 +53,12 @@ namespace Casino.EditorTools
                 G.Find<CareerBook>().JumpTo(Tuning.Nights); yield return 5;
                 foreach (var e in Night()) yield return e;
                 Check(Button("Last call") != null && Button("Keep playing") != null && Button("Main menu") != null, $"{tier}: kariyer sayfasında üç düğme yok");
+                // vazgeçmeden önce sorar, "Go back" sayfayı olduğu gibi bırakır (#1155)
+                Click(Button("Keep playing")); yield return 10;
+                Check(Root.Q(className: "sv-confirm") != null && G.Phase == Phase.Over, $"{tier}: Keep playing sormadan geçti");
+                Shot($"last_{tier}_skip"); yield return 2;
+                Click(Root.Q(className: "sv-cancel")); yield return 5;
+                Check(Root.Q(className: "sv-confirm") == null && Button("Last call") != null, $"{tier}: Go back sayfaya dönmedi");
                 Shot($"last_{tier}_page"); yield return 2;
                 Click(Button("Last call")); yield return 30; Clear();
                 Check(G.Phase == Phase.Day && G.Night == 61, $"{tier}: veda günü açılmadı: {G.Phase} {G.Night}");

@@ -67,6 +67,17 @@ namespace Casino.EditorTools
             Shot("look_" + name);
         }
 
+        /// Ana menüde salonun dört köşesi de kartın sağında ve ekranın içinde (#1155).
+        static void HallIsClear(string name)
+        {
+            var room = World.I.data.room; var cam = IsoCamera.I.cam; float edge = Root.Q(className: "sv-card").worldBound.xMax / Root.worldBound.width;
+            foreach (var (x, z) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) })
+            {
+                var p = cam.WorldToViewportPoint(new UnityEngine.Vector3(x * room.w / 2, 0, z * room.d / 2));
+                Check(p.x > edge && p.x < 1 && p.y is > 0 and < 1, $"{name}: salonun köşesi kartın altında ya da dışarıda {p}, kart {edge:0.00}");
+            }
+        }
+
         static IEnumerator Rest()
         {
             CheckText = true;
@@ -77,8 +88,19 @@ namespace Casino.EditorTools
                 Size(w, h); Settings.Text = text;
                 if (Game.I != null) GameRunner.I.ToMenu();
                 yield return 20;
-                Look("title" + end, "sv-title-box"); yield return 3;
-                Click(With("sv-act", "New game")); yield return 10;
+                yield return 60; // kamera kartın yanına kayar
+                Look("title" + end, "sv-card"); yield return 3;
+                HallIsClear("title" + end);
+                Click(With("menu", "Saves")); yield return 30;
+                Look("saves" + end, "sv-card"); yield return 3;
+                if (Saves.ReadSlot(1, out _, out _) is { } first) // üç yuva da doluysa "New game" hangisinin üstüne başlanacağını sorar
+                {
+                    Saves.TryWrite(2, first, out _); Saves.TryWrite(3, first, out _);
+                    Click(With("menu", "Back")); yield return 30;
+                    Click(With("menu", "New game")); yield return 30;
+                    Look("full" + end, "sv-card"); yield return 3;
+                }
+                Click(With("sv-act", "New")); yield return 10;
                 if (With("btn", "Erase and start new") is { } erase) { Look("erase" + end, "sv-modal"); yield return 3; Click(erase); yield return 10; }
                 Look("level" + end, "sv-levels"); yield return 3;
                 Click(With("sv-level", "Harbor")); yield return 20;
@@ -128,7 +150,12 @@ namespace Casino.EditorTools
                 Look("pause_night" + end, "ps-box"); yield return 3;
                 Click(Pause.Query(className: "menu").ToList().Find(m => m.Q<Label>().text.StartsWith("Leave"))); yield return 10;
                 Look("leave" + end, "sv-modal"); yield return 3;
-                PauseMenu.I.Close(); yield return 3;
+                // bırakılan gece ana menüye değil, aynı akşama döner (#1155)
+                int night = Game.I.Night, items = World.I.data.items.Count; float cash = Game.I.Cash; Game.I.Add(Stat.Cash, 777, "Test");
+                Click(Pause.Q(className: "sv-confirm")); yield return 20;
+                Check(Game.I != null && Game.I.Phase == Phase.Day && Game.I.Night == night, $"leave{end}: aynı akşama dönmedi, {Game.I?.Phase} {Game.I?.Night}");
+                Check(Game.I != null && Game.I.Cash == cash && World.I.data.items.Count == items && !PauseMenu.On, $"leave{end}: akşamki gibi değil, {Game.I?.Cash} / {cash}");
+                Shot("look_restarted" + end); yield return 3;
             }
             Settings.Text = size;
         }

@@ -114,7 +114,8 @@ namespace Casino.EditorTools
             Check(earned >= 5, "rozet az: " + string.Join(", ", book.Data.badges));
 
             // ---------- duvardaki çerçeve ----------
-            Click(Page.Query(className: "paper-btn").ToList().Find(b => b.Q<Label>().text == "Keep playing"));
+            Click(Page.Query(className: "paper-btn").ToList().Find(b => b.Q<Label>().text == "Keep playing")); yield return 5;
+            if (Root.Q(className: "sv-confirm") is { } sure) Click(sure); // veda gecesi oynanmadıysa önce sorar (#1155)
             for (float t = Time.unscaledTime + 8; Time.unscaledTime < t && !World.I.data.items.Exists(i => i.type == Trophies.Board);)
             {
                 G.Find<Tycoon.Events>().Data.waiting.Clear();

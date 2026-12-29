@@ -56,7 +56,7 @@ namespace Casino.Tycoon
         }
     }
 
-    /// Kayıt yuvaları, yeni oyun/silme/gece çıkış onayları, yazma hatası uyarısı ve dönüş özeti (#669).
+    /// Ana menü kartı, kayıt yuvaları, yeni oyun/silme/gece çıkış onayları, yazma hatası uyarısı ve dönüş özeti (#669).
     public static class SaveUI
     {
         static VisualElement overlay;
@@ -66,7 +66,7 @@ namespace Casino.Tycoon
         public static bool ModalOpen => overlay != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { overlay = null; onEnter = onEscape = null; isReturnSummary = false; }
+        static void ResetStatics() { overlay = null; onEnter = onEscape = menuBack = null; isReturnSummary = false; MenuCover = 0; }
 
         public static void CloseOverlay()
         {
@@ -84,9 +84,14 @@ namespace Casino.Tycoon
         /// Enter ve Escape kısayolları açık olan kayıt penceresinde ya da dönüş özetinde çalışır.
         public static void HandleKeys()
         {
-            if (overlay == null) return;
             var kb = Keyboard.current;
             if (kb == null) return;
+            if (overlay == null)
+            {
+                if (menuBack == null || PauseMenu.On || !kb.escapeKey.wasPressedThisFrame) return;
+                Sfx.Play("click"); menuBack(); // "Saves"ten ana menüye
+                return;
+            }
             if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) && onEnter != null)
             {
                 Sfx.Play("click");
@@ -122,71 +127,106 @@ namespace Casino.Tycoon
         /// Pencerenin başlığı.
         static VisualElement Head(VisualElement box, string title) { var h = TycoonHud.Box("side-head", box); h.Add(Hud.Text(title, "side-title")); return h; }
 
-        // ---------- ana menü (3 yuva) ----------
+        // ---------- ana menü: solda duran kart (#1155) ----------
+        enum MenuPage { Main, Saves, Full }
+        /// Kartın ekranın solunda kapladığı pay, 0-1: kamera salonu kalan yere ortalar.
+        public static float MenuCover { get; private set; }
+        static Action menuBack;
+
         public static void DrawMainMenu(VisualElement title, Action quit)
         {
             AddSheet(title);
-            var box = TycoonHud.Box("title-box sv-title-box he-menus", title);
-            box.Add(Hud.Text("HOUSE EDGE", "he-logo sv-logo"));
-            box.Add(Hud.Text("A back room, three thousand dollars and a whole city.", "title-line sv-sub"));
+            var card = TycoonHud.Box("panel sv-card he-menus", title, true);
+            card.Add(Hud.Text("HOUSE EDGE", "he-logo sv-logo"));
+            card.Add(Hud.Text("A back room, three thousand dollars and a whole city.", "sv-sub"));
+            var page = TycoonHud.Box("sv-page", card);
+            card.Add(Hud.Text("This game is fiction and does not encourage real gambling.", "sv-fiction"));
+            card.RegisterCallback<GeometryChangedEvent>(_ => Cover((card.layout.xMax + card.layout.xMin) / Mathf.Max(1, title.layout.width)));
+            title.RegisterCallback<DetachFromPanelEvent>(_ => { menuBack = null; Cover(0); });
 
+            void Show(MenuPage which)
+            {
+                page.Clear();
+                menuBack = which == MenuPage.Main ? null : () => Show(MenuPage.Main);
+                if (which == MenuPage.Main) MainPage(title, page, Show, quit); else SavesPage(title, page, which == MenuPage.Full, Show);
+                // içerik yumuşak gelir, kart yerinde kalır
+                page.AddToClassList("sv-enter");
+                page.schedule.Execute(() => page.RemoveFromClassList("sv-enter")).StartingIn(20);
+            }
+            Show(MenuPage.Main);
+        }
+
+        static void Cover(float share)
+        {
+            share = Mathf.Clamp(share, 0, .6f);
+            if (Mathf.Abs(share - MenuCover) < .002f) return;
+            MenuCover = share;
+            if (IsoCamera.I) IsoCamera.I.Frame();
+        }
+
+        /// "Continue"un açtığı yuva: en son yazılan, bitmemiş oyun. Hepsi bitmişse en son yazılan.
+        public static SlotInfo Latest(SlotInfo[] slots)
+        {
+            var saved = slots.Where(s => s.HasSave).OrderByDescending(SavedAt, StringComparer.Ordinal).ToList();
+            return saved.FirstOrDefault(s => string.IsNullOrEmpty(s.file.core.ending) || s.file.core.ending == Game.NightsDone) ?? saved.FirstOrDefault();
+        }
+        /// Yuvanın son yazıldığı an, elle ya da kendiliğinden. Yazı biçimi sıralanabilir: 2026-12-29 16:20.
+        static string SavedAt(SlotInfo s) => string.CompareOrdinal(s.autoTime ?? "", s.manualTime ?? "") >= 0 ? s.autoTime ?? "" : s.manualTime;
+
+        static void MainPage(VisualElement title, VisualElement page, Action<MenuPage> show, Action quit)
+        {
             var slots = Saves.InspectAll();
-            bool anySave = slots.Any(s => s.HasSave);
-            var list = TycoonHud.Box("sv-slots", box);
+            var last = Latest(slots);
+            if (last != null)
+            {
+                var go = AddMenuBtn(page, CareerSheet.MenuLine(last.file), () => GameRunner.I.ContinueSlot(last.slot), "main sv-go").parent;
+                go.Add(Hud.Text($"Slot {last.slot}  ·  {last.venueName}  ·  {Signed(last.profit)}", "sv-go-line"));
+            }
+            var empty = slots.FirstOrDefault(s => !s.HasAnyFile);
+            AddMenuBtn(page, "New game", () => { if (empty != null) AskDifficulty(title, empty.slot); else show(MenuPage.Full); }, last == null ? "main" : "");
+            AddMenuBtn(page, "Saves", () => show(MenuPage.Saves));
+            AddMenuBtn(page, "Settings", () => PauseMenu.I.OpenSettings());
+            AddMenuBtn(page, "Quit", quit);
+            foreach (var bad in slots.Where(s => s.problem != null)) page.Add(Hud.Text(bad.problem, "he-problem sv-warn"));
+        }
 
-            foreach (var info in slots)
+        /// Kartın içindeki yuva listesi. full: yeni oyuna boş yuva kalmadı, oyuncu hangisinin üstüne başlayacağını seçer.
+        static void SavesPage(VisualElement title, VisualElement page, bool full, Action<MenuPage> show)
+        {
+            page.Add(Hud.Text(full ? "All slots are full. Pick one to replace." : "Saves", "sv-page-title"));
+            var list = TycoonHud.Scroll("sv-list", page); // uyarı satırları kartı ekrandan taşırmasın
+            foreach (var info in Saves.InspectAll())
             {
                 var s = info;
                 var row = TycoonHud.Box("sv-slot", list, true);
-                var left = TycoonHud.Box("sv-info", row);
-                string headText = s.HasSave
-                    ? $"Slot {s.slot}  ·  {s.venueName}  ·  Night {s.night}  ·  {(s.profit >= 0 ? "+" : "")}{Lang.Money(s.profit)}"
-                    : $"Slot {s.slot}  ·  Empty";
-                left.Add(Hud.Text(headText, "sv-head"));
+                row.Add(Hud.Text(s.HasSave ? $"Slot {s.slot}  ·  {s.venueName}" : s.HasAnyFile ? $"Slot {s.slot}" : $"Slot {s.slot}  ·  Empty", "sv-head"));
                 if (s.HasSave)
-                    left.Add(Hud.Text($"{Difficulty.Of(s.file.core).name}  ·  Auto: {s.autoTime ?? "—"}  ·  Manual: {s.manualTime ?? "—"}", "sv-time"));
-                if (s.problem != null)
-                    left.Add(Hud.Text(s.problem, "he-problem sv-warn"));
+                {
+                    row.Add(Hud.Text($"Night {s.night}  ·  {Signed(s.profit)}  ·  {Difficulty.Of(s.file.core).name}", "sv-time"));
+                    if (SavedAt(s) is { Length: > 0 } at) row.Add(Hud.Text($"Saved {at}", "sv-time"));
+                }
+                if (s.problem != null) row.Add(Hud.Text(s.problem, "he-problem sv-warn"));
 
                 var acts = TycoonHud.Box("sv-acts", row);
-                if (s.HasSave)
+                if (s.HasSave && !full) AddMenuBtn(acts, "Load", () => GameRunner.I.ContinueSlot(s.slot), "main sv-act");
+                AddMenuBtn(acts, "New", () =>
                 {
-                    AddMenuBtn(acts, CareerSheet.MenuLine(s.file), () => GameRunner.I.ContinueSlot(s.slot), "main sv-act");
-                    AddMenuBtn(acts, "New game", () => ShowNewGameConfirm(title, s, () => AskDifficulty(title, s.slot)), "sv-act");
-                    AddMenuBtn(acts, "Delete", () => ShowDeleteConfirm(title, s, () =>
-                    {
-                        if (Saves.DeleteSlot(s.slot, out var err)) TycoonHud.I.ShowMenu();
-                        else Hud.I.Toast(err);
-                    }), "sv-act sv-del");
-                }
-                else
+                    if (s.HasAnyFile) ShowNewGameConfirm(title, s, () => AskDifficulty(title, s.slot));
+                    else AskDifficulty(title, s.slot);
+                }, "sv-act");
+                if (s.HasAnyFile && !full) AddMenuBtn(acts, "Delete", () => ShowDeleteConfirm(title, s, () =>
                 {
-                    string mainCls = !anySave && s.slot == 1 ? "main sv-act" : "sv-act";
-                    AddMenuBtn(acts, "New game", () =>
-                    {
-                        if (s.HasAnyFile) ShowNewGameConfirm(title, s, () => AskDifficulty(title, s.slot));
-                        else AskDifficulty(title, s.slot);
-                    }, mainCls);
-                    if (s.HasAnyFile)
-                    {
-                        AddMenuBtn(acts, "Delete", () => ShowDeleteConfirm(title, s, () =>
-                        {
-                            if (Saves.DeleteSlot(s.slot, out var err)) TycoonHud.I.ShowMenu();
-                            else Hud.I.Toast(err);
-                        }), "sv-act sv-del");
-                    }
-                }
+                    if (Saves.DeleteSlot(s.slot, out var err)) show(MenuPage.Saves);
+                    else Hud.I.Toast(err);
+                }), "sv-act sv-del");
             }
-
-            var foot = TycoonHud.Box("sv-foot", box);
-            AddMenuBtn(foot, "Settings", () => PauseMenu.I.OpenSettings(), "sv-foot-btn");
-            AddMenuBtn(foot, "Quit", quit, "sv-foot-btn");
-            title.Add(Hud.Text("This game is fiction and does not encourage real gambling.", "title-note"));
+            AddMenuBtn(page, "Back", () => show(MenuPage.Main), "sv-back");
         }
+        static string Signed(int profit) => (profit > 0 ? "+" : "") + Lang.Money(profit);
 
         static Label AddMenuBtn(VisualElement parent, string text, Action go, string cls = "")
         {
-            var e = TycoonHud.Box("menu " + cls, parent, true);
+            var e = TycoonHud.Box("menu " + cls, parent, true); e.userData = go;
             var l = Hud.Text(text, "menu-text");
             e.Add(l);
             e.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); go(); });
@@ -194,6 +234,9 @@ namespace Casino.Tycoon
         }
 
         // ---------- ayrı onay pencereleri ----------
+        /// Onay düğmesi. İşi userData'da da durur, testler ekransız basar.
+        static VisualElement Choice(string text, Action act, string cls) { var b = Hud.Btn(null, text, act, null, cls); b.userData = act; return b; }
+
         public static void ShowNewGameConfirm(VisualElement host, SlotInfo info, Action confirm)
         {
             var box = OpenOverlay(host, "sv-modal", CloseOverlay, CloseOverlay);
@@ -203,8 +246,8 @@ namespace Casino.Tycoon
                 : $"Slot {info.slot} has an unreadable save file that will be erased.";
             box.Add(Hud.Text(body, "sv-body"));
             var btns = TycoonHud.Box("sv-modal-btns", box);
-            btns.Add(Hud.Btn(null, "Cancel", CloseOverlay, null, "on sv-cancel"));
-            btns.Add(Hud.Btn(null, "Erase and start new", () => { CloseOverlay(); confirm(); }, null, "danger sv-confirm"));
+            btns.Add(Choice("Cancel", CloseOverlay, "on sv-cancel"));
+            btns.Add(Choice("Erase and start new", () => { CloseOverlay(); confirm(); }, "danger sv-confirm"));
         }
 
         /// Yeni oyunun zorluğu (#671). Eski kayıt ancak burada seçim yapılınca silinir; vazgeçen bir şey kaybetmez. Enter Harbor'ı seçer.
@@ -225,7 +268,7 @@ namespace Casino.Tycoon
                 row.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Choose(d.level); });
             }
             var btns = TycoonHud.Box("sv-modal-btns", box);
-            btns.Add(Hud.Btn(null, "Cancel", CloseOverlay, null, "sv-cancel"));
+            btns.Add(Choice("Cancel", CloseOverlay, "sv-cancel"));
         }
 
         public static void ShowDeleteConfirm(VisualElement host, SlotInfo info, Action confirm)
@@ -234,8 +277,8 @@ namespace Casino.Tycoon
             Head(box, "Delete saved game?");
             box.Add(Hud.Text($"Delete {info.Summary}? This cannot be undone.", "sv-body"));
             var btns = TycoonHud.Box("sv-modal-btns", box);
-            btns.Add(Hud.Btn(null, "Cancel", CloseOverlay, null, "on sv-cancel"));
-            btns.Add(Hud.Btn(null, "Delete slot", () => { CloseOverlay(); confirm(); }, null, "danger sv-confirm"));
+            btns.Add(Choice("Cancel", CloseOverlay, "on sv-cancel"));
+            btns.Add(Choice("Delete slot", () => { CloseOverlay(); confirm(); }, "danger sv-confirm"));
         }
 
         // ---------- kayıt yazma hatası ----------
@@ -306,13 +349,25 @@ namespace Casino.Tycoon
             btns.Add(Hud.Btn(null, "Back", onBack, null, "on"));
         }
 
+        // ---------- 60. geceden sonra veda gecesinden vazgeçme ----------
+        /// "Last call" yalnız bitiş sayfasından açılır: oynanmadan devam edilirse bir daha gelmez (#1155).
+        public static void ShowKeepPlayingConfirm(VisualElement host, Action confirm)
+        {
+            var box = OpenOverlay(host, "sv-modal", CloseOverlay, CloseOverlay);
+            Head(box, "Skip the last call?");
+            box.Add(Hud.Text("Last call opens only from this page, and only once. If you keep playing now, you will not see it again.", "sv-body"));
+            var btns = TycoonHud.Box("sv-modal-btns", box);
+            btns.Add(Choice("Go back", CloseOverlay, "on sv-cancel"));
+            btns.Add(Choice("Keep playing", () => { CloseOverlay(); confirm(); }, "danger sv-confirm"));
+        }
+
         // ---------- gece sürerken çıkış onayı ----------
         public static void DrawLeaveNightConfirm(VisualElement host, int night, string clockText, Action onStay, Action onLeave)
         {
             AddSheet(host);
             var box = TycoonHud.Box("panel he-box sv-modal", host, true);
             Head(box, "Leave and restart night?");
-            box.Add(Hud.Text($"Night {night} ({clockText}) is not saved yet. Leaving now discards tonight and restarts from the evening.", "sv-body"));
+            box.Add(Hud.Text($"Night {night} ({clockText}) is not saved yet. Everything since you opened the doors is lost, and you are back in the evening of night {night}.", "sv-body"));
             var btns = TycoonHud.Box("sv-modal-btns", box);
             btns.Add(Hud.Btn(null, "Stay in night", onStay, null, "on sv-cancel"));
             btns.Add(Hud.Btn(null, "Leave and restart night", onLeave, null, "danger sv-confirm"));
