@@ -75,6 +75,24 @@ namespace Casino.Tests
             foreach (var (_, at, _) in s.boats) { Assert.Less(at.z, sea, "tekne karada"); Assert.Greater(at.x, s.right, "tekne geminin yerinde"); }
         }
 
+        /// Haftalık gemi (#1239): kamera güneye kadar gidebilir, gemi ve iskele dört yönden de ekrana sığar.
+        [Test] public void The_docked_boat_can_be_seen_whole([Values(0, 1, 2, 3)] int turn, [Values(0, 9)] int more)
+        {
+            var hall = VenueDefs.Of(3).hall().room; var r = new RoomData { w = hall.w + more, d = hall.d + more };
+            var pier = Make(District.Coast, r.w, r.d).landing; const float size = 14.8f, wide = size * 16 / 9;
+            var target = new Vector3(Mathf.Clamp(pier.berth.x, -r.w * .7f, r.w * .7f), 0, IsoCamera.South(r, pier));
+            var back = Quaternion.Inverse(Quaternion.Euler(IsoCamera.Pitch, 45 + turn * 90, 0));
+            var points = new List<Vector3> { new(pier.tip.x, 0, pier.tip.y), new(pier.walk.x, 0, pier.walk.y) };
+            foreach (float x in new[] { RiverBoatShapes.Bow, RiverBoatShapes.Stern }) points.Add(pier.berth + Vector3.right * x);
+            foreach (float z in new[] { -RiverBoatShapes.Beam, RiverBoatShapes.Beam }) foreach (float x in new[] { -7f, 7 }) points.Add(pier.berth + new Vector3(x, 0, z));
+            foreach (var p in points)
+            {
+                var on = back * (p - target);
+                Assert.Less(Mathf.Abs(on.x), wide * .95f, $"{p} yandan taşıyor"); Assert.Less(Mathf.Abs(on.y), size * .8f, $"{p} üstten ya da alttan taşıyor");
+            }
+            Assert.AreEqual(-r.d * .7f, IsoCamera.South(r, null), .001f, "iskelesi olmayan mekânda sınır eskisi gibi");
+        }
+
         /// 2. mekân ada değildir (#1203): dört yan da kara, su yok; mahalle her yönde ekranın köşesine kadar.
         [Test] public void The_market_is_inside_the_city([Values(0, 9)] int more)
         {
