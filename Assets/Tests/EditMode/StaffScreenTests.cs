@@ -108,7 +108,7 @@ namespace Casino.Tests
         [Test] public void A_role_button_has_room_for_the_name_and_one_short_mark()
         {
             var tree = Tree("", "staff-role-why");
-            Assert.AreEqual(48f, float.Parse(Value("height", tree, 4).Replace("px", ""), CultureInfo.InvariantCulture));
+            Assert.AreEqual(54f, float.Parse(Value("height", tree, 4).Replace("px", ""), CultureInfo.InvariantCulture));
             Assert.AreEqual(18f, float.Parse(Value("font-size", tree, 5).Replace("px", ""), CultureInfo.InvariantCulture));
         }
 
