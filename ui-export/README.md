@@ -11,8 +11,10 @@ Soldan ekran seçilir. Üstte boy, yazı boyu, gündüz/gece ve ısı var. **Oyu
 - Üst çubuktaki **Prototype** düğmesi durum özetini ve `Gündüz / Gece / Geceyi bitir / Menü / Sıfırla` kısayollarını açar.
 - Örnek akış: Main menu → New game → zorluk → ilk gün → kart al → OPEN DOORS → gece → olay şeridi → seçim → Continue → rapor → Next day.
 - Gündüz HUD'ında sol ray pencereleri açar, sekmeler dükkân sekmesini değiştirir, kartlar eşya panelini açar, OPEN DOORS geceyi başlatır; rapor `Next day` ile sonraki güne geçer. `Esc` duraklatır/kapatır, `Boşluk` hızı duraklatır, `1 / 2 / 3` hızı değiştirir.
-- Sol ekran listesi ham ekranı olduğu gibi gösterir; ilk prototip tıklamasında görünen HUD sayılarından durum kurulur. Boy, yazı boyu, gündüz/gece, ısı ve **Oyundaki hâli** kolu eskisi gibi çalışır.
+- Sol ekran listesi ham ekranı olduğu gibi gösterir; ilk prototip tıklamasında görünen HUD sayılarından durum kurulur. Boy, yazı boyu, gündüz/gece, ısı ve **Oyundaki hâli** kolu eskisi gibi çalışır; kolun yüzdesi yanında yazar.
+- Sol listedeki 37 ekran **Kategori** seçicisiyle süzülür (Oyun, Dükkân, Pencereler, Giriş, Harita ve son, Ayarlar). Prototip başka kategoriden bir ekrana geçince süzgeç o kategoriye döner; tek uzun kuyruk yerine en çok 12 satır görünür.
 - Durumu sıfırlamak için **Prototype → Sıfırla** ya da sayfayı yenile.
+- Kabuk HCI kurallarına göre kuruldu: atlama bağlantısı, tek `h1`, görünür odak, en az 44 px basılan yer (rahat fare hedefi); pencere 860 px altına inince yatay kaydırmayan tek sütun yedeği; `prefers-contrast: more`, `forced-colors` ve `prefers-reduced-motion` karşılıkları var. Prototype paneli açılınca odağı içine alır, `Esc` ile kapanır ve odağı düğmesine geri verir. Bildirim `role="status"` ile ekran okuyucuya duyurulur. Oyun masaüstü oyunudur; mobil öncelikli düzen hedeflenmez.
 
 Prototip yalnız tarayıcıda kalır: `prototip.js`, `prototip.css` ve `kabuk.js` / `sahne.js` içindeki kancalar oyuna taşınmaz. `styles/`, `screens/`, `mock/` ve `assets/` değişmez.
 
@@ -32,7 +34,7 @@ Hangi ekranın hangi stil ve kod dosyasından geldiği [MAP.md](MAP.md) içinde,
 ## Düzenlerken
 
 - Yalnız Unity'nin bildiği stiller kullanılır: flex, `var(--…)`, piksel ve yüzde. `grid`, `box-shadow`, `backdrop-filter`, `z-index`, `gradient`, `calc`, `@keyframes`, `rem` olmaz.
-- Yalnız tarayıcıda dursun istediğin bir şeyi `/* web-only */` ile `/* /web-only */` arasına yaz. Denetçi de geri taşıma da orayı atlar.
+- Yalnız tarayıcıda dursun istediğin bir şeyi `/* web-only */` ile `/* /web-only */` arasına yaz. Denetçi de geri taşıma da orayı atlar. `styles/Core.css` sonundaki azaltılmış saydamlık yedeği (`prefers-reduced-transparency`) böyle bir bloktur; `export_ui.py` stilleri Unity'den yeniden yazarken bu blok silinir, gerekiyorsa yeniden eklenir.
 - Renk ve boşluk `Tokens.css`'ten gelir. Yeni renk eklemeden önce oradakilere bak.
 - Yazı tipi ikidir: başlıkta Bitter, geri kalanında Inter.
 

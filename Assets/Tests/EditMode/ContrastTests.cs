@@ -159,8 +159,28 @@ namespace Casino.Tests
             }
         }
 
+        /// Basılan yerin (düğme, seçenek, sekme, satır) kenarı arduvaz, kart ve üstüne gelme zemininden 3:1 ayrılır (#1221).
+        [TestCase("slate")] [TestCase("slate-deep")] [TestCase("card")] [TestCase("slate-light")]
+        public void Controls_have_a_visible_edge(string back) => Boundary("line-strong", back);
+        [TestCase("slate-light")] [TestCase("card")] [TestCase("slate")]
+        public void The_hover_edge_is_visible(string back) => Boundary("card-over", back);
+
+        /// Isı çubuğunun dolu parçaları boş raydan ve arduvazdan 3:1 ayrılır; durum yanındaki Calm/Safe/Warm/Hot yazısıyla da söylenir.
+        [TestCase("heat-cool")] [TestCase("heat-warm")] [TestCase("heat-hot")] [TestCase("heat-alarm")]
+        public void Heat_parts_stand_out_from_the_track(string fill) { Boundary(fill, "slate-line"); Boundary(fill, "slate"); }
+
+        /// İlerleme çubuklarının dolgusu oyuk raydan (--slate-deep) 3:1 ayrılır.
+        [TestCase("#D9A33C")] [TestCase("#3FA46A")] [TestCase("#C2404C")]
+        public void Meter_fills_stand_out_from_the_track(string fill) => Boundary(fill, "slate-deep");
+
         /// Tokens.uss'teki renk adlarının yerine değerini koyar.
         public static string WithTokens(string sheet) => Regex.Replace(sheet, @"var\(--([\w-]+)\)", m => Token(m.Groups[1].Value));
+
+        static void Boundary(string fg, string bg)
+        {
+            float a = Light(fg.StartsWith("#") ? fg : Token(fg)), b = Light(Token(bg));
+            Assert.GreaterOrEqual((Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f), 3f, fg + " / " + bg);
+        }
 
         /// Basılan yerin en az boyu, 1080p birimi.
         public static float Press => Pixels(Token("press"));

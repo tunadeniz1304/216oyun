@@ -215,7 +215,7 @@
 .light-name { font-size: 20px; margin: 0 4px 0 10px; padding: 0; }
 .card.shut { opacity: 0.62; }
 /* House Edge'de kilitli kart soluk değil düz koyudur: yazısı okunur, yalnız resmi söner */
-.card.fx.shut { opacity: 1; background-color: var(--card-off); }
+.card.fx.shut { opacity: 1; background-color: var(--card-off); -unity-background-image-tint-color: var(--slate-line); }
 .card.fx.shut .card-pic { opacity: 0.5; }
 .card.fx.shut .card-name { color: var(--text-soft); }
 .card.fx.shut .card-price { background-color: var(--card-shut); }
@@ -273,7 +273,7 @@
 .he-tray .tray-felt { position: absolute; left: 0; right: 0; bottom: 0; top: 0; border-radius: 18px; background-color: var(--slate); background-image: resource("UI/Sprites/Tray"); -unity-background-image-tint-color: var(--edge); }
 .he-tray .drawer-head { align-items: center; margin-bottom: 6px; }
 .he-tray .tabs { margin: 0; flex-grow: 0; flex-shrink: 0; }
-.he-tray .tab { width: 52px; height: 50px; flex-shrink: 0; margin-right: 5px; padding: 0 0 4px 0; border-radius: 12px; border-width: 0; background-color: var(--card); background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: var(--slate-line); align-items: center; justify-content: center; }
+.he-tray .tab { width: 52px; height: 50px; flex-shrink: 0; margin-right: 5px; padding: 0 0 4px 0; border-radius: 12px; border-width: 0; background-color: var(--card); background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: var(--line-strong); align-items: center; justify-content: center; }
 .he-tray .tab:hover { background-color: var(--slate-light); background-image: resource("UI/Sprites/ButtonHover"); }
 .he-tray .tab.on { background-color: var(--amber-soft); background-image: resource("UI/Sprites/ButtonHover"); -unity-background-image-tint-color: var(--amber); }
 .he-tray .tray-title { -unity-font-definition: resource("UI/Bitter-Bold"); flex-shrink: 0; margin: 0 auto 0 10px; padding: 0; color: var(--text); font-size: 21px; }
@@ -285,7 +285,7 @@
 /* kartlar ve kaydırma çubuğu için sabit yer: kategori değişince çekmecenin boyu oynamaz (#1211) */
 .he-tray .card-scroll { height: 173px; }
 .he-tray .cards { padding-top: 4px; }
-.he-tray .card.fx { width: 184px; height: 153px; flex-shrink: 0; border-width: 0; border-radius: 12px; padding: 5px 6px 7px 6px; background-color: var(--card); background-image: resource("UI/Sprites/Card"); -unity-background-image-tint-color: var(--slate-line); }
+.he-tray .card.fx { width: 184px; height: 153px; flex-shrink: 0; border-width: 0; border-radius: 12px; padding: 5px 6px 7px 6px; background-color: var(--card); background-image: resource("UI/Sprites/Card"); -unity-background-image-tint-color: var(--line-strong); }
 .he-tray .card.fx:hover { background-image: resource("UI/Sprites/CardHover"); -unity-background-image-tint-color: var(--edge); }
 .he-tray .card.fx.on { background-image: resource("UI/Sprites/CardHover"); -unity-background-image-tint-color: var(--amber); background-color: var(--amber-soft); }
 .he-tray .card.fx .card-pic { height: 92px; flex-shrink: 1; border-width: 0; border-radius: 7px; background-color: var(--slate-light); -unity-background-scale-mode: scale-to-fit; }
@@ -333,18 +333,18 @@
 .side.he-sheet .decor-note { color: var(--amber); }
 /* Look bölümü (#904): renk ve biçim seçimleri kapalı başlar */
 .he-look { margin-top: 12px; }
-.look-head { flex-direction: row; align-items: center; justify-content: space-between; background-color: var(--card); border-width: 2px; border-color: var(--card-line); border-radius: 8px; padding: 7px 10px; color: var(--text-soft); }
+.look-head { flex-direction: row; align-items: center; justify-content: space-between; background-color: var(--card); border-width: 2px; border-color: var(--line-strong); border-radius: 8px; padding: 7px 10px; color: var(--text-soft); }
 .look-head:hover { background-color: var(--slate-light); border-color: var(--card-over); }
 .look-title { font-size: 18px; color: var(--text-soft); margin: 0; padding: 0; }
 .look-body { margin-top: 6px; }
 /* kartın içindeki seçimler (#907): seçili olan kehribar. Bu katmana Core.uss gelmez */
-.side.he-sheet .side-scroll .btn { background-color: var(--card); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text); }
+.side.he-sheet .side-scroll .btn { background-color: var(--card); border-color: var(--line-strong); border-bottom-color: var(--card-edge); color: var(--text); }
 .side.he-sheet .side-scroll .btn:hover { background-color: var(--slate-light); border-color: var(--card-over); }
 .side.he-sheet .side-scroll .btn.on, .side.he-sheet .side-scroll .btn.on:hover { background-color: var(--amber); border-color: var(--amber); border-bottom-color: var(--amber-deep); color: var(--ink); }
 .side.he-sheet .side-scroll .btn.whole-venue { background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: #FFFFFF; }
 .side.he-sheet .side-scroll .btn.whole-venue:hover { background-color: var(--buy-light); }
 .side.he-sheet .side-scroll .btn.whole-venue.off, .side.he-sheet .side-scroll .btn.whole-venue.off:hover { background-color: var(--card-shut); border-color: var(--card-line); border-bottom-color: var(--card-edge); }
-.side.he-sheet .opt { background-color: var(--card); border-color: var(--card-line); color: var(--text); }
+.side.he-sheet .opt { background-color: var(--card); border-color: var(--line-strong); color: var(--text); }
 .side.he-sheet .opt:hover { border-color: var(--card-over); }
 .side.he-sheet .opt.on { background-color: var(--amber); border-color: var(--amber); color: var(--ink); }
 .side.he-sheet .sw { border-color: var(--card-line); }

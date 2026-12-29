@@ -80,8 +80,8 @@
 .staff-role-words { flex-shrink: 1; }
 .staff-role-title .staff-role-status { margin-left: 6px; }
 .staff-role-title .staff-role-count { margin-left: 6px; font-weight: 700; font-style: normal; --bold-gap: 0.07em; }
-.staff-role-btn { width: 24%; height: 54px; margin-bottom: 6px; padding: 0 8px; flex-direction: row; align-items: center; justify-content: flex-start; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
-.staff-role-btn:hover { border-color: var(--card-line); background-color: var(--slate-light); }
+.staff-role-btn { width: 24%; height: 54px; margin-bottom: 6px; padding: 0 8px; flex-direction: row; align-items: center; justify-content: flex-start; border-radius: 10px; border-width: 2px; border-color: var(--line-strong); background-color: var(--card); }
+.staff-role-btn:hover { border-color: var(--card-over); background-color: var(--slate-light); }
 /* kilitli: zemini çukur, yazısı okunur kalır */
 .staff-role-btn.locked, .staff-role-btn.locked:hover { background-color: var(--slate-deep); border-color: var(--card-line); }
 .staff-role-btn.on { background-color: var(--amber); border-color: var(--amber); }

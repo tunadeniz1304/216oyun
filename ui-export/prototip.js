@@ -70,11 +70,11 @@
 
   // ---------- kabuk arayüzü: panel + bildirim ----------
   const ptAc = document.createElement("button");
-  ptAc.id = "pt-ac"; ptAc.type = "button"; ptAc.textContent = "Prototype"; ptAc.setAttribute("aria-expanded", "false");
-  baslik.append(ptAc);
+  ptAc.id = "pt-ac"; ptAc.type = "button"; ptAc.textContent = "Prototype"; ptAc.setAttribute("aria-expanded", "false"); ptAc.setAttribute("aria-controls", "pt-panel");
+  (baslik.querySelector(".araclar") || baslik).append(ptAc);
 
   const panel = document.createElement("aside");
-  panel.id = "pt-panel"; panel.hidden = true;
+  panel.id = "pt-panel"; panel.hidden = true; panel.setAttribute("aria-label", "Prototype paneli");
   panel.innerHTML =
     '<div class="pt-head"><strong>Prototype</strong><button type="button" id="pt-kapat" aria-label="Kapat">×</button></div>' +
     '<p id="pt-ozet"></p><p id="pt-ipucu"></p>' +
@@ -90,7 +90,7 @@
   const ipucuEl = byId("pt-ipucu");
 
   const toastEl = document.createElement("div");
-  toastEl.id = "pt-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite");
+  toastEl.id = "pt-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); toastEl.setAttribute("aria-atomic", "true");
   alan.append(toastEl);
   let toastZaman = 0;
   function toast(mesaj) {
@@ -104,15 +104,16 @@
   ptAc.onclick = () => {
     panel.hidden = !panel.hidden;
     ptAc.setAttribute("aria-expanded", String(!panel.hidden));
-    if (!panel.hidden) guncellePanel();
+    if (!panel.hidden) { guncellePanel(); byId("pt-kapat").focus(); }
   };
-  byId("pt-kapat").onclick = panelKapat;
-  function panelKapat() { panel.hidden = true; ptAc.setAttribute("aria-expanded", "false"); }
+  byId("pt-kapat").onclick = () => panelKapat();
+  function panelKapat(geriOdak = false) { panel.hidden = true; ptAc.setAttribute("aria-expanded", "false"); if (geriOdak) ptAc.focus(); }
+  panel.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); panelKapat(true); } });
   panel.addEventListener("click", e => {
     const b = e.target.closest("[data-pt]");
     if (!b) return;
     hizliEylem(b.dataset.pt);
-    panelKapat();
+    panelKapat(true);
   });
   document.addEventListener("click", e => {
     if (!panel.hidden && !panel.contains(e.target) && !ptAc.contains(e.target)) panelKapat();
@@ -306,7 +307,7 @@
   }
 
   function ayarSekmesi(et) {
-    const t = et.trim().toLowerCase();
+    const t = et.trim().toLocaleLowerCase("en-US");
     const hedef = t === "sound" ? "settings_sound" : t === "screen" ? "settings_screen" : t === "play" ? "settings_play" : null;
     if (hedef) gitP(hedef);
   }
@@ -727,9 +728,12 @@
 
   addEventListener("keydown", e => {
     const t = e.target;
+    if (t && t.closest && t.closest("#pt-panel")) return; // panel Esc'i kendi kapatır
     if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
-    if (e.key === "Escape") { e.preventDefault(); tusIsle("Escape"); }
-    else if (e.code === "Space") { e.preventDefault(); tusIsle("Space"); }
+    if (e.key === "Escape") { e.preventDefault(); tusIsle("Escape"); return; }
+    // Hız kısayolları yalnız sayfada serbestken çalışır; bir düğmede Boşluk düğmeyi basar.
+    if (t && t !== document.body && t !== document.documentElement) return;
+    if (e.code === "Space") { e.preventDefault(); tusIsle("Space"); }
     else if (["1", "2", "3"].includes(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); tusIsle(e.key); }
   });
 
