@@ -6,16 +6,17 @@
 .fn-ring { position: absolute; border-width: 5px; border-radius: 15px; border-color: #F4D58A; }
 .fn-ring.area { border-width: 0; }
 
-.fn-note { position: absolute; flex-direction: row; align-items: center; padding: 0 6px 0 0; color: #5B6B7B; }
+.fn-note { position: absolute; flex-direction: row; align-items: center; padding: 0 6px 0 0; color: var(--text-soft); }
 /* Kısa not tek satırda sığsın (#896): 280, kilit ve boşluklarla birlikte yazıya yeter. */
 .root .fn-note { width: 280px; }
-.fn-note-text { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: #4A5A6A; }
-.btn.he-chip.fn-later, .btn.he-chip.fn-later:hover { background-color: rgba(0, 0, 0, 0); border-color: var(--edge); opacity: 0.55; }
-.btn.fn-later, .btn.fn-later:hover { translate: 0 0; background-color: #B4C2CB; border-color: #B4C2CB; border-bottom-color: #94A4B0; color: #3C4954; opacity: 1; }
+.fn-note-text { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: var(--text-soft); }
+.btn.he-chip.fn-later, .btn.he-chip.fn-later:hover { background-color: var(--card-off); -unity-background-image-tint-color: var(--card-line); opacity: 1; }
+.he-chip.fn-later .he-chip-ico { opacity: 0.35; }
+.btn.fn-later, .btn.fn-later:hover { translate: 0 0; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); opacity: 1; }
 
 /* Yeni mekânın rehberi: kaçıncı adım ve atlama. */
 .fn-foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8px; }
 .fn-count { font-size: 18px; margin: 0 24px 0 0; padding: 0; color: #6B5220; }
-.btn.fn-skip { margin: 0 -8px 0 auto; padding: 4px 14px; background-color: #FBE7B4; border-color: #FFF2CF; border-bottom-color: #B98F35; color: #3A2C10; }
+.btn.fn-skip { min-height: 48px; margin: 0 -8px 0 auto; padding: 4px 14px; background-color: #FBE7B4; border-color: #FFF2CF; border-bottom-color: #B98F35; color: #3A2C10; }
 .btn.fn-skip:hover { background-color: #FFF2CF; border-color: #FFFFFF; }
 .fn-skip > .hint-text { font-size: 18px; margin: 0; padding: 0; color: #3A2C10; }

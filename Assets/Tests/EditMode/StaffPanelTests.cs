@@ -314,11 +314,11 @@ namespace Casino.Tests
             Assert.GreaterOrEqual(Ratio(Prop(".staff-train-info", "color"), trainBg), Least, ".staff-train-info");
             Assert.GreaterOrEqual(Ratio(Prop(".staff-train-gain", "color"), trainBg), Least, ".staff-train-gain");
 
-            // 720p'de tüm düğmeler en az 24 px yüksekliğinde
+            // 720p'de tüm düğmeler en az 32 px yüksekliğinde (#1154)
             foreach (var sel in new[] { ".btn.staff-btn.train-all", ".btn.staff-btn.train-go", ".btn.staff-btn.train-cancel", ".btn.staff-btn.hire", ".btn.staff-btn.refresh", ".btn.staff-btn.fire" })
             {
-                float px = float.Parse(Prop(sel, "height").Replace("px", ""), CultureInfo.InvariantCulture);
-                Assert.GreaterOrEqual(px * 2f / 3f, 24f, sel);
+                float px = Mathf.Max(ContrastTests.Press, float.Parse(Prop(sel, "height").Replace("px", ""), CultureInfo.InvariantCulture));
+                Assert.GreaterOrEqual(px * 2f / 3f, 32f, sel);
             }
         }
     }

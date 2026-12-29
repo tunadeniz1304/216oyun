@@ -10,7 +10,7 @@ namespace Casino.Tests
     public class ContrastTests
     {
         const float Least = 4.5f;
-        const string Panel = "Tycoon/Core.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Tycoon/Core.uss|.btn", Card = "Hud.uss|.he-tray .card.fx", Item = "Hud.uss|.side.he-item", Slot = "Tycoon/SaveUI.uss|.sv-slot";
+        const string Panel = "Tycoon/Core.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Tycoon/Core.uss|.btn", Card = "Hud.uss|.he-tray .card.fx", Item = "Hud.uss|.side.he-sheet", Slot = "Tycoon/SaveUI.uss|.sv-slot";
 
         [TestCase("Tycoon/FirstNight.uss|.btn.fn-later", "Tycoon/FirstNight.uss|.btn.fn-later")]
         [TestCase(Card + " .card-name", Card)]
@@ -55,7 +55,7 @@ namespace Casino.Tests
         [TestCase(Item + " .opt", Item + " .opt")]
         [TestCase(Item + " .side-scroll .btn.on", Item + " .side-scroll .btn.on")]
         [TestCase(Item + " .side-scroll .btn", Item + " .side-scroll .btn")]
-        [TestCase(Item + " .group", Item + " .side-scroll")]
+        [TestCase(Item + " .group", "Hud.uss|.side.he-item .side-scroll")]
         [TestCase("Hud.uss|.look-title", "Hud.uss|.look-head")]
         [TestCase("Hud.uss|.help.wide > .side-head > .side-title", "Hud.uss|.help.wide > .side-head")]
         [TestCase("Hud.uss|.help.wide .help-key", "Hud.uss|.help.wide")]
@@ -92,21 +92,42 @@ namespace Casino.Tests
         [TestCase("Tycoon/Goals.uss|.btn.goals-buy.off")]
         public void Closed_things_do_not_fade_their_text(string rule) => Assert.AreEqual("1", Value(rule, "opacity"));
 
-        /// Arayüz 1080p'ye göre çizilir, 720p'de üçte ikisine iner.
-        [TestCase("Hud.uss|.x", "width")]
-        [TestCase("Hud.uss|.x", "height")]
-        [TestCase("Tycoon/Staff.uss|.btn.staff-btn.small", "height")]
-        public void Small_buttons_are_at_least_24_pixels_at_720p(string rule, string what) =>
-            Assert.GreaterOrEqual(float.Parse(Value(rule, what).Replace("px", ""), CultureInfo.InvariantCulture) * 2 / 3, 24);
+        /// Arayüz 1080p'ye göre çizilir, 720p'de üçte ikisine iner: basılan yer orada en az 32 piksel (#1154).
+        [TestCase("Tycoon/Core.uss|.btn")] [TestCase("Tycoon/Core.uss|.tab")] [TestCase("Tycoon/Core.uss|.opt")] [TestCase("Tycoon/Core.uss|.step")] [TestCase("Tycoon/Core.uss|.menu")] [TestCase("Tycoon/Core.uss|.sw")] [TestCase("Tycoon/Core.uss|.x")]
+        [TestCase("Hud.uss|.he-tools .btn")] [TestCase("Hud.uss|.side.he-sheet .btn")] [TestCase("Hud.uss|.side.he-sheet .opt")] [TestCase("Hud.uss|.side.he-sheet .step")] [TestCase("Hud.uss|.side.he-sheet .sw")] [TestCase("Hud.uss|.side.he-sheet .x")] [TestCase("Hud.uss|.look-head")] [TestCase("Hud.uss|.help.wide .x")]
+        public void Buttons_are_at_least_32_pixels_at_720p(string rule) => Assert.GreaterOrEqual(Pixels(Value(rule, "min-height")) * 2 / 3, 32);
 
-        /// Yeni arayüzün renkleri (#816): düz değer yerine Tokens.uss'teki ad yazsa da ölçülür.
-        [TestCase("ivory", "baize")] [TestCase("ivory-soft", "baize")] [TestCase("alarm", "baize")] [TestCase("ivory", "baize-light")]
-        [TestCase("ivory", "oxblood")] [TestCase("ivory", "oxblood-light")] [TestCase("ivory-soft", "oxblood")]
-        [TestCase("ink", "ivory")] [TestCase("ink-alarm", "ivory")]
+        /// Hiçbir ekran kendi düğmesini ortak en az boyun altına indiremez. Deneme menüsünü oyuncu görmez.
+        [Test] public void No_screen_makes_its_buttons_smaller()
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon"), "*.uss"))
+                foreach (Match m in Regex.Matches(Sheet("Tycoon/" + Path.GetFileName(file)), @"([^{}]+)\{([^}]*)\}"))
+                {
+                    if (!Regex.IsMatch(m.Groups[1].Value, @"\.(btn|opt|tab|step|menu|x|sw)\b[^\s]*\s*(,|$)") || m.Groups[1].Value.Contains(".he-dev")) continue;
+                    var least = Regex.Match(m.Groups[2].Value, @"(?:min|max)-height:\s*([\d.]+)px");
+                    if (least.Success) Assert.GreaterOrEqual(Pixels(least.Groups[1].Value) * 2 / 3, 32, Path.GetFileName(file) + m.Groups[1].Value);
+                }
+        }
+
+        /// Paletin yazı ve zemin çiftleri (#816, #1154): düz değer yerine Tokens.uss'teki ad yazsa da ölçülür.
+        [Test, Combinatorial] public void Text_is_readable_on_every_surface([Values("text", "text-soft", "amber", "good", "alarm")] string text, [Values("slate", "slate-deep", "slate-light", "card", "card-off")] string back) => Token_pairs_are_readable(text, back);
+        [TestCase("text", "card-shut")] [TestCase("text", "ruby")] [TestCase("text-soft", "ruby")] [TestCase("text", "ruby-light")] [TestCase("text", "ruby-deep")]
+        [TestCase("text", "buy")] [TestCase("text", "buy-light")] [TestCase("text", "ask")] [TestCase("text", "ask-light")] [TestCase("text", "amber-deep")]
+        [TestCase("text", "amber-soft")] [TestCase("amber", "amber-soft")] [TestCase("good", "good-soft")] [TestCase("alarm", "alarm-soft")] [TestCase("good", "amber-soft")]
+        [TestCase("ink", "amber")] [TestCase("ink", "amber-light")]
         public void Token_pairs_are_readable(string text, string back)
         {
             float a = Light(Token(text)), b = Light(Token(back));
             Assert.GreaterOrEqual((Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f), Least);
+        }
+
+        /// 1B paleti (#1154): asıl yüzeyler, kart, yazı, kehribar ve yakut. Eski yeşil çuha geri gelmesin.
+        [Test] public void The_palette_is_night_slate_and_amber()
+        {
+            foreach (var (name, hex) in new[] { ("slate-deep", "#151A23"), ("slate", "#1B222E"), ("card", "#242D3C"), ("text", "#F1F5F9"), ("text-soft", "#CBD5E1"), ("amber", "#E0A83E"), ("ruby", "#9E2436") })
+                Assert.AreEqual(hex, Token(name), name);
+            foreach (var file in Directory.GetFiles(Path.Combine(Application.dataPath, "Resources", "UI"), "*.uss", SearchOption.AllDirectories))
+                Assert.IsFalse(Regex.IsMatch(File.ReadAllText(file), "#1D4637|--baize|--ivory|--oxblood|Sprites/Chip", RegexOptions.IgnoreCase), Path.GetFileName(file));
         }
 
         /// Kenar çizgisi yazı değildir, 3:1 yeter. Mekâna göre yalnız o değişir.
@@ -114,7 +135,7 @@ namespace Casino.Tests
         {
             var edges = new[] { Token("edge"), Value("Tycoon/Tokens.uss|.venue-club", "--edge"), Value("Tycoon/Tokens.uss|.venue-casino", "--edge") };
             CollectionAssert.AllItemsAreUnique(edges);
-            foreach (var edge in edges) Assert.GreaterOrEqual((Light(edge) + .05f) / (Light(Token("baize")) + .05f), 3, edge);
+            foreach (var edge in edges) Assert.GreaterOrEqual((Light(edge) + .05f) / (Light(Token("slate")) + .05f), 3, edge);
             StringAssert.DoesNotContain(".venue-", Sheet("Tycoon/Core.uss"));
         }
 
@@ -132,6 +153,10 @@ namespace Casino.Tests
 
         /// Tokens.uss'teki renk adlarının yerine değerini koyar.
         public static string WithTokens(string sheet) => Regex.Replace(sheet, @"var\(--([\w-]+)\)", m => Token(m.Groups[1].Value));
+
+        /// Basılan yerin en az boyu, 1080p birimi.
+        public static float Press => Pixels(Token("press"));
+        static float Pixels(string v) => float.Parse(v.Replace("px", ""), CultureInfo.InvariantCulture);
 
         static string Token(string name) => Value("Tycoon/Tokens.uss|:root", "--" + name);
         static string Sheet(string file) => Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", file)), @"/\*.*?\*/", "", RegexOptions.Singleline);

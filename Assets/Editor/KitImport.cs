@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Casino
 {
-    /// Yeni arayüzün çerçeve ve chip görsellerinin ayarını kilitler (#817): Sprite, sabit kenar payı, mipmap kapalı, sıkıştırma yok.
+    /// Yeni arayüzün çerçeve görsellerinin ayarını kilitler (#817): Sprite, sabit kenar payı, mipmap kapalı, sıkıştırma yok.
     /// Ayar Inspector'da değişse de her içe aktarmada geri gelir. Görselleri Tools/make_ui_kit.py üretir.
     public class KitImport : AssetPostprocessor
     {
@@ -13,8 +13,8 @@ namespace Casino
         /// Dosyada kaç piksel ekranda 1 birim: 4K'da da net kalsın.
         public const int Density = 2;
 
-        /// Uzamayan köşe payı, ekran birimi: köşenin yarıçapı + 2, düğmede alttaki 4'lük kalınlık da. Chip uzamaz.
-        static readonly Dictionary<string, int> Edges = new() { ["Capsule"] = 22, ["Tray"] = 20, ["Card"] = 14, ["Button"] = 18, ["Chip"] = 0 };
+        /// Uzamayan köşe payı, ekran birimi: köşenin yarıçapı + 2, düğmede alttaki 4'lük kalınlık da.
+        static readonly Dictionary<string, int> Edges = new() { ["Capsule"] = 22, ["Tray"] = 20, ["Card"] = 14, ["Button"] = 18 };
 
         /// Parçanın kenar payı, dosya pikseli. "CardHover" da "Card" sayılır. Tanınmayan ad -1.
         public static int EdgeOf(string file)

@@ -134,6 +134,8 @@ namespace Casino.EditorTools
 
         /// true: her resimde yazıların kutusuna sığıp sığmadığına da bakılır.
         public static bool CheckText;
+        /// HE_READ=1: her resimde yazıların kontrastına ve düğmelerin boyuna da bakılır (#1154).
+        static readonly bool CheckReading = Environment.GetEnvironmentVariable("HE_READ") == "1";
 
         // ---------- resim ----------
         static RenderTexture ui, hall;
@@ -165,6 +167,7 @@ namespace Casino.EditorTools
         public static void Shot(string file)
         {
             if (CheckText) TextFit.Look(Root, file);
+            if (CheckReading) ContrastGallery.Look(Root.panel.visualTree, file, ui.width);
             IsoCamera.I.cam.Render();
             Color32[] top = Read(ui), back = Read(hall);
             for (int i = 0; i < top.Length; i++)
