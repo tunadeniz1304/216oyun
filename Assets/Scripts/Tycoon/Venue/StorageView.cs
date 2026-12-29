@@ -50,6 +50,12 @@ namespace Casino.Tycoon
         static void Fill(TycoonHud hud, Game g, VisualElement panel)
         {
             panel.AddToClassList("st-window");
+            if (g.Venue.hall.box.Count > 1)
+            {
+                var all = Hud.Btn(null, "Select all", () => { hud.CloseWindow(); BuildController.I.TakeAllFromBox(); }, null, "st-all");
+                all.tooltip = "Place them one after another";
+                panel.Add(all);
+            }
             var list = TycoonHud.Box("st-list", TycoonHud.Scroll("st-scroll", panel));
             foreach (var d in g.Venue.hall.box)
             {

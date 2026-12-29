@@ -52,7 +52,7 @@ namespace Casino
         }
 
         /// Bugünkü satış değeri. Bugün alınan tam fiyatına, eskiler yarı fiyatına geri verilir.
-        public static float Worth(ItemData d) => Mathf.Max(0, d.book + Price(d) - d.basis);
+        public static float Worth(ItemData d) { float now = Mathf.Max(0, d.book + Price(d) - d.basis); return d.paid > 0 ? Mathf.Min(now, d.paid) : now; }
         public static float Worth(RoomData r) => Mathf.Max(0, r.book + r.w * r.d * RoomPerM2 - r.basis);
         public static float Worth(LayoutData l) { float s = Worth(l.room); foreach (var i in l.items) s += Worth(i); return s; }
         static void Age(ItemData i) { i.book = Worth(i) * (i.basis == 0 ? .5f : 1); i.basis = Price(i); }

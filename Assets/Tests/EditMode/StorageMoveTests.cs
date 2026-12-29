@@ -46,6 +46,22 @@ namespace Casino.Tests
             Assert.AreEqual(-fee, g.Core.today.lines.Single(l => l.why == "Carrying the box").amount);
         }
 
+        /// #1160: kumarhanede aynı masa daha pahalıdır; kutuyla gelen eski fiyatından fazlaya satılmaz.
+        [TestCase("hilo", false)] [TestCase("hilo", true)] [TestCase("glassblocks", false)] [TestCase("glassblocks", true)] public void A_carried_item_never_sells_for_more_than_before(string type, bool old)
+        {
+            var hall = Open(); Move(); hall = g.Venue.hall; hall.box.Clear();
+            var d = Item(type, hall); hall.box.Add(d); g.Find<Shop>().Loaded();
+            if (old) { Economy.Age(hall); g.Find<Shop>().Loaded(); }
+            float club = Economy.Price(d), before = Economy.Worth(d);
+            g.OpenMap(); g.Set(Stat.Cash, 500000, "test"); Assert.IsTrue(g.MoveIn(VenueDefs.Of(3).Make(), 15000));
+            Assert.Greater(Economy.Price(d), club, "kumarhanede dükkân fiyatı daha yüksek");
+            Assert.AreEqual(before, Economy.Worth(d), .01f);
+            var again = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(g.Venue.hall)); ItemStats.Reprice(again.box[0]);
+            Assert.AreEqual(before, Economy.Worth(again.box[0]), .01f, "kayıttan dönünce de aynı");
+            Economy.Age(g.Venue.hall);
+            Assert.AreEqual(club / 2, Economy.Worth(d), .01f, "bir gece sonra ödenenin yarısı");
+        }
+
         [Test] public void An_empty_box_costs_nothing()
         {
             Open().box.Clear(); int cash = g.Cash;
