@@ -1,5 +1,7 @@
 /* Karton kutunun listesi (#974) */
 .panel.he-window.st-window { min-width: 420px; max-width: 760px; max-height: 70%; }
+/* hepsini sırayla yerleştirme (#1160) */
+.st-all { align-self: flex-start; margin: 0 4px 8px 4px; }
 .st-list { flex-direction: row; flex-wrap: wrap; }
 .st-card { width: 164px; margin: 4px; padding: 8px; align-items: center; border-radius: 12px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
 .st-card:hover { border-color: var(--amber); }

@@ -114,6 +114,56 @@ namespace Casino.Tests
             build.Select(wall); Assert.IsFalse(build.PutInBox()); Assert.AreEqual(2, world.data.items.Count);
         }
 
+        [Test] public void A_group_goes_in_together_and_comes_back_in_one_step()
+        {
+            var plant = Put("plant", 0); var wall = Put("wall", 2); Put("painting", 0, wall.data.id); var table = Put("hilo", -3);
+            world.ClearUndo(); int cash = g.Cash;
+            build.SelectGroup(new[] { plant, wall, table });
+            Assert.IsTrue(build.PutInBox());
+            CollectionAssert.AreEquivalent(new[] { "plant", "wall", "painting" }, world.data.box.Select(i => i.type));
+            Assert.AreEqual(("hilo", cash, 0), (world.data.items.Single().type, g.Cash, build.GroupCount), "son çalışan oyun kalır");
+            world.Undo();
+            Assert.AreEqual((4, 0, false, cash), (world.data.items.Count, world.data.box.Count, world.CanUndo, g.Cash));
+        }
+
+        [Test] public void Of_two_selected_games_one_stays()
+        {
+            build.SelectGroup(new[] { Put("hilo", -2), Put("blackjack", 2) });
+            Assert.IsTrue(build.PutInBox());
+            Assert.AreEqual((1, 1), (world.data.items.Count, world.data.box.Count));
+        }
+
+        [Test] public void The_whole_box_is_picked_up_one_by_one_wall_items_last()
+        {
+            foreach (var type in new[] { "painting", "plant", "sofa" }) { var d = Catalog.Get(type).NewData(); d.id = world.data.nextId++; world.data.box.Add(d); }
+            LogAssert.ignoreFailingMessages = true;
+            Assert.IsTrue(build.TakeAllFromBox());
+            Assert.AreEqual(("plant", 2, 3), (build.ghost.data.type, build.BoxLeft, world.data.box.Count));
+            LogAssert.ignoreFailingMessages = true;
+            build.Cancel();
+            Assert.AreEqual((0, 3, BuildController.Mode.Idle), (build.BoxLeft, world.data.box.Count, build.mode), "vazgeçince hepsi kutuda");
+            world.data.box.Clear(); Assert.IsFalse(build.TakeAllFromBox());
+        }
+
+        [Test] public void Hiding_items_in_the_box_does_not_open_the_doors_in_debt()
+        {
+            Put("hilo", -3); var sofa = Put("sofa", 2); int id = sofa.data.id, worth = Costs.SalePrice(sofa.data);
+            world.PutInBox(id); g.Set(Stat.Cash, -10, "test");
+            var costs = g.Find<Costs>();
+            Assert.IsNotNull(costs.WhyClosed());
+            CollectionAssert.AreEqual(new[] { id }, costs.ForSale.Select(i => i.id));
+            Assert.IsTrue(costs.Sell(costs.ForSale[0]));
+            Assert.AreEqual((0, worth - 10), (world.data.box.Count, g.Cash));
+        }
+
+        [Test] public void The_only_game_left_is_not_sold_from_the_box()
+        {
+            foreach (var type in new[] { "hilo", "blackjack" }) { var d = Catalog.Get(type).NewData(); d.id = world.data.nextId++; world.data.box.Add(d); }
+            g.Find<Shop>().Loaded(); g.Set(Stat.Cash, -100000, "test");
+            var costs = g.Find<Costs>(); Assert.AreEqual(2, costs.ForSale.Count);
+            Assert.IsTrue(costs.Sell(costs.ForSale[0])); Assert.IsEmpty(costs.ForSale); Assert.IsNull(costs.WhyClosed());
+        }
+
         [Test] public void The_last_working_game_stays_out_of_the_box()
         {
             var table = Put("hilo", 0); build.Select(table);

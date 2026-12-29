@@ -96,6 +96,8 @@ namespace Casino.Tests
             float price = Economy.Price(a.data) + Economy.Price(b.data);
             build.SelectGroup(new[] { a, b });
             build.Duplicate();
+            Assert.AreEqual((2, cash, true, price), (world.data.items.Count, g.Cash, build.CopyAsked, build.CopyCost), "önce bedelini gösterir");
+            build.Duplicate();
             Assert.AreEqual(4, world.items.Count);
             Assert.AreEqual(2, build.GroupCount, "kopya seçili kalır");
             Assert.AreEqual(cash - Mathf.RoundToInt(price), g.Cash);
@@ -115,7 +117,7 @@ namespace Casino.Tests
         {
             var wall = Put("wall", -2); Put("camera", 0, wall.data.id); Put(Trophies.Cup, 0, wall.data.id);
             build.SelectGroup(new[] { wall, Put("plant", 2) });
-            Assert.IsTrue(build.CopyGroup());
+            Assert.IsTrue(build.CopyGroup() && build.PlaceCopy());
             var walls = world.data.items.FindAll(i => i.type == "wall"); var cameras = world.data.items.FindAll(i => i.type == "camera");
             Assert.AreEqual((2, 2), (walls.Count, cameras.Count));
             CollectionAssert.AreEquivalent(walls.Select(w => w.id), cameras.Select(c => c.host));
@@ -134,11 +136,29 @@ namespace Casino.Tests
 
             g.Set(Stat.Cash, 5000000, "test");
             int copies = 0;
-            while (copies < 400 && build.CopyGroup()) copies++;
+            while (copies < 400 && build.CopyGroup() && build.PlaceCopy()) copies++;
             Assert.That(copies, Is.InRange(1, 399), "salon dolunca durur");
             cash = g.Cash; int count = world.items.Count;
             Assert.IsFalse(build.CopyGroup());
             Assert.AreEqual((count, cash), (world.items.Count, g.Cash));
+        }
+
+        [Test] public void A_cancelled_copy_costs_nothing()
+        {
+            var a = Put("plant", -1); var b = Put("plant", 1);
+            world.ClearUndo(); int cash = g.Cash, next = world.data.nextId;
+            foreach (var stop in new Action[] { build.DropCopy, () => build.Select(null), build.Cancel, () => build.MoveGroup(new Vector2(0, .25f)), () => build.Delete() })
+            {
+                build.SelectGroup(new[] { world.items[a.data.id], world.items[b.data.id] });
+                Assert.IsTrue(build.CopyGroup());
+                stop();
+                Assert.IsFalse(build.CopyAsked); Assert.IsFalse(build.PlaceCopy());
+                Assert.AreEqual((2, cash, next), (world.data.items.Count, g.Cash, world.data.nextId));
+                Assert.IsEmpty(Object.FindObjectsByType<PlacedItem>(FindObjectsSortMode.None).Where(p => p.name == "CopyGhost"));
+            }
+            build.SelectGroup(new[] { world.items[a.data.id], world.items[b.data.id] });
+            Assert.IsTrue(build.CopyGroup()); g.Set(Stat.Cash, 1, "test");
+            Assert.IsFalse(build.PlaceCopy(), "para arada harcandıysa kurulmaz"); Assert.AreEqual(2, world.data.items.Count);
         }
 
         [Test] public void The_item_panel_repairs_everything_after_a_second_press()

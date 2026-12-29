@@ -21,6 +21,8 @@ namespace Casino
         public float u, h;
         // hikâye modu: hile açık mı, defter değeri ve son fiyatlandığı hali
         public bool rig; public int rule; public float book, basis;
+        // yalnız House Edge: kutuyla taşınan eşyaya eski mekânda ödenen fiyat; satınca bundan fazlası gelmez (#1160). 0: hiç taşınmadı
+        public float paid;
         // yalnız House Edge: yıpranma (0 yeni, 100 bitik) ve bozuk mu (Tycoon/Venue/Wear.cs). Dayanıklılık değil yıpranma yazılır: alanı olmayan eski kayıtta 0 okunur, eşya yeni sayılır
         public int wear; public bool broken;
         public ItemData Clone() => (ItemData)MemberwiseClone();

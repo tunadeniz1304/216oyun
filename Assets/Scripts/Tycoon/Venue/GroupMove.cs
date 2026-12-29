@@ -17,6 +17,8 @@ namespace Casino
         Vector2 previewOffset;
         int previewTurns, previewVersion;
         public int GroupCount => group.Count;
+        public IReadOnlyList<PlacedItem> Group => group;
+        public bool GroupDragged => dragGroup;
         public bool GroupActive => boxing || GroupCount > 0;
         bool CanGroup => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && !Tycoon.Decorating.On;
 
@@ -43,6 +45,7 @@ namespace Casino
             if (boxing && Hud.I) Hud.I.SelectionBox(null);
             if (dragGroup) Restore();
             foreach (var m in groupMarks) m.Hide();
+            DropCopy();
             group.Clear(); targets.Clear(); footprints.Clear();
             boxing = asking = false;
             press = null;
@@ -145,7 +148,7 @@ namespace Casino
 
         void Prepare(Vector2 offset, int rotation)
         {
-            asking = false;
+            asking = false; DropCopy();
             targets.Clear(); footprints.Clear();
             Vector2 center = default;
             foreach (var p in group)
@@ -194,9 +197,32 @@ namespace Casino
         public bool SellGroup()
         {
             if (!CanGroup || GroupCount < 2 || dragGroup) return false;
+            DropCopy();
             var ids = new HashSet<int>();
             foreach (var p in group) if (!Tycoon.Trophies.Is(p.data.type)) ids.Add(p.data.id);
             return Sell(ids);
+        }
+
+        /// Seçilenler birlikte kutuya girer (#1160): tek geri alma adımı. Kutuya giremeyen (kupa, son çalışan oyun) yerinde kalır, nedeni yazar.
+        public bool BoxGroup()
+        {
+            if (!CanGroup || GroupCount < 2 || dragGroup) return false;
+            var left = new LayoutData { items = new List<ItemData>(W.data.items) };
+            var ids = new HashSet<int>();
+            string stays = null;
+            foreach (var p in group)
+            {
+                int id = p.data.id;
+                if (Tycoon.Storage.WhyNot(p.data, left) is { } why) { stays = why; continue; }
+                ids.Add(id);
+                left.items.RemoveAll(i => i.id == id || i.host == id && Catalog.Get(i.type).wall);
+            }
+            if (ids.Count == 0) return RefuseGroup(stays);
+            Select(null);
+            W.PutInBox(ids);
+            Sfx.Play("remove");
+            if (Hud.I) Hud.I.Toast($"{(ids.Count == 1 ? "1 item is" : ids.Count + " items are")} in the box. {stays ?? "Undo: Ctrl+Z"}", true);
+            return true;
         }
 
         /// Tek eşya da grup gibi ikinci basışta satılır (#731). Eski modlarda tek basış yeter.
@@ -240,12 +266,20 @@ namespace Casino
         }
 
         // ---------- grubu kopyalama (#731) ----------
-        /// Seçili düzenin aynısını en yakın boş yere kurar: bedeli bir kerede ödenir, tek adımda geri alınır, kopya seçili kalır.
+        List<ItemData> copy; // salona girmeyi bekleyen kopya; ilk copyFloor tanesi yerde durur, kalanı bölmelerde asılıdır
+        int copyFloor, copyNext, copyStamp;
+        readonly List<PlacedItem> copyGhosts = new();
+        readonly List<Marker> copyMarks = new();
+        public bool CopyAsked => copy != null && copyStamp == W.UndoStamp;
+        public float CopyCost { get; private set; }
+        public int CopyCount => copy?.Count ?? 0;
+
+        /// Seçili düzenin aynısını en yakın boş yerde hayalet olarak gösterir ve bedelini söyler (#1160). Para PlaceCopy'de ödenir.
         /// Bölmede asılı olanlar da gelir. Kupalar kopyalanmaz.
         public bool CopyGroup()
         {
             if (!CanGroup || GroupCount < 2 || dragGroup) return false;
-            asking = false;
+            asking = false; DropCopy();
             var from = new List<PlacedItem>();
             foreach (var p in group) if (!Tycoon.Trophies.Is(p.data.type) && p.data.type != Tycoon.CarStand.Type && Tycoon.ItemShop.WhyNoCopy(p.data) == null) from.Add(p);
             if (from.Count == 0) return RefuseGroup(group.Find(p => Tycoon.ItemShop.WhyNoCopy(p.data) != null) ? Tycoon.ItemShop.NotSoldHere : Tycoon.Trophies.Only);
@@ -279,17 +313,56 @@ namespace Casino
             if (FreeOffset(floor, from) is not { } at) return RefuseGroup("No room for a copy");
             foreach (var d in floor) { d.x += at.x; d.z += at.y; }
 
-            Select(null);
+            (copy, copyFloor, copyNext, copyStamp, CopyCost) = (all, floor.Count, id, W.UndoStamp, cost);
+            foreach (var d in floor)
+            {
+                var g = new GameObject("CopyGhost").AddComponent<PlacedItem>();
+                var (pos, rot) = W.Pose(d);
+                g.Set(d, pos, rot, false);
+                g.SetPickable(false);
+                int k = copyGhosts.Count;
+                copyGhosts.Add(g);
+                if (!Application.isPlaying) continue; // testlerde işaretçi kurulmaz
+                if (k == copyMarks.Count) { var m = new GameObject("CopyMarker").AddComponent<Marker>(); m.transform.SetParent(transform, false); copyMarks.Add(m); }
+                copyMarks[k].Show(g, Ok, .28f);
+            }
+            Sfx.Play("lift");
+            return true;
+        }
+
+        /// Gösterilen kopya kurulur: bedeli bir kerede ödenir, tek adımda geri alınır, kopya seçili kalır.
+        public bool PlaceCopy()
+        {
+            if (!CanGroup || !CopyAsked) { DropCopy(); return false; }
+            if (CopyCost > GameMode.Cash) { string low = $"{Lang.Money(Mathf.Ceil(CopyCost - GameMode.Cash))} short"; DropCopy(); return RefuseGroup(low); }
+            var (all, floor, next, cost) = (copy, copyFloor, copyNext, CopyCost);
+            Select(null); // hayaletler de kalkar
             W.Remember();
             W.data.items.AddRange(all);
-            W.data.nextId = id;
+            W.data.nextId = next;
             W.Apply(W.data, true);
             var placed = new List<PlacedItem>();
-            foreach (var d in floor) placed.Add(W.items[d.id]);
+            for (int i = 0; i < floor; i++) placed.Add(W.items[all[i].id]);
             SelectGroup(placed);
             Sfx.Play("place");
             if (Hud.I) Hud.I.Toast($"Copied {(all.Count == 1 ? "1 item" : all.Count + " items")} for {Lang.Money(cost)}. Undo: Ctrl+Z", true);
             return true;
+        }
+
+        public void DropCopy()
+        {
+            copy = null; CopyCost = 0;
+            foreach (var m in copyMarks) if (m) m.Hide();
+            foreach (var g in copyGhosts) if (g) { if (Application.isPlaying) Destroy(g.gameObject); else DestroyImmediate(g.gameObject); }
+            copyGhosts.Clear();
+        }
+
+        /// Kopya beklerken sol tık kurar, sağ tık vazgeçer. Sağ tuşla sürüklemek yine kamerayı oynatır.
+        void CopyInput(Mouse m, bool ui, Vector2 mp)
+        {
+            if (m.rightButton.wasPressedThisFrame) rightAt = mp;
+            if (m.rightButton.wasReleasedThisFrame && (mp - rightAt).sqrMagnitude < 64) DropCopy();
+            else if (m.leftButton.wasPressedThisFrame && !ui) PlaceCopy();
         }
 
         /// Dükkândan yeni alınmış hâli.
@@ -297,7 +370,7 @@ namespace Casino
         {
             var n = d.Clone();
             n.id = id;
-            n.book = n.basis = 0;
+            n.book = n.basis = n.paid = 0;
             n.rig = false;
             n.wear = 0;
             n.broken = false;
