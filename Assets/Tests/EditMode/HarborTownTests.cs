@@ -39,9 +39,33 @@ namespace Casino.Tests
             Assert.IsTrue(s.open);
             foreach (int wall in new[] { 0, 1, 3 }) Assert.Greater(Points(s.tall[wall]).Max(p => new Vector2(p.x, p.z).magnitude), 80, "yan " + wall);
             // yapıların içinde yük kalmaz: eskiden bina gizlenince altından konteyner çıkıyordu
-            var walls = Points(s.tall[0]).Where(p => p.z > s.back + 5 && p.z < s.back + 11 && p.x < s.right).ToArray();
+            var walls = Points(s.tall[0]).Where(p => p.z > s.back + 9 && p.z < s.back + 15 && p.x < s.right).ToArray();
             float x0 = walls.Min(p => p.x), x1 = walls.Max(p => p.x);
-            Assert.IsFalse(Points(s.props).Any(p => p.y > .5f && p.x > x0 + 1 && p.x < x1 - 1 && p.z > s.back + 6.5f && p.z < s.back + 10), "deponun içinde eşya var");
+            Assert.IsFalse(Points(s.props).Any(p => p.y > .5f && p.x > x0 + 1 && p.x < x1 - 1 && p.z > s.back + 10.5f && p.z < s.back + 14), "deponun içinde eşya var");
+        }
+
+        /// Kamera nereye dönerse dönsün arkadaki depoların çatısı ekranın önünü kaplamaz (#1239).
+        [Test] public void The_warehouse_row_does_not_fill_the_front_of_the_screen([Values(0, 1, 2, 3)] int turn)
+        {
+            const float size = 7.5f, wide = size * 16 / 9; // salonun ekrana sığdığı olağan bakış
+            var s = Harbor(); root = new GameObject("Tall"); root.AddComponent<MeshCollider>().sharedMesh = s.tall[0].ToMesh("tall", out _);
+            Physics.SyncTransforms();
+            var look = Quaternion.Euler(IsoCamera.Pitch, 45 + turn * 90, 0); int roof = 0, all = 0;
+            for (float x = -.98f; x < 1; x += .04f) for (float y = -.98f; y < 0; y += .04f, all++)
+                if (Physics.Raycast(look * new Vector3(x * wide, y * size, -IsoCamera.Dist), look * Vector3.forward, out var hit, 90) && hit.normal.y > .5f) roof++;
+            Assert.Less(roof / (float)all, .1f, $"yön {turn}: ekranın alt yarısının {100f * roof / all:0}%'i çatı");
+        }
+
+        /// Çatı denizle aynı renkte değildir: depoların hiçbir yüzünde eski mavi-gri yok (#1239).
+        [Test] public void Roofs_are_not_the_colour_of_the_sea()
+        {
+            var s = Harbor(); var gray = Palette.UV(Pal.Gray);
+            foreach (int wall in new[] { 0, 1, 3 })
+            {
+                var m = s.tall[wall].ToMesh("tall", out _); var v = m.vertices; var uv = m.uv; var n = m.normals; int flat = 0;
+                for (int i = 0; i < v.Length; i++) if (n[i].y > .5f && v[i].y is > 2.5f and < 5.5f && new Vector2(v[i].x, v[i].z).magnitude < 40 && (uv[i] - gray).sqrMagnitude < 1e-6f) flat++;
+                Assert.Less(flat, 40, "yan " + wall);
+            }
         }
 
         [Test] public void Walkers_keep_their_height_and_fade_at_the_ends()

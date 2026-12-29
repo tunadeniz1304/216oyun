@@ -134,6 +134,14 @@ namespace Casino.EditorTools
                 cam.close = new CloseView { at = pier.berth + Vector3.up * .5f, yaw = cam.Yaw, pitch = 52, size = 5.6f };
                 yield return 4; Shot("landing_hall");
 
+                // oyuncunun kendi kamerası (#1239): dört yönden iskeleye kadar kayar, geminin ortası ekrandadır
+                cam.closer = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    cam.Turn(1); cam.Frame(); cam.target = new Vector3(pier.berth.x, 0, -99); yield return 60; Shot($"landing_player{i}");
+                    var on = cam.cam.WorldToViewportPoint(pier.berth); Check(Mathf.Abs(on.x - .5f) < .1f && Mathf.Abs(on.y - .5f) < .1f, $"Boat off screen at turn {i}: {on}");
+                }
+
                 // gece atlanır: sabah gemi yoktur, kimse iskelede kalmaz
                 cam.closer = 0; Sim.Speed = 1; cam.Frame();
                 Skip(); yield return 20;

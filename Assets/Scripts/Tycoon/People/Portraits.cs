@@ -17,9 +17,12 @@ namespace Casino.Tycoon
         public const int N = 256;
         /// Arduvazın açığı: koyu saç da koyu şapka da zeminden ayrılır. Stil dosyalarındaki boş yüz kutuları da bu renktir.
         static readonly Color Background = new Color32(0x3E, 0x4C, 0x63, 255);
+        /// Kâğıt ekranları (rapor, baskın anı, kariyer özeti) için saydam zemin: kenarlar kremle yumuşar, alfa 0 kalır.
+        public static readonly Color Paper = new(0.788f, 0.749f, 0.659f, 0f);
         static readonly Vector3 At = new(60, -300, 0);
         static readonly byte[] blank = Blank();
-        static readonly Queue<(Texture2D texture, Look face, Random.State seed)> queue = new();
+        static readonly byte[] clearBlank = new byte[N * N * 4];
+        static readonly Queue<(Texture2D texture, Look face, Random.State seed, Color bg)> queue = new();
         static Runner runner;
         static Camera cam;
         static RenderTexture rt;
@@ -74,19 +77,21 @@ namespace Casino.Tycoon
         }
 
         /// key: aynı yüzü bir daha çekmemek için. Görünüşü kart açılırken al.
-        public static Texture2D Of(string key, Func<Look> look)
+        public static Texture2D Of(string key, Func<Look> look, Color? background = null)
         {
             if (faces.TryGetValue(key, out var t) && t) { EnsureRunner(); return t; }
             var face = look();
-            t = new Texture2D(N, N, TextureFormat.RGB24, false);
+            Color bg = background ?? Background;
+            bool clear = bg.a < 0.99f;
+            t = new Texture2D(N, N, clear ? TextureFormat.RGBA32 : TextureFormat.RGB24, false);
             if (Application.isPlaying)
             {
-                t.LoadRawTextureData(blank);
+                t.LoadRawTextureData(clear ? clearBlank : blank);
                 t.Apply(false);
             }
             var seed = Random.state;
             _ = Random.value; // Init'in zarı çağrıldığı karede kalsın
-            queue.Enqueue((t, face, seed));
+            queue.Enqueue((t, face, seed, bg));
             if (Application.isPlaying) EnsureRunner(); else Draw(1);
             return faces[key] = t;
         }
@@ -112,7 +117,7 @@ namespace Casino.Tycoon
         }
 
         // İki modelin renkleri birlikte yüklensin. Kameranın önüne tek tek çıkarlar.
-        static readonly (Texture2D texture, GameObject model, float middle, float size)[] batch = new (Texture2D, GameObject, float, float)[2];
+        static readonly (Texture2D texture, GameObject model, float middle, float size, Color bg)[] batch = new (Texture2D, GameObject, float, float, Color)[2];
         static void Draw(int limit)
         {
             int count = 0;
@@ -121,11 +126,11 @@ namespace Casino.Tycoon
             {
                 while (count < limit && queue.Count > 0)
                 {
-                    var (texture, face, seed) = queue.Dequeue();
+                    var (texture, face, seed, bg) = queue.Dequeue();
                     if (!texture) continue;
                     var model = new GameObject("StaffPortrait");
                     int at = count++;
-                    batch[at] = (texture, model, 0, 0);
+                    batch[at] = (texture, model, 0, 0, bg);
                     model.transform.SetPositionAndRotation(At, Quaternion.Euler(0, 180, 0));
                     var body = model.AddComponent<PersonBody>();
                     var dice = Random.state;
@@ -141,7 +146,8 @@ namespace Casino.Tycoon
                 var rot = Quaternion.Euler(6, -22, 0);
                 for (int i = 0; i < count; i++)
                 {
-                    var (texture, model, middle, size) = batch[i];
+                    var (texture, model, middle, size, bg) = batch[i];
+                    cam.backgroundColor = bg;
                     model.SetActive(true);
                     cam.orthographicSize = size;
                     cam.transform.SetPositionAndRotation(At + Vector3.up * middle - rot * Vector3.forward * 6, rot);

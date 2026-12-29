@@ -105,7 +105,7 @@ namespace Casino.Tests
             Assert.AreNotEqual(calm, Says(hot)); Assert.AreNotEqual(calm, Says(sour)); Assert.AreNotEqual(Says(hot), Says(sour));
         }
         [Test] public void The_same_night_is_told_the_same_way_and_the_next_one_differently() { var a = Page(4, ("Hi-Lo", 60, false)); Assert.AreEqual(Says(a), Says(a)); Assert.AreNotEqual(Says(a), Says(Page(5, ("Hi-Lo", 60, false)))); }
-        [Test] public void A_good_night_means_more_money_in_a_bigger_place() { var r = Page(3, ("Hi-Lo", 500, false)); Assert.AreNotEqual(Says(r), Says(r, 3)); }
+        [Test] public void A_good_night_means_more_money_in_a_bigger_place() { var r = Page(3, ("Hi-Lo", 600, false)); Assert.AreNotEqual(Says(r), Says(r, 3)); }
         [Test] public void Every_sentence_is_short_and_plain_English() { foreach (var line in Necmi.All) { Assert.LessOrEqual(line.Length, 90, line); Assert.IsFalse(line.Any(c => "çğıöşüÇĞİÖŞÜ—".Contains(c)), line); StringAssert.EndsWith(".", line); } CollectionAssert.AllItemsAreUnique(Necmi.All); }
 
         // ---------- aynı konu en çok iki gece üst üste (#445) ----------

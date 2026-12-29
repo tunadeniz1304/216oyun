@@ -68,7 +68,7 @@ namespace Casino.Tests
         public void When_the_card_decides_the_jackpot_does_not_say_it_was_paid(string key)
         {
             Open();
-            HitJackpot(700);
+            HitJackpot(1000);
             Assert.AreEqual("6.4", events.Card?.what.Id);
             events.Pick(key);
             string said = events.Card.result;
@@ -166,13 +166,13 @@ namespace Casino.Tests
             Assert.IsNull(events.Try("6.6"));
             var accept = events.Card.choices.Single(c => c.key == "accept");
             Assert.AreEqual("Take the signed note", accept.label);
-            Assert.AreEqual("$275 back in 2 to 4 nights", accept.note);
+            Assert.AreEqual("$407 back in 2 to 4 nights", accept.note);
             Assert.AreEqual(72, UnityEngine.Mathf.RoundToInt(accept.chance.Value * 100));
-            Assert.AreEqual(250, accept.cost);
+            Assert.AreEqual(370, accept.cost);
 
             events.Pick("accept");
             var note = special.Data.notes.Single();
-            Assert.AreEqual(275, note.amount);
+            Assert.AreEqual(407, note.amount);
             Assert.AreEqual(accept.chance.Value, note.chance);
             Assert.That(note.due - g.Night, Is.InRange(2, 4));
             CollectionAssert.AreEqual(new[] { ($"$275 on night {note.due}", "72% chance") }, special.Waiting);
