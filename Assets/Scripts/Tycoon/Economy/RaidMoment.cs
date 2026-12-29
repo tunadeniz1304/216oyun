@@ -57,7 +57,7 @@ namespace Casino.Tycoon
             {
                 note = TycoonHud.Box("rm-note", layer);
                 var look = EventFaces.Of(Speaker.Necmi);
-                TycoonHud.Box("rm-face", note).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
+                TycoonHud.Box("rm-face", note).style.backgroundImage = Portraits.Of("paper " + look.Key, () => look, Portraits.Paper);
                 var words = TycoonHud.Box("rm-words", note);
                 words.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rm-who"));
                 words.Add(Hud.Text(line, "rm-line"));
