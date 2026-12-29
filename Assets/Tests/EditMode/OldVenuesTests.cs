@@ -570,6 +570,25 @@ namespace Casino.Tests
             Assert.AreEqual(900, old.SaleOnMove(new List<Worker> { mine }));
         }
 
+        /// Önce "Sell it" seçilip sonra kendi müdür bırakılırsa ekran satılıyor gibi görünmez.
+        [Test] public void The_choice_goes_away_while_your_own_manager_stays()
+        {
+            Open();
+            var mine = staff.ForceHire(Role.Manager);
+            var panel = new VisualElement();
+            old.MovePanel(VenueDefs.Of(2), panel);
+            old.Pick(null);
+            panel.Query(className: "old-pick").Last().AddToClassList("on");
+            OldVenuesView.Stays(panel, mine);
+            Assert.IsFalse(old.Picked);
+            Assert.IsEmpty(panel.Query(className: "old-pick").ToList().FindAll(p => p.ClassListContains("on")));
+            Assert.IsFalse(panel.Q(className: "old-picks").enabledSelf);
+            CollectionAssert.Contains(Texts(panel), $"{mine.name} stays and runs it. Nothing to pick.");
+            OldVenuesView.Stays(panel, null);
+            Assert.IsTrue(panel.Q(className: "old-picks").enabledSelf);
+            CollectionAssert.Contains(Texts(panel), "Pick a manager to keep it, or sell it.");
+        }
+
         [Test] public void The_manager_cards_show_loyalty()
         {
             Open();

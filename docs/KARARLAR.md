@@ -677,6 +677,6 @@ Bedel, kira ve sayılar öneridir.
 - F1: "Biggest bet and win" uyarı sınırını da yazar.
 
 ## Taşınma ekranında satış (#1140)
-- Eski mekâna ne olacağı baştan seçili gelmez: müdür ya da "Sell it" seçilmeden taşınılamaz. Kendi müdürün kalıyorsa seçim istenmez.
+- Eski mekâna ne olacağı baştan seçili gelmez: müdür ya da "Sell it" seçilmeden taşınılamaz. Kendi müdürün kalıyorsa seçim istenmez, önceki seçim de kalkar.
 - Satış seçiliyse kasa ve rüşvet uyarısı satış parasını sayar. Mekânın bedeli yine taşınmadan önceki kasadan ödenir.
 - Müdür kartında sadakat da yazar.

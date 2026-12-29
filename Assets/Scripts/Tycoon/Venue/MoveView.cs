@@ -135,6 +135,7 @@ namespace Casino.Tycoon
             rent.text = $"{Lang.Money(g.Find<Costs>()?.RentDue ?? CityMap.BaseRent(VenueDefs.Of(g.Venue.tier)))}  →  {Lang.Money(FirstRent(to, coming))}";
             if (all == 0) list.Add(Hud.Text("Nobody works for you now.", "staff-empty"));
             else foreach (var w in StaffPanel.InOrder(People.All)) Row(w);
+            if (Old is { } old) OldVenuesView.Stays(layer, old.Stayer(coming));
             Money();
         }
 
