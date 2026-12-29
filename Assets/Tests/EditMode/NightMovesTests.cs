@@ -124,8 +124,8 @@ namespace Casino.Tests
             Run(10);
             float heat = g.Get(Stat.Heat);
             Assert.IsTrue(moves.Use(NightMove.Raise));
-            Assert.AreEqual(heat + NightMoveNumbers.RaiseHeat, g.Get(Stat.Heat), .001f);
-            Assert.AreEqual(NightMoveNumbers.RaiseHeat, g.Core.today.lines.Where(l => l.stat == Stat.Heat && l.why == NightMoves.Raised).Sum(l => l.amount), .001f);
+            Assert.AreEqual(heat + NightMoveNumbers.RaiseHeatOf(1), g.Get(Stat.Heat), .001f);
+            Assert.AreEqual(NightMoveNumbers.RaiseHeatOf(1), g.Core.today.lines.Where(l => l.stat == Stat.Heat && l.why == NightMoves.Raised).Sum(l => l.amount), .001f);
         }
 
         [Test] public void Quiet_hour_cools_the_heat_only_when_it_is_over()

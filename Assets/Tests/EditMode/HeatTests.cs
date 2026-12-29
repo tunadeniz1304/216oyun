@@ -35,8 +35,8 @@ namespace Casino.Tests
         /// Düğmede yazan kadar ısıtır (#696): sakin gecenin −3'ünü de götürseydi gerçek bedeli yazanın dört katı olurdu.
         [Test] public void Raising_the_limit_keeps_the_night_calm()
         {
-            float rise = Rise(out var g, 2, night: x => x.Add(Stat.Heat, NightMoveNumbers.RaiseHeat, NightMoves.Raised));
-            Assert.AreEqual(1 + NightMoveNumbers.RaiseHeat, rise, .01f);
+            float rise = Rise(out var g, 2, night: x => x.Add(Stat.Heat, NightMoveNumbers.RaiseHeatOf(1), NightMoves.Raised));
+            Assert.AreEqual(1 + NightMoveNumbers.RaiseHeatOf(1), rise, .01f);
             Assert.AreEqual(-PoliceNumbers.CalmNight, Line(g, "Calm night"), .01f);
         }
 

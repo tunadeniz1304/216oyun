@@ -18,6 +18,22 @@ Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 
 
 Sonuçlar #1010 ölçümüyle aynı: #1129 yalnız kasiyeri değiştirdi, bu botlar kasiyer tutmaz. İşin 30 oyunluk ölçümünde sınırı aşan iki baskın satırı 100 oyunda hedefin içinde.
 
+### Baskın şansı gece içinde değişince (#1161)
+
+29 Aralık 2026. Aynı tohumlar, bot başına 100 oyun, 60 gece; #1162'nin yeni fiyatlarından önce. Şans artık gecenin başındaki ısıya değil o anki ısıya bakar, bankodaki uyarı bahis çarpanlarını sayar, gözcü rüşveti her yerde düşürür.
+
+| Ölçü | Dengeli, önce | Dengeli, sonra | Açgözlü, önce | Açgözlü, sonra |
+| --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %100, gece 17 | %99, gece 17 | %93, gece 31 | %95, gece 31 |
+| 3. mekâna geçen | %99, gece 33 | %98, gece 33 | %25 | %28 |
+| Şehrin bir numarası olan | %80 | %80 | %14 | %17 |
+| 60 geceyi bitiren | %99 | %97 | %74 | %71 |
+| Baskınla biten | %1 | %3 | %26 | %29 |
+| Son kasa, ortanca | $178.816 | $169.817 | $73.734 | $60.164 |
+
+- Baskın iki botta da biraz arttı, ikisi de hedefin içinde: dengelide en çok %10, açgözlüde %20-35.
+- **Yüksek limitin ısısı 1, 2 ve 4 olarak kaldı.** Dengeli bot oyunda 25,8, açgözlü 32,5 kez bastı. Isı artık aynı gece baskın getirebildiği için hamlenin bedeli gerçek oldu, ayrıca artırmaya gerek yok.
+
 ### Hedefin dışında kalan üç satır
 
 Her satır için en çok bir sayı denendi, ikisi de geri alındı:
@@ -385,7 +401,7 @@ Parsel ve basamak dengeyi bozmuyordu. Afiş ve hamleler bedavaya yakındı: dör
 | "High table" bahsi | x1,2 | x1,1 | Dolu salonda müşteri kaybı bahis artışını karşılamıyordu |
 | "Two for one" konforu | +2 | +1 | Etkisi yarılansa da botlar gecelerin yarısından çoğunda onu asıyordu |
 
-- **Yazan bedel gerçek bedeldir:** yüksek limitin ısısı sakin geceyi bozmaz (`Heat.cs`). Bozsaydı gecenin −3'ü de gider, düğmede +1 yazarken 4 ısı gelirdi.
+- **Yazan bedel gerçek bedeldir:** yüksek limitin ısısı sakin geceyi bozmaz (`Heat.cs`). Bozsaydı gecenin −3'ü de gider, düğmede +1 yazarken 4 ısı gelirdi. Isı #1128'den beri mekâna göredir: 1, 2 ve 4.
 - **Neden daha pahalı değil?** +2 ısıyla borçsuz temkinlinin şehrin bir numarası olması %38'e, temkinlinin son kasası $58.164'e indi: yeni araçları kullanan bot, kullanmayandan geri kaldı.
 
 ### Önce ve sonra

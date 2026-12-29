@@ -49,8 +49,7 @@ namespace Casino.EditorTools
         const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         static void Raid()
         {
-            var at = typeof(Police).GetField("raidAt", Private);
-            at.SetValue(G.Find<Police>(), G.Clock);
+            G.Find<Police>().Force();
         }
         static void Close()
         {
