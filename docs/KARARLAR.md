@@ -751,6 +751,7 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Kasa on milyonu geçince `$12.3M` diye kısalır. Şerit sığmayınca (4:3 ekranda büyük yazı) daralır, orada bir milyondan sonra `$1.25M` yazar.
 - Siren ısıyı izler: 0-29 sönük, 30-59 kehribar, 60-79 kırmızı, 80 ve üstünde ya da baskın sürerken dönen alarm. "Fewer flashes" açıkken alarm durgun yanar. Durumu yazı da söyler.
 - Soldaki düğmelerde simge ve ad karenin içindedir. `Rooms` ve `Stats` da 3B simge aldı.
+- Çekmecenin yeri ve ölçüsü sabittir (#1211): soldan 110, sağdan 20 piksel boşluk, 249 piksel yükseklik; kartlar 184x153. Kategori, seçim ve sağ panel bunu değiştirmez, az kart soldan dizilir. Uzun adlı kartta resim küçülür. Sağ panel çekmecenin üstünde biter.
 - Çekmece tek parça vitrindir, sağ üst köşesinde yalnız ✕ durur. Bütün ipuçları en üst katta açılır, kapı düğmesinin arkasında kalmaz.
 - Seçili eşyanın araçları kapı düğmesine binecekse soluna çekilir.
 
