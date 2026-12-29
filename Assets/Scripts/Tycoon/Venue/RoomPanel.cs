@@ -547,7 +547,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- çizim ----------
-        static readonly Color Ink = new(.11f, .27f, .22f), Paper = new(1, .985f, .95f), Street = new(.8f, .76f, .67f), Empty = new(.9f, .86f, .77f);
+        static readonly Color Ink = new Color32(0xCB, 0xD5, 0xE1, 255), Paper = new Color32(0x30, 0x3C, 0x50, 255), Street = new Color32(0x3A, 0x45, 0x58, 255), Empty = new Color32(0x24, 0x2D, 0x3C, 255);
 
         /// Planın ölçeği ve kayması: çizim de tıklama da aynı sayıları kullanır.
         static (float s, float x0, float y0, Rect h) PlanTransform(LayoutData hall, Rect box, float more, float deeper = 0)
@@ -702,7 +702,7 @@ namespace Casino.Tycoon
             void Link(RoomKind a, RoomKind b)
             {
                 if (Neighbour(a).good is not { } good || Area(a) is not { } first || Area(b) is not { } second) return;
-                var c = good ? new Color(.09f, .43f, .24f) : new Color(.68f, .14f, .2f);
+                var c = good ? new Color32(0x86, 0xDB, 0xA9, 255) : new Color32(0xFF, 0xA8, 0xA4, 255);
                 var x = At(first.center.x, h.yMin) + Vector2.down * 16;
                 var y = At(second.center.x, h.yMin) + Vector2.down * 16;
                 Line(c, 4, x + Vector2.up * 10, x, y, y + Vector2.up * 10);

@@ -9,13 +9,13 @@ namespace Casino.Tests
     public class TopBarTests
     {
         // ---------- kontrast ----------
-        const string Panel = "Hud.uss|.panel", Card = "Tycoon/Rooms.uss|.rooms-card", Buy = "Tycoon/Rooms.uss|.btn.rooms-buy", Rent = "Tycoon/Rooms.uss|.rooms-buy-rent";
+        const string Panel = "Tycoon/Core.uss|.panel", Card = "Tycoon/Rooms.uss|.rooms-card", Buy = "Tycoon/Rooms.uss|.btn.rooms-buy", Rent = "Tycoon/Rooms.uss|.rooms-buy-rent";
 
         [TestCase("Tycoon/Debt.uss|.btn.loan-offer.sure", "Tycoon/Debt.uss|.btn.loan-offer.sure")]
         [TestCase("Tycoon/Debt.uss|.loan-free", Panel)]
         [TestCase("Tycoon/Debt.uss|.loan-line", Panel)]
         [TestCase("Tycoon/Debt.uss|.loan-why", Panel)]
-        [TestCase("Tycoon/Debt.uss|.loan-night", "Hud.uss|.btn")]
+        [TestCase("Tycoon/Debt.uss|.loan-night", "Tycoon/Core.uss|.btn")]
         [TestCase("Tycoon/Debt.uss|.btn.loan-offer.off", "Tycoon/Debt.uss|.btn.loan-offer.off")]
         [TestCase("Tycoon/Debt.uss|.btn.loan-offer.off .loan-night", "Tycoon/Debt.uss|.btn.loan-offer.off")]
         [TestCase("Tycoon/Rooms.uss|.rooms-mine", "Tycoon/Rooms.uss|.rooms-mine")]

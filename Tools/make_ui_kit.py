@@ -1,19 +1,16 @@
-"""Yeni arayüzün çerçeve ve casino-chip görselleri (#817): 12 parça.  Çalıştırma: python Tools/make_ui_kit.py
+"""Yeni arayüzün çerçeve görselleri (#817): 9 parça.  Çalıştırma: python Tools/make_ui_kit.py
 
 Çerçeveler gri tonludur ve ortaları saydamdır. Rengi oyunda Kit.uss verir: zemin background-color ile,
-ince kenar tint ile gelir. Böylece aynı parça yeşil de olur bordo da, kenarı mekâna göre değişir.
+ince kenar tint ile gelir. Böylece aynı parça arduvaz da olur yakut da, kenarı mekâna göre değişir.
 Oyun saydamlığı doğrusal ışıkta karıştırır: beyaz burada göründüğünden güçlü, siyah zayıf çıkar.
-Chip renklidir. Kenar payları KitImport.cs'dekiyle aynı olmalı, UiKitTests bakar.
+Casino-chip parçası emekli oldu: simge düz kutuda (Button) durur (#1154). Kenar payları KitImport.cs'dekiyle aynı olmalı, UiKitTests bakar.
 """
 import os
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Resources', 'UI', 'Sprites')
 K = 2    # dosyada 2 piksel = ekranda 1 birim (1080p'de 1 piksel, 4K'da 2)
 S = 4    # yumuşak kenar: dört kat büyük çizilir, sonra küçülür
-
-IVORY, IVORY_DARK = (240, 226, 196), (196, 172, 128)
-OXBLOOD, OXBLOOD_DARK, OXBLOOD_LIGHT = (122, 34, 46), (74, 18, 28), (158, 52, 64)
 
 
 class Frame:
@@ -88,49 +85,9 @@ def frame(name, radius, state='', rim=2.0, lip=0.0, line=False):
     f.save(name + state)
 
 
-def chip(state='', size=96, inserts=8):
-    """Bordo casino-chip: fildişi parçalı kenar, koyu göbek. Simge göbeğe, rozet sağ üste gelir."""
-    n = size * K * S; u = n / 100                               # 100'lük ölçü
-    im = Image.new('RGBA', (n, n), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-
-    def disc(r, color, dy=0.0): d.ellipse((n / 2 - r * u, n / 2 - r * u + dy * u, n / 2 + r * u, n / 2 + r * u + dy * u), fill=color)
-
-    def lit(c):
-        """Üstüne gelince beyaza doğru açılır, basılınca kararır. Çarpınca fildişi sararıyordu."""
-        if state == 'Hover': return tuple(round(v + (255 - v) * .08) for v in c) + (255,)
-        return tuple(round(v * (.80 if state == 'Pressed' else 1)) for v in c) + (255,)
-
-    disc(49.5, lit(OXBLOOD_DARK)); disc(48.5, lit(OXBLOOD))
-    step = 360 / inserts
-    for k in range(inserts):
-        a = k * step - 90
-        box = (n / 2 - 48.5 * u, n / 2 - 48.5 * u, n / 2 + 48.5 * u, n / 2 + 48.5 * u)
-        d.pieslice(box, a - step * .27, a + step * .27, fill=lit(IVORY_DARK))
-        d.pieslice(box, a - step * .23, a + step * .23, fill=lit(IVORY))
-    disc(37.5, lit(IVORY_DARK)); disc(36, lit(OXBLOOD_DARK)); disc(34.5, lit(OXBLOOD_DARK if state == 'Pressed' else OXBLOOD))
-    disc(33.5, lit((92, 24, 36)))
-
-    # üstten ışık, alttan gölge: chip düz durmaz
-    shade = Image.new('L', (1, n))
-    for y in range(n): shade.putpixel((0, y), round(255 * max(0, y / n - .5) * .62))
-    glow = Image.new('L', (1, n))
-    for y in range(n): glow.putpixel((0, y), round(255 * max(0, .5 - y / n) * (.10 if state == 'Pressed' else .34)))
-    round_ = im.getchannel('A')
-    for tone, line in ((0, shade), (255, glow)):
-        a = ImageChops.multiply(round_, line.resize((n, n)))
-        im.alpha_composite(Image.merge('RGBA', (Image.new('L', (n, n), tone),) * 3 + (a,)))
-    if state != 'Hover':
-        done(im, size * K, 'Chip' + state); return
-    ring = Image.new('L', (n, n), 0); r = ImageDraw.Draw(ring)
-    r.ellipse((n / 2 - 36 * u, n / 2 - 36 * u, n / 2 + 36 * u, n / 2 + 36 * u), outline=255, width=round(2 * u))
-    warm = Image.new('RGBA', (n, n), (255, 236, 190, 255)); warm.putalpha(ring.filter(ImageFilter.GaussianBlur(.5 * u))); im.alpha_composite(warm)
-    done(im, size * K, 'ChipHover')
-
-
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for s in ('', 'Hover'): frame('Capsule', 20, s)
     frame('Tray', 18, rim=3, line=True)
     for s in ('', 'Hover', 'Pressed'): frame('Card', 12, s)
     for s in ('', 'Hover', 'Pressed'): frame('Button', 12, s, lip=4)
-    for s in ('', 'Hover', 'Pressed'): chip(s)
