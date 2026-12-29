@@ -20,7 +20,8 @@ namespace Casino.Tycoon
                 var row = TycoonHud.Box("kit-show-row " + Edges[i], tray);
                 foreach (var s in States[..2]) Text("34/60", TycoonHud.Box("kit-capsule kit-show-capsule " + s, row, true));
                 foreach (var s in States) Text("Roulette", TycoonHud.Box("kit-card kit-show-card " + s, row, true));
-                foreach (var s in States) Icon(Ico.People, TycoonHud.Box("kit-chip " + s, row, true));
+                foreach (var s in States) Icon(Ico.People, TycoonHud.Box("kit-tile " + s, row, true));
+                Icon(Ico.Tables, TycoonHud.Box("kit-tile kit-on", row, true));
             }
             var last = TycoonHud.Box("kit-show-row", tray);
             foreach (var s in States) Text("Open doors", TycoonHud.Box("kit-button kit-main kit-show-button " + s, last, true));
@@ -31,6 +32,6 @@ namespace Casino.Tycoon
             close.RegisterCallback<ClickEvent>(_ => TycoonHud.I.CloseWindow());
         }
         static void Text(string t, VisualElement into) => into.Add(Hud.Text(t, "kit-show-text"));
-        static void Icon(Ico i, VisualElement into) => into.Add(new Icon(i, 34));
+        static void Icon(Ico i, VisualElement into) => into.Add(new Icon(i, 48));
     }
 }

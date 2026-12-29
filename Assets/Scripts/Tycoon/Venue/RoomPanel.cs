@@ -63,7 +63,9 @@ namespace Casino.Tycoon
             var plan = planView = new Drawing(0, Plan, true);
             left.Add(plan);
             plan.AddToClassList("rooms-plan");
-            plan.Add(Hud.Text("Main hall", "rooms-hall"));
+            var hallName = Hud.Text("Main hall", "rooms-hall");
+            if (Spread) (hallName.style.top, hallName.style.right) = (Length.Percent(51), Length.Percent(16)); // odalar dört yanda: salon ortada kalır
+            plan.Add(hallName);
             BindPlan(plan);
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
@@ -545,7 +547,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- çizim ----------
-        static readonly Color Ink = new(.11f, .27f, .22f), Paper = new(1, .985f, .95f), Street = new(.8f, .76f, .67f), Empty = new(.9f, .86f, .77f);
+        static readonly Color Ink = new Color32(0xCB, 0xD5, 0xE1, 255), Paper = new Color32(0x30, 0x3C, 0x50, 255), Street = new Color32(0x3A, 0x45, 0x58, 255), Empty = new Color32(0x24, 0x2D, 0x3C, 255);
 
         /// Planın ölçeği ve kayması: çizim de tıklama da aynı sayıları kullanır.
         static (float s, float x0, float y0, Rect h) PlanTransform(LayoutData hall, Rect box, float more, float deeper = 0)
@@ -553,10 +555,10 @@ namespace Casino.Tycoon
             var h = HallPlan.Hall(hall);
             if (HallPlan.Spread(hall))
             {
-                // Solda dükkân, sağda ve arkada parseller.
-                float out3 = HallPlan.Wall + HallPlan.DepthOf(hall) + deeper, wide = h.width + more + out3 + HallPlan.ShopOut + 2.3f, tall = h.height + out3 + .7f;
+                // Önde dükkân, sağda ve arkada parseller.
+                float out3 = HallPlan.Wall + HallPlan.DepthOf(hall) + deeper, wide = h.width + more + out3 + 2.3f, tall = h.height + out3 + HallPlan.ShopOut + .7f;
                 float k = Mathf.Min(box.width / wide, box.height / tall);
-                return (k, (box.width - wide * k) / 2 + (1.95f + HallPlan.ShopOut) * k, (box.height - tall * k) / 2 + (.35f + out3) * k, h);
+                return (k, (box.width - wide * k) / 2 + 1.95f * k, (box.height - tall * k) / 2 + (.35f + out3) * k, h);
             }
             const float road = 1.6f, pad = .35f;
             float bottom = h.yMin - HallPlan.Wall - HallPlan.DepthOf(hall) - deeper;
@@ -612,7 +614,7 @@ namespace Casino.Tycoon
             var (s, x0, y0, h) = PlanTransform(Hall, box, more, deeper);
             const float road = 1.6f, pad = .35f;
             bool spread = Spread;
-            float bottom = spread ? h.yMin : h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall);
+            float bottom = spread ? h.yMin - HallPlan.ShopOut : h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall);
             float top = spread ? h.yMax + HallPlan.Wall + HallPlan.DepthOf(Hall) : h.yMax;
             Rect Aside(Rect r) => spread && more > 0 && r.xMin > h.xMax - .01f ? new Rect(r.x + more, r.y, r.width, r.height) : r;
             Vector2 At(float x, float z) => new(x0 + (x - h.xMin) * s, y0 + (h.yMax - z) * s);
@@ -635,7 +637,7 @@ namespace Casino.Tycoon
 
             p.lineCap = LineCap.Butt;
             p.lineJoin = LineJoin.Miter;
-            float street = h.xMin - (spread ? HallPlan.ShopOut : 0);
+            float street = h.xMin;
             Fill(Rect.MinMaxRect(street - road - pad * .5f, bottom, street - .45f, top), Street);
             for (float z = bottom + .4f; z < top - .6f; z += 1.2f) Line(Paper, 3, At(street - road / 2 - .35f, z), At(street - road / 2 - .35f, z + .6f));
 
@@ -648,11 +650,11 @@ namespace Casino.Tycoon
             // 1. mekânda her kenarın kendi yeri vardır (#986)
             var strips = new List<Rect>();
             if (spread)
-                foreach (int edge in new[] { HallPlan.AtLeft, HallPlan.AtBack, HallPlan.AtRight })
+                foreach (int edge in new[] { HallPlan.AtFront, HallPlan.AtBack, HallPlan.AtRight })
                 {
-                    if (edge == HallPlan.AtLeft)
+                    if (edge == HallPlan.AtFront)
                     {
-                        strips.Add(new Rect(street, -HallPlan.ShopWidth / 2, HallPlan.ShopOut, HallPlan.ShopWidth));
+                        strips.Add(new Rect(h.xMin, bottom, HallPlan.ShopWidth, HallPlan.ShopOut));
                         continue;
                     }
                     var side = HallPlan.PlainHall(Hall, edge);
@@ -700,7 +702,7 @@ namespace Casino.Tycoon
             void Link(RoomKind a, RoomKind b)
             {
                 if (Neighbour(a).good is not { } good || Area(a) is not { } first || Area(b) is not { } second) return;
-                var c = good ? new Color(.09f, .43f, .24f) : new Color(.68f, .14f, .2f);
+                var c = good ? new Color32(0x86, 0xDB, 0xA9, 255) : new Color32(0xFF, 0xA8, 0xA4, 255);
                 var x = At(first.center.x, h.yMin) + Vector2.down * 16;
                 var y = At(second.center.x, h.yMin) + Vector2.down * 16;
                 Line(c, 4, x + Vector2.up * 10, x, y, y + Vector2.up * 10);
