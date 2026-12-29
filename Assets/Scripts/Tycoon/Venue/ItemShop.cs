@@ -147,6 +147,7 @@ namespace Casino.Tycoon
         public static string Gist(ItemData d)
         {
             if (HouseEdge.Of(d.type) != null) return $"{Count(Seats(d), "seat")}, keeps {EdgePanel.Percent(HouseEdge.Edge(d))}";
+            if (ClubMoneyNumbers.Income(d.type) > 0) return ClubMoneyNumbers.ExtraDecorShort;
             return Zones.Radius(d.type) <= 0 ? "" : (d.type == "camera" ? "Watches " : "Reaches ") + Meters(d.type);
         }
         /// Karttaki ikinci satır: gecelik gider ve bozulma. İkisi de yoksa oyunu kimin sevdiği.
@@ -161,6 +162,7 @@ namespace Casino.Tycoon
         {
             var all = new List<string>();
             if (ItemPacks.Does(d.type) is { } does) all.Add(does);
+            if (ClubMoneyNumbers.Income(d.type) > 0) all.Add(ClubMoneyNumbers.ExtraDecorHint);
             if (HouseEdge.Of(d.type) != null)
             {
                 if (d.type == "slot") all.Add($"{Count(Mathf.RoundToInt(d.len), "machine")} in a row.");
@@ -190,6 +192,21 @@ namespace Casino.Tycoon
             if (!IsClock(type) || clockHinted) return false;
             clockHinted = true;
             return true;
+        }
+
+        /// Bu çalışan eşya, türünün para kazanan ilk ItemStat.most tanesinin dışında mı? Küçük gelir makinelerinde 3. ve sonrası dekor olur (#1162).
+        public static bool ExtraDecor(Game g, ItemData d)
+        {
+            if (d == null || ClubMoneyNumbers.Income(d.type) <= 0) return false;
+            if (ItemStats.Of(d.type) is not { most: > 0 } r || g?.Venue?.hall is not { } hall) return false;
+            if (g.OutOfUse(d) != null) return false;
+            int before = 0;
+            foreach (var i in hall.items)
+            {
+                if (d.id != 0 && i.id == d.id) break;
+                if (i.type == d.type && g.OutOfUse(i) == null) before++;
+            }
+            return before >= r.most;
         }
 
         /// Üstüne gelinen kartın eşyası, salonda en çok işe yarayacağı yerde. ZoneView alanını çizer. Yoksa null.

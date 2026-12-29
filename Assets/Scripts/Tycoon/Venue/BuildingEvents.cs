@@ -13,10 +13,10 @@ namespace Casino.Tycoon
         public const int WheelTrust = 5;
         // 2.5 tesisat: eski borularla ihtimal iki katıdır (VenueNumbers.BurstsWithOldPipes)
         public const float PipeChance = .04f, PipeSeconds = 25;
-        // Bedeller üç mekânın gecelik kârıyla orantılı (#547, #652).
-        public static readonly int[] Plumber = { 60, 270, 1200 };
+        // Bedeller üç mekânın gecelik kârıyla orantılı (#547, #652, #1162: docs/DENGE.md #1010 kârı $850/$4.122/$18.918).
+        public static readonly int[] Plumber = { 90, 400, 2050 };
         // 2.6 komşu
-        public static readonly int[] Soundproofing = { 230, 1100, 4800 }, Gift = { 60, 270, 1200 };
+        public static readonly int[] Soundproofing = { 350, 1650, 8250 }, Gift = { 90, 400, 2050 };
         public const int GiftNights = 7, NoiseHeat = 8;
         // 2.8 kira
         public const float RaiseShare = .2f;
@@ -27,7 +27,8 @@ namespace Casino.Tycoon
         public static readonly int[] GoodNight = { 200, 400, 1000 };
         /// Pazarlığın tutma ihtimali itibarın yüzdesidir, bu sınırlar içinde.
         public const float HaggleLeast = .1f, HaggleMost = .9f;
-        public static readonly int[] BuildingPrice = { 1500, 6000, 15000 };
+        /// #1162: bina bedeli de kira gibi büyür; 2. ve 3. mekânda kendini yine ~14-30 gecede çıkarır.
+        public static readonly int[] BuildingPrice = { 1500, 9000, 26000 };
         /// Öneri (#688): ev sahibi binayı adı iyi olana satar. İtibar 50'de %35, 100'de %60. Eskiden hep %50 idi, pazarlıktan her zaman iyiydi.
         public static float SellChance(float reputation) => Mathf.Clamp(.1f + reputation / 200, .1f, .6f);
 

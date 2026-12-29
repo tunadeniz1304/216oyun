@@ -281,7 +281,16 @@ namespace Casino.EditorTools
                 sim.Run(Tuning.NightLength); sim.Close();
                 sum += p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks + sim.Food;
                 float full = Mathf.Clamp01(sim.Guests.Count / (11f - Tier));
-                foreach (var type in ClubMoneyNumbers.Types) if (Hall.items.Exists(d => d.type == type && g.OutOfUse(d) == null)) sum += ClubMoneyNumbers.Income(type) * full;
+                foreach (var type in ClubMoneyNumbers.Types)
+                {
+                    int count = 0, most = ItemStats.Of(type) is { most: > 0 } stat ? stat.most : ClubMoneyNumbers.Most;
+                    foreach (var d in Hall.items)
+                    {
+                        if (d.type != type || g.OutOfUse(d) != null) continue;
+                        if (++count >= most) break;
+                    }
+                    sum += count * ClubMoneyNumbers.Income(type) * full;
+                }
             }
             return (float)(sum / seeds) - Service.FoodDue(g);
         }

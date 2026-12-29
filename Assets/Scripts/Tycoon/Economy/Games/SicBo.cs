@@ -6,11 +6,12 @@ using static UnityEngine.Mathf;
 namespace Casino.Tycoon
 {
     /// Sic Bo (#967): üç zarın toplamı. Küçük 4-10, büyük 11-17; üçlü (üç zar da aynı) gelirse ikisi de kaybeder.
-    /// Bahis 1'e 1 öder, kasanın payı 1/36 yani %2,78'dir. Tek kural olduğu için ayar düğmesi yoktur.
+    /// Bahis 1'e 1 öder. Denge turunda kasa payı %8,3'e çekildi (#1162): eski %2,8 kulüpte krupiye maaşını karşılamıyordu.
+    /// Tek kural olduğu için ayar düğmesi yoktur.
     public class SicBoPack : GamePack
     {
         public const string Id = "sicbo";
-        public const float Edge = 1f / 36f;
+        public const float Edge = 1f / 12f;
 
         public override string Key => Id;
         public override string EnglishName => "Sic Bo";

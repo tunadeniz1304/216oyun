@@ -79,6 +79,13 @@ namespace Casino.Tycoon
         /// Bu mekâna balina gelir mi? Kumarhaneye hep, kulübe yalnız arka kapısı varsa (#1164).
         public bool Comes => G.Venue?.tier == WhaleNumbers.Tier || G.Venue?.tier == WhaleNumbers.ClubTier && BackDoor;
 
+        /// Bu gece balina gelecek mi? Gündüz de aynı gece zarına bakar: aynı tohum aynı sonucu verir.
+        public bool ComingTonight => G.Venue?.tier == WhaleNumbers.Tier && G.Dice("whale").NextDouble() < Chance;
+        /// Telefonun sabah haberi için: gece planlanan geliş henüz gelmediyse ya da gündüz sırada.
+        public bool BookedTonight => G.Phase == Phase.Night ? due >= 0 && !float.IsPositiveInfinity(ComingIn) : ComingTonight;
+        /// Şu anki düzende balinanın beğenip oturabileceği açık bir VIP masa var mı?
+        public bool HasFairTable => G.Find<NightShift>()?.Plan().tables.Exists(t => t.open && t.HasSeat && Likes(t)) ?? false;
+
         // ---------- arka kapı (#933) ----------
         /// Balina tünelden mi gelir? Gizli giriş, müdür odası ve tutulmuş müdür ister; biri yoksa ön kapı ve gazete kuralı işler.
         public bool BackDoor => G.Venue?.tier >= WhaleNumbers.ClubTier && !G.OnBoat && Works(RoomKind.SecretEntrance) && Works(RoomKind.Office) && G.Find<Staff>()?.Has(Role.Manager) == true;

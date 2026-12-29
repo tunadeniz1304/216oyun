@@ -8,8 +8,10 @@ namespace Casino.Tests
     /// #547: Üç mekânda oda fiyatları/kiraları, personel bedelleri ve sabit olay cezalarının gecelik kârla orantılı büyümesi.
     public class VenueScalingTests
     {
-        /// docs/DENGE.md dengeli bot gecelik kârı (1., 2. ve 3. mekân).
+        /// #547/#652 ölçümlerinin kârı; bu turda dokunulmayan dış tablolar hâlâ bu eski tabloya göre sınanıyor.
         static readonly float[] NightlyProfit = { 559f, 2788f, 10996f };
+        /// docs/DENGE.md #1010 dengeli bot gecelik kârı (1., 2. ve 3. mekân). #1162'nin ölçeği bu.
+        static readonly float[] MeasuredProfit = { 850f, 4122f, 18918f };
 
         World oldWorld;
         Crowd oldCrowd;
@@ -122,17 +124,25 @@ namespace Casino.Tests
         public void Staff_wages_fees_and_ads_scale_with_venue()
         {
             Assert.AreEqual(90, StaffTuning.Wage(Role.Guard, 5, 1));
-            Assert.AreEqual(180, StaffTuning.Wage(Role.Guard, 5, 2));
-            Assert.AreEqual(360, StaffTuning.Wage(Role.Guard, 5, 3));
+            Assert.AreEqual(270, StaffTuning.Wage(Role.Guard, 5, 2));
+            Assert.AreEqual(540, StaffTuning.Wage(Role.Guard, 5, 3));
 
-            float fullGuardsCasino = StaffTuning.Wage(Role.Guard, 5, 3) * StaffTuning.Max(Role.Guard) / NightlyProfit[2];
+            // #1162: masa ve bar rolleri eski ölçekte kalır (gelirleri o kadar büyümez); öteki roller güncel kâra göre.
+            Assert.AreEqual(80, StaffTuning.Wage(Role.Dealer, 5, 1));
+            Assert.AreEqual(160, StaffTuning.Wage(Role.Dealer, 5, 2));
+            Assert.AreEqual(320, StaffTuning.Wage(Role.Dealer, 5, 3));
+            Assert.AreEqual(60, StaffTuning.Wage(Role.Bartender, 5, 1));
+            Assert.AreEqual(120, StaffTuning.Wage(Role.Bartender, 5, 2));
+            Assert.AreEqual(240, StaffTuning.Wage(Role.Bartender, 5, 3));
+
+            float fullGuardsCasino = StaffTuning.Wage(Role.Guard, 5, 3) * StaffTuning.Max(Role.Guard) / MeasuredProfit[2];
             TestContext.Out.WriteLine($"Max Guards in Casino: {fullGuardsCasino * 100:0.0}%");
             Assert.GreaterOrEqual(fullGuardsCasino, .1f, "dolu fedai kadrosu (#593: 4 kişi) kumarhanede kârın yanında erimemeli");
 
             int acc2 = StaffTuning.Wage(Role.Accountant, 5, 2);
             int acc3 = StaffTuning.Wage(Role.Accountant, 5, 3);
             Assert.Greater(acc3, acc2);
-            Assert.GreaterOrEqual(acc3 / NightlyProfit[2], .03f, "muhasebeci kumarhanede anlamlı olmalı");
+            Assert.GreaterOrEqual(acc3 / MeasuredProfit[2], .03f, "muhasebeci kumarhanede anlamlı olmalı");
 
             Assert.AreEqual(20, StaffTuning.RefreshPriceOf(1));
             Assert.AreEqual(100, StaffTuning.RefreshPriceOf(2));
@@ -175,11 +185,11 @@ namespace Casino.Tests
         }
 
         // ---------- sabit olay cezaları ----------
-        static void CheckThree(string name, int[] costs, float maxSpread = 1.20f)
+        static void CheckThree(string name, int[] costs, float[] profit, float maxSpread = 1.20f)
         {
             Assert.AreEqual(3, costs.Length, name);
             var ratios = new float[3];
-            for (int i = 0; i < 3; i++) ratios[i] = costs[i] / NightlyProfit[i];
+            for (int i = 0; i < 3; i++) ratios[i] = costs[i] / profit[i];
             float spread = ratios.Max() / ratios.Min();
             TestContext.Out.WriteLine($"{name,-18}: ${costs[0],4} ({ratios[0] * 100,4:0.0}%) | ${costs[1],5} ({ratios[1] * 100,4:0.0}%) | ${costs[2],5} ({ratios[2] * 100,4:0.0}%) | spread {spread:0.00}");
             Assert.Less(ratios[0], .50f, $"{name}: 1. mekânda tek gece kârının yarısını aşmamalı");
@@ -190,19 +200,21 @@ namespace Casino.Tests
         [Test]
         public void Fixed_event_penalties_stay_proportional_across_venues()
         {
-            CheckThree("1.3 Damage", HallTuning.Damage);
-            CheckThree("2.5 Plumber", BuildingNumbers.Plumber);
-            CheckThree("2.6 Soundproofing", BuildingNumbers.Soundproofing);
-            CheckThree("2.6 Gift", BuildingNumbers.Gift);
-            CheckThree("3.4 Doctor", StaffEventTuning.Doctor);
-            CheckThree("3.5 Parts", StaffEventTuning.Parts);
-            CheckThree("5.1 Haydar", PoliceNumbers.Haydar);
-            CheckThree("8.1 Cut", RivalNumbers.Cut);
-            CheckThree("8.1 Advertise", RivalNumbers.Advertise);
-            CheckThree("8.2 Notice", RivalNumbers.Notice);
-            CheckThree("8.4 Stake", RivalNumbers.Stake);
-            CheckThree("9.1 Screen", CityTuning.Screen);
-            CheckThree("9.2 Hush", CityTuning.Hush);
+            // #1162: bu turda güncellenen kendi kalemlerimiz güncel kâra göre.
+            CheckThree("2.5 Plumber", BuildingNumbers.Plumber, MeasuredProfit);
+            CheckThree("2.6 Soundproofing", BuildingNumbers.Soundproofing, MeasuredProfit);
+            CheckThree("2.6 Gift", BuildingNumbers.Gift, MeasuredProfit);
+            CheckThree("3.4 Doctor", StaffEventTuning.Doctor, MeasuredProfit);
+            CheckThree("3.5 Parts", StaffEventTuning.Parts, MeasuredProfit);
+            CheckThree("5.1 Haydar", PoliceNumbers.Haydar, MeasuredProfit);
+            // Dış dosyalardaki tablolar bu işin kapsamı dışında; kendi eski ölçüm tablolarıyla sınanmayı sürdürür.
+            CheckThree("1.3 Damage", HallTuning.Damage, NightlyProfit);
+            CheckThree("8.1 Cut", RivalNumbers.Cut, NightlyProfit);
+            CheckThree("8.1 Advertise", RivalNumbers.Advertise, NightlyProfit);
+            CheckThree("8.2 Notice", RivalNumbers.Notice, NightlyProfit);
+            CheckThree("8.4 Stake", RivalNumbers.Stake, NightlyProfit);
+            CheckThree("9.1 Screen", CityTuning.Screen, NightlyProfit);
+            CheckThree("9.2 Hush", CityTuning.Hush, NightlyProfit);
             // 9.3 dersi artık sabit değil, eğitim bedelinden gelir: FairPricesTests
 
             // 8.5 Bedava çay yalnız 1. ve 2. mekânda
@@ -211,6 +223,19 @@ namespace Casino.Tests
             float t2 = RivalNumbers.Treat[1] / NightlyProfit[1];
             TestContext.Out.WriteLine($"{"8.5 Treat",-18}: ${RivalNumbers.Treat[0],4} ({t1 * 100,4:0.0}%) | ${RivalNumbers.Treat[1],5} ({t2 * 100,4:0.0}%)");
             Assert.LessOrEqual(Mathf.Max(t1, t2) / Mathf.Min(t1, t2), 1.20f);
+        }
+
+        /// #1162: kumarhane kârı büyüdükten sonra maaş ve cezalar yine hissedilir payda kalmalı.
+        [Test]
+        public void Casino_fixed_penalties_and_wages_keep_their_share_of_the_measured_profit()
+        {
+            float profit = MeasuredProfit[2];
+            Assert.That(PoliceNumbers.Haydar[2] / profit, Is.InRange(.18f, .25f));
+            Assert.That(PoliceNumbers.TaxFine[2] / profit, Is.InRange(.18f, .25f));
+            Assert.That(PoliceNumbers.Lawyer[2] / profit, Is.InRange(1.85f, 2.20f));
+            Assert.That(PoliceNumbers.RobberyMost[2] / profit, Is.InRange(2.7f, 3.3f), "soyguncu üç gecelik kârdan fazlasını taşımamalı");
+            Assert.That(StaffTuning.Wage(Role.Guard, 5, 3) * StaffTuning.Max(Role.Guard) / profit, Is.GreaterThanOrEqualTo(.10f));
+            Assert.That(StaffTuning.Wage(Role.Accountant, 5, 3) / profit, Is.GreaterThanOrEqualTo(.03f));
         }
 
         [TestCase(1)]

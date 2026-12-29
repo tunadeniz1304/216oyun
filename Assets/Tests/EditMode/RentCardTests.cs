@@ -36,7 +36,7 @@ namespace Casino.Tests
             Assert.AreEqual(.6f, bargain.chance);
             Assert.AreEqual("Rent +30%", bargain.failNote);
             var offer = events.Card.choices.Find(c => c.key == "buy");
-            Assert.AreEqual(-6000, offer.effects[0].amount);
+            Assert.AreEqual(-9000, offer.effects[0].amount);
             Assert.AreEqual(.4f, offer.chance.Value, .001f, "itibar 60");
             Assert.AreEqual("Rent +20%", offer.failNote);
             Assert.AreEqual("Offer to buy the building", Label("buy"));
