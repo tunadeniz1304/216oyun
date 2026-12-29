@@ -51,15 +51,16 @@ namespace Casino.Tests
             Assert.IsFalse(Fatigue.On);
         }
 
-        [Test] public void A_short_wait_is_free_and_a_long_one_costs_mood()
+        [Test] public void A_short_wait_pleases_and_a_long_one_does_not()
         {
             var line = new PayLine(new[] { 3 });
             Assert.AreEqual(0, line.Join(10));
-            Assert.AreEqual(0, line.Join(10), "tek kişi bekletir, keyif kaçmaz");
+            Assert.AreEqual(0, line.Join(10), "tek kişi bekletir, sevinci azalmaz");
             float last = 0;
             for (int i = 0; i < 30; i++) { float lost = line.Join(10); Assert.GreaterOrEqual(lost, last); last = lost; }
-            Assert.AreEqual(PayLine.MoodMost, last);
-            Assert.That(line.Shame, Is.InRange(.5f, PayLine.ReputationMost));
+            Assert.AreEqual(1, last);
+            Assert.AreEqual(0, line.Mood(last), "en uzun bekleyen bile keyif kaybetmez");
+            Assert.AreEqual(PayLine.Quick, line.Mood(0));
             Assert.AreEqual(0, line.Join(200), "sıra erir");
         }
 
@@ -75,7 +76,7 @@ namespace Casino.Tests
         {
             var line = new PayLine(new List<int>());
             for (int i = 0; i < 50; i++) Assert.AreEqual(0, line.Join(1));
-            Assert.AreEqual(0, line.Shame);
+            Assert.AreEqual(0, line.Mood(0));
         }
 
         [Test] public void Only_working_desks_count()
@@ -86,22 +87,51 @@ namespace Casino.Tests
             Assert.IsEmpty(g.Find<NightShift>().Plan().tellers);
         }
 
-        [Test] public void The_report_has_one_line_about_it()
+        [Test] public void The_long_line_is_heard_at_the_door_and_costs_no_reputation()
         {
             Open(2, 1);
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             var sim = g.Find<NightShift>().Sim;
             foreach (var guest in sim.Bring(GuestType.Local, 30, gap: 0)) { guest.hands = 1; sim.SendAway(guest, Leave.Done); }
             float worst = sim.Guests.Min(x => x.mood), best = sim.Guests.Max(x => x.mood);
-            Assert.AreEqual(PayLine.MoodMost, best - worst, .01f);
-            Assert.IsTrue(GuestMind.Of(sim.Guests.First(x => x.queued > 7), sim.Plan.FeltComfort).Exists(r => r.text == PayLine.Why));
+            Assert.AreEqual(PayLine.Quick, best - worst, .01f);
+            Assert.IsTrue(GuestMind.Of(sim.Guests.First(x => x.lineShare > .9f), sim.Plan.FeltComfort).Exists(r => r.text == PayLine.Why));
             Assert.IsFalse(sim.Guests.Exists(x => GuestMind.Of(x, sim.Plan.FeltComfort).Exists(r => r.text == "Upset by a fight")));
             g.SkipNight();
             Assert.Greater(g.Report.heard.Find(h => h.text == "The cash desk line is too long").count, 5);
-            var lines = g.Report.lines.Where(l => l.why == PayLine.Why).ToList();
-            Assert.AreEqual(1, lines.Count);
-            Assert.AreEqual(Stat.Reputation, lines[0].stat);
-            Assert.That(lines[0].amount, Is.InRange(-PayLine.ReputationMost, -.1f));
+            Assert.IsFalse(g.Report.lines.Exists(l => l.why == PayLine.Why));
+        }
+
+        /// Dolu salonda ortalama keyif. Aynı tohumlar, böylece fark yalnız kasiyerden gelir.
+        static float Mood(int tier, float comfort, params int[] skills)
+        {
+            string[] hall = tier == 2 ? new[] { "hilo", "barbut", "barbut", "roulette", "blackjack", "slot" }
+                : new[] { "hilo", "barbut", "barbut", "roulette", "roulette", "blackjack", "blackjack", "slot", "slot", "poker" };
+            float sum = 0;
+            const int nights = 24;
+            for (int s = 0; s < nights; s++)
+            {
+                // Kasiyerin konforu Staff.Effects ile aynı hesap
+                var plan = new NightPlan { seed = 1000 + s * 7919, tier = tier, trust = 60, comfort = comfort + skills.Sum(x => StaffTuning.CashierComfort + StaffTuning.PerSkill * x), tellers = skills.ToList() };
+                for (int i = 0; i < hall.Length; i++) plan.tables.Add(new GameTable { id = i + 1, type = hall[i], seats = 5, edge = .04f });
+                plan.guests = NightNumbers.Capacity(plan.tables.Sum(t => t.seats));
+                var sim = new NightSim(plan);
+                while (sim.Time < Tuning.NightLength - .001f) sim.Run(.5f);
+                sim.Close();
+                sum += sim.Mood;
+            }
+            return sum / nights;
+        }
+
+        /// Kasiyer almak hiçbir salonda kasiyersizden kötü değil, konforu sınırda olanda da; ikincisi yine fark ettirir (#1129).
+        [Test] public void Hiring_cashiers_never_makes_the_hall_worse([Values(2, 3)] int tier, [Values(20, 200)] int comfort)
+        {
+            float none = Mood(tier, comfort), low = Mood(tier, comfort, 1);
+            Assert.Greater(low, none, "tek acemi");
+            Assert.GreaterOrEqual(Mood(tier, comfort, 5), low, "yetenek");
+            float two = Mood(tier, comfort, 3, 3);
+            Assert.Greater(two, Mood(tier, comfort, 3) + .3f, "ikinci kasiyer");
+            Assert.GreaterOrEqual(Mood(tier, comfort, 3, 3, 3, 3), two, "dört kasiyer");
         }
     }
 }
