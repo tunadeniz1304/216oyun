@@ -59,7 +59,7 @@ namespace Casino.Tycoon
             Role.Bartender => "opens the bar and sells drinks.",
             Role.Doorman => "turns away cheats and undercover police.",
             Role.Manager => "keeps your old venue open and earning.",
-            Role.Accountant => $"lowers rent and electricity a little. Paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more, tax bribes add no Heat. Also tidies up the books: skill 1 gives 55%, skill 5 gives 90% (fine and Heat +4 if it fails).",
+            Role.Accountant => $"lowers rent and electricity a little. The big help is with bribes: paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more, tax bribes add no Heat. Also tidies up tax books: {Percent(PoliceNumbers.BooksChance(1))} chance at skill 1, {Percent(PoliceNumbers.BooksChance(MaxLevel))} at skill {MaxLevel}. If it fails, the fine doubles and Heat +{PoliceNumbers.BooksHeat}.",
             Role.Cashier => "pays leaving guests at the cash desk, one at each window. Guests like a short line.",
             _ => "draws guests to your stage."
         };
@@ -75,7 +75,7 @@ namespace Casino.Tycoon
             Role.Bartender => "Better bartenders sell more drinks",
             Role.Doorman => "Better doormen turn away more trouble",
             Role.Manager => "Better managers earn more at your old venue",
-            Role.Accountant => "Better accountants lower bills and tidy tax books",
+            Role.Accountant => "Better accountants cut bills and tidy books",
             Role.Cashier => "Better cashiers keep guests more comfortable",
             _ => "Better performers draw more guests"
         };
