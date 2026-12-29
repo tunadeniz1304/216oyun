@@ -1,0 +1,37 @@
+/* Assets/Resources/UI/Kit.uss dosyasının karşılığı. Kural ve sıra aynı. */
+/* Yeni arayüzün parçaları (#817, #1154). Theme.tss içinden gelir, her ekranda hazırdır: öğeye yalnız sınıfı ver.
+   Görseller UI/Sprites içinde, Tools/make_ui_kit.py üretir. Çerçeveler gridir: zemini background-color, ince kenarı --kit-edge boyar.
+   Burada yalnız görünüş var; yer, boşluk ve yazı boyu ekranın kendi .uss dosyasında kalır.
+   .btn, .card ve .panel ile birlikte kullanma: onlar kendi zeminini ve kenarını çizer.
+   Tokens.uss bu dosyadan önce gelmez, o yüzden 1B paletinin değerleri burada düz yazar. */
+
+/* Mekânın ince kenarı. Ekranın en dışına bir kez verilir, içindeki bütün parçalar uyar. Verilmezse pirinç. */
+.kit-brass { --kit-edge: #DDBB78; }
+.kit-copper { --kit-edge: #DE966A; }
+.kit-gold { --kit-edge: #FFD465; }
+
+.kit-capsule, .kit-tray, .kit-card, .kit-button, .kit-tile { --tint: var(--kit-edge, #DDBB78); background-color: #1B222E; color: #F1F5F9; border-width: 0; }
+.kit-capsule { min-width: 44px; min-height: 44px; border-radius: 20px; --sprite: var(--sprite-Capsule); }
+.kit-tray { min-width: 40px; min-height: 40px; border-radius: 18px; --sprite: var(--sprite-Tray); }
+.kit-card { min-width: 28px; min-height: 28px; border-radius: 12px; background-color: #242D3C; --sprite: var(--sprite-Card); }
+.kit-button { min-width: 36px; min-height: 36px; border-radius: 12px; --sprite: var(--sprite-Button); }
+
+.kit-capsule:hover, .kit-capsule.kit-over { --sprite: var(--sprite-CapsuleHover); }
+.kit-card:hover, .kit-card.kit-over { --sprite: var(--sprite-CardHover); }
+.kit-button:hover, .kit-button.kit-over { --sprite: var(--sprite-ButtonHover); }
+.kit-card:active, .kit-card.kit-down { --sprite: var(--sprite-CardPressed); }
+.kit-button:active, .kit-button.kit-down { --sprite: var(--sprite-ButtonPressed); }
+
+/* Zemin renkleri: gecenin tek ana düğmesi yakut, seçili olan kehribar, kapalı olan soluk */
+.kit-main { background-color: #9E2436; color: #F1F5F9; }
+.kit-on { background-color: #E0A83E; color: #151A23; }
+.kit-off, .kit-off:hover, .kit-off:active { background-color: #1F2733; color: #CBD5E1; --tint: #46556C; }
+.kit-button.kit-off:hover, .kit-button.kit-off:active { --sprite: var(--sprite-Button); }
+.kit-card.kit-off:hover, .kit-card.kit-off:active { --sprite: var(--sprite-Card); }
+
+/* Simge kutusu: soldaki ray ve inşa grupları. İçine 3B çizilmiş simge (Icons/) oturur, arkasında kumar fişi yoktur (#1154).
+   Kenarı seçilene kadar sönüktür, seçili olan kehribardır. */
+.kit-tile { width: 72px; height: 72px; min-width: 48px; min-height: 48px; border-radius: 12px; background-color: #242D3C; --sprite: var(--sprite-Button); --tint: #6A7D9E; align-items: center; justify-content: center; }
+.kit-tile:hover, .kit-tile.kit-over { background-color: #303C50; --sprite: var(--sprite-ButtonHover); --tint: var(--kit-edge, #DDBB78); }
+.kit-tile:active, .kit-tile.kit-down { --sprite: var(--sprite-ButtonPressed); }
+.kit-tile.kit-on, .kit-tile.kit-on:hover { background-color: #3D3320; color: #F1F5F9; --tint: #E0A83E; }

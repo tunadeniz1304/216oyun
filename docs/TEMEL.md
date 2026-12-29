@@ -2,6 +2,8 @@
 
 House Edge'e yeni bir sistem (personel, oda, ısı, olay…) nasıl eklenir? Kısa cevap: **bir dosya yaz, bitti.** Oyun o dosyayı kendiliğinden bulur. `Game.cs`, `Hud.cs` ve sahne değişmez.
 
+Arayüzü Unity açmadan görmek ve düzenlemek için: [ui-export](../ui-export/README.md).
+
 ## 10 dakikada bir sistem
 
 Örnek: müşterilerin bıraktığı bahşiş. Gece birikir, gece sonunda kasaya girer, toplamı kaydedilir.

@@ -1,0 +1,41 @@
+/* Unity UI Toolkit'in kendi varsayılanları. Yalnız web içindir, oyuna taşınmaz; düzenleme.
+   Oyunda her kutu dikey bir flex'tir, yazı alt satıra inmez, kaydırma çubuğu kendi çizilir. */
+@font-face { font-family: "Inter-SemiBold"; src: url(../assets/fonts/Inter-SemiBold.ttf); }
+@font-face { font-family: "Inter-Regular"; src: url(../assets/fonts/Inter-Regular.ttf); }
+@font-face { font-family: "Bitter-Bold"; src: url(../assets/fonts/Bitter-Bold.ttf); }
+
+/* 9 dilimli kenar resmi ve rengi, miras kalmaz */
+@property --sprite { syntax: "*"; inherits: false; }
+@property --tint { syntax: "*"; inherits: false; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: #151A23 center / 100% 100% no-repeat; }
+main { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(var(--olcek, 1)); color: #1B1B1B; font: 14px "Inter-SemiBold"; user-select: none; -webkit-font-smoothing: antialiased; }
+
+u-sheet { display: contents; }
+u-box, u-label { box-sizing: border-box; position: relative; min-width: 0; min-height: 0; border: 0 solid transparent; background: center / 100% 100% no-repeat; overflow-wrap: break-word; paint-order: stroke fill; }
+u-box { display: flex; flex-direction: column; flex-shrink: 1; white-space: normal; }
+u-label { display: block; flex-shrink: 0; align-content: var(--valign, start); margin: 4px 4px 2px 2px; padding: 4px 2px 4px 1px; white-space: nowrap; line-height: round(up, 1.209em, 1px); letter-spacing: var(--bold-gap, normal); }
+/* kenar resmi: önce rengi (maskeyle), sonra üstüne resmin gölgesi çarpılır */
+u-box::before, u-box::after { --sprite: inherit; content: ""; position: absolute; inset: 0; border: 0 solid; }
+u-box::before { --tint: inherit; order: -2; background: var(--tint, #FFFFFF); -webkit-mask-box-image: var(--sprite, linear-gradient(transparent, transparent)); }
+u-box::after { order: -1; border-image: var(--sprite); mix-blend-mode: multiply; }
+u-box > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+.unity-ui-document__root { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.unity-scroll-view__content-and-vertical-scroll-container { flex-direction: row; flex-grow: 1; }
+.unity-scroll-view__content-viewport { flex-grow: 1; overflow: auto; scrollbar-width: none; }
+.unity-scroll-view__content-container { flex-shrink: 0; }
+.unity-scroll-view__content-container--horizontal { flex-direction: row; align-self: flex-start; }
+.unity-scroller, .unity-base-slider, .unity-base-slider__input { flex-shrink: 0; }
+.unity-base-slider, .unity-base-slider__input, .unity-base-slider__drag-container { flex-grow: 1; }
+.unity-scroller--horizontal, .unity-base-slider--horizontal { flex-direction: row; }
+.unity-base-slider--vertical { min-width: 24px; }
+.unity-base-slider--horizontal { min-height: 24px; }
+.unity-base-slider__tracker, .unity-base-slider__dragger { position: absolute; }
+.unity-base-slider--vertical .unity-base-slider__tracker { left: 0; right: 0; top: 0; bottom: 0; }
+.unity-base-slider--horizontal .unity-base-slider__tracker { left: 0; right: 0; top: 0; bottom: 0; }
+.unity-base-slider--vertical .unity-base-slider__dragger { left: 3px; width: 18px; }
+.unity-base-slider--horizontal .unity-base-slider__dragger { top: 3px; height: 18px; }
+.unity-text-field { flex-direction: row; flex-shrink: 0; margin: 2px 4px; white-space: nowrap; }
+.unity-base-text-field__input { flex-direction: row; flex-grow: 1; padding: 10px; border-width: 1px; --valign: center; }
+.unity-text-element--inner-input-field-component { flex-grow: 1; margin: 0; padding: 0 2px; }

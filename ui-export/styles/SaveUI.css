@@ -1,0 +1,59 @@
+/* Assets/Resources/UI/Tycoon/SaveUI.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="SaveUI"]) {
+/* Kayıt yuvaları, onay pencereleri ve dönüş özeti (SaveUI). En küçük yazı 18px. */
+
+/* ana menü (#1155): solda duran kart, sağında salon açık kalır. Yuvalar aynı kartın içinde açılır */
+.scrim.he-title { background-color: rgba(0, 0, 0, 0); align-items: flex-start; justify-content: center; }
+.panel.sv-card { width: 464px; max-height: 95%; margin-left: 56px; padding: 26px 30px 20px 30px; }
+.sv-logo { font-size: 50px; letter-spacing: 0.04em; margin: 0; flex-shrink: 0; }
+.sv-sub { font-size: 18px; color: var(--text-soft); margin: 2px 0 16px 0; padding: 0; white-space: normal; flex-shrink: 0; }
+.sv-fiction { font-size: 18px; color: var(--text-soft); margin: 8px 0 0 0; padding: 12px 0 0 0; border-top-width: 1px; border-color: var(--slate-line); white-space: normal; flex-shrink: 0; }
+
+.sv-list { flex-shrink: 1; }
+.sv-page { flex-shrink: 1; transition-property: opacity, translate; transition-duration: 0.18s; }
+.sv-page.sv-enter { opacity: 0; translate: 18px 0; }
+.sv-page > .menu { width: 100%; align-items: flex-start; margin: 0 0 9px 0; padding: 11px 20px 9px 20px; flex-shrink: 0; }
+.sv-page > .menu.sv-go { padding-top: 13px; padding-bottom: 11px; }
+.sv-go-line { font-size: 18px; color: var(--text); margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-page > .menu.sv-back { align-items: center; margin-top: 4px; }
+
+.sv-page-title { font-family: "Bitter-Bold"; font-size: 24px; color: var(--text); margin: 0 0 10px 0; padding: 0; white-space: normal; flex-shrink: 0; }
+.sv-slot { flex-shrink: 0; background-color: var(--card); border-width: 2px; border-color: var(--card-line); border-radius: 11px; padding: 10px 14px 12px 14px; margin-bottom: 9px; }
+.sv-info { flex-grow: 1; flex-shrink: 1; margin-right: 14px; }
+.sv-head { font-family: "Bitter-Bold"; font-size: 20px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
+.sv-time { font-size: 18px; color: var(--text-soft); margin: 1px 0 0 0; padding: 0; white-space: normal; }
+.sv-warn { margin: 4px 0 0 0; white-space: normal; }
+.sv-acts { flex-direction: row; margin: 8px -3px 0 -3px; }
+.he-menus .menu.sv-act { width: auto; flex-grow: 1; flex-basis: 0; padding: 8px 6px 6px 6px; margin: 0 3px; }
+.menu.sv-act .menu-text { font-size: 18px; white-space: nowrap; }
+.he-menus .menu.sv-del { color: var(--alarm); }
+.he-menus .menu.sv-del:hover { border-color: var(--alarm); }
+
+.sv-scrim { align-items: center; justify-content: center; }
+.sv-modal { width: 680px; max-width: 92%; }
+.sv-error { width: 720px; }
+.sv-body { font-size: 19px; color: var(--text); margin: 12px 0 22px 0; padding: 0; white-space: normal; }
+.sv-modal-btns { flex-direction: row; justify-content: space-between; align-items: center; }
+.sv-cancel { min-width: 150px; padding: 10px 22px; }
+.sv-confirm { min-width: 170px; padding: 10px 22px; }
+.btn.sv-confirm.danger { color: var(--alarm); }
+
+.sv-summary { width: 620px; max-width: 92%; }
+.sv-summary-line { font-size: 20px; color: var(--text); margin: 10px 0 0 0; padding: 0; white-space: normal; }
+
+.sv-picker { width: 820px; max-width: 92%; }
+.sv-picker-list { margin-top: 10px; }
+.sv-picker-row { flex-direction: row; align-items: center; justify-content: space-between; background-color: var(--card); border-width: 2px; border-color: var(--card-line); border-radius: 11px; padding: 12px 14px; margin-bottom: 10px; }
+.sv-picker-head { font-family: "Bitter-Bold"; font-size: 20px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
+.sv-picker-time { font-size: 18px; color: var(--text-soft); margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-picker-warn { font-size: 18px; color: var(--alarm); margin: 4px 0 0 0; padding: 0; white-space: normal; }
+.sv-pick-btn { min-width: 150px; flex-shrink: 0; margin: 0; padding: 9px 16px; }
+
+/* yeni oyunun zorluğu */
+.sv-level { flex-direction: row; align-items: center; background-color: var(--card); border-width: 2px; border-color: var(--card-line); border-radius: 11px; padding: 12px 16px; margin-bottom: 10px; }
+.sv-level.main { border-color: var(--amber); }
+.sv-level:hover { background-color: var(--slate-light); border-color: var(--card-over); }
+.sv-level-name { font-family: "Bitter-Bold"; font-size: 22px; color: var(--text); margin: 0; padding: 0; }
+.sv-level-say { font-size: 18px; color: var(--text-soft); margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-level-effect { font-size: 18px; color: var(--text); width: 220px; flex-shrink: 0; margin: 0; padding: 0; white-space: normal; text-align: right; --valign: center; }
+}

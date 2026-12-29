@@ -1,0 +1,21 @@
+/* Assets/Resources/UI/Tycoon/Paper.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="Paper"]) {
+/* Sabah gazetesi (PaperView), 80'lerin bulvar gazetesi gibi: kırmızı künye, noktalı baskı fotoğraf, sararmış kâğıt (#676). Bütün yazılar gerçek yazı. */
+
+.np-dim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(10, 16, 24, 0.78); }
+.np { width: 820px; padding: 24px 40px 28px 40px; background-color: #EFE4C8; background-image: url(../assets/OldPaper.png); background-repeat: repeat repeat; background-size: 512px 512px; color: #2A2622; border-radius: 2px; scale: 0.2 0.2; rotate: -380deg; opacity: 0; transition-property: scale, rotate, opacity; transition-duration: 0.5s, 0.5s, 0.2s; transition-timing-function: ease-out; }
+.np.show { scale: 1 1; rotate: -0.8deg; opacity: 1; }
+.np-mast { font-size: 54px; letter-spacing: 0.03em; margin: 0; padding: 2px 0 6px 0; text-align: center; --valign: center; color: #F7EFDA; background-color: #A8281F; font-family: "Bitter-Bold"; }
+.np-rule { flex-direction: row; justify-content: space-between; margin: 6px 0 12px 0; padding: 4px 2px; border-top-width: 1px; border-bottom-width: 4px; border-color: #2A2622; }
+.np-small { font-size: 18px; margin: 0; padding: 0; color: #5B5346; }
+.np-head { font-family: "Bitter-Bold"; font-size: 46px; margin: 0 0 12px 0; padding: 0; white-space: normal; text-align: center; --valign: center; }
+.np-photo { height: 390px; background-color: #D9CFB8; border-width: 1px; border-color: #2A2622; background-size: cover; --tint: #F0DDB4; }
+.np-dots { flex-grow: 1; background-image: url(../assets/PrintDots.png); background-repeat: repeat repeat; background-size: 64px 64px; }
+.np-text { font-size: 22px; margin: 14px 0 0 0; padding: 0; white-space: normal; }
+.np-tonight { flex-direction: row; align-items: center; margin: 14px 0 0 0; padding: 8px 2px 0 2px; border-top-width: 2px; border-color: #2A2622; }
+.np-tonight-name { font-family: "Bitter-Bold"; font-size: 20px; margin: 0 14px 0 0; padding: 0; color: #A8281F; }
+.np-tonight-text { flex-shrink: 1; font-size: 20px; margin: 0; padding: 0; white-space: normal; }
+.btn.np-next { align-self: center; margin: 18px 0 0 0; padding: 10px 44px; background-color: var(--slate); border-color: var(--amber); border-bottom-color: var(--card-edge); }
+.btn.np-next:hover { background-color: var(--slate-light); }
+.np-next .hint-text { font-size: 19px; margin: 0; padding: 0; color: #F5EFDF; }
+}

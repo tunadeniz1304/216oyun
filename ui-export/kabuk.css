@@ -1,0 +1,19 @@
+/* Önizleme kabuğu. Oyunun arayüzü değildir, oyuna taşınmaz. */
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-Regular.ttf); }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; color-scheme: dark; display: grid; grid: auto 1fr / 210px 1fr; background: var(--slate-deep); color: var(--text); font: 14px Inter, sans-serif; }
+nav { grid-row: 1 / 3; overflow-y: auto; padding: 8px; border-right: 1px solid var(--slate-line); }
+nav button { display: block; width: 100%; text-align: left; border-color: transparent; background: none; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 8px 16px; border-bottom: 1px solid var(--slate-line); }
+label, fieldset { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; color: var(--text-soft); }
+legend { float: left; margin-right: 8px; padding: 0; }
+button, select { min-height: 32px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 6px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+button:hover { background: var(--slate-light); }
+button[aria-pressed="true"], nav button[aria-current] { background: var(--amber); color: var(--ink); }
+button:disabled { color: var(--card-over); cursor: default; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+a { color: var(--amber); }
+#alan { position: relative; overflow: hidden; }
+#cerceve { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
+#cerceve > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#resim { opacity: 0; pointer-events: none; }

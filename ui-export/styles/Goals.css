@@ -1,0 +1,60 @@
+/* Assets/Resources/UI/Tycoon/Goals.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="Goals"]) {
+/* Köşedeki hedef paneli ve hedef bitince çıkan kart. */
+
+.goals { width: 330px; }
+.goals.ready { border-color: var(--buy-line); }
+.goals-head { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); }
+.goals-name { flex-grow: 1; font-size: 22px; margin: 0; padding: 0; color: var(--text); }
+.goals-reward { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); white-space: normal; }
+
+.goals-stamp { width: 32px; height: 32px; margin-left: 5px; flex-shrink: 0; overflow: hidden; border-radius: 16px; border-width: 2px; border-color: var(--amber); background-color: var(--amber-soft); color: var(--text); align-items: center; justify-content: center; }
+.goals-fill { position: absolute; bottom: 0; left: 0; right: 0; background-color: var(--amber-deep); }
+.goals-stamp.done { border-color: var(--buy-line); color: #FFFFFF; }
+.goals-stamp.done .goals-fill { background-color: var(--buy); }
+.goals-today { margin-top: 6px; }
+.goals-today .goals-row { justify-content: space-between; }
+.btn.goals-answer { flex-grow: 1; margin: 4px 2px 0 2px; padding: 3px 6px; font-size: 18px; }
+.goals-row { flex-direction: row; align-items: center; }
+.goals-now { font-size: 18px; margin: 0; padding: 0; color: var(--text); flex-shrink: 0; }
+
+.goals-ready { font-size: 18px; margin: 10px 0 0 0; padding: 0; color: var(--good); }
+.btn.goals-buy { margin: 12px 0 0 0; background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: #FFFFFF; }
+.goals-list .goals-buy .hint-text { white-space: normal; text-align: center; --valign: center; }
+.btn.goals-buy:hover { background-color: var(--buy-light); border-color: var(--buy-line); }
+.btn.goals-buy.off, .btn.goals-buy.off:hover { opacity: 1; background-color: var(--card-shut); border-color: var(--card-line); border-bottom-color: var(--card-edge); }
+.btn.goals-buy.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); }
+.btn.goals-buy.ask:hover { background-color: var(--ask-light); border-color: var(--ask-line); }
+.goals-gala { margin-top: 2px; }
+.goals-gala .goals-buy { margin-top: 6px; }
+.goals-guess { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: var(--text); white-space: normal; }
+
+.goals-list { margin-top: 12px; padding-top: 9px; border-top-width: 2px; border-color: var(--card-line); }
+.goals-goal { flex-direction: row; margin-top: 6px; color: var(--amber); }
+.goals-words { margin-left: 8px; flex-grow: 1; flex-shrink: 1; }
+.goals-text { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; flex-shrink: 1; color: var(--text); white-space: normal; }
+.goals-words .goals-now { margin-left: 8px; }
+
+/* altındaki kutularla birlikte ekrana sığmıyorsa: hedef listesi çekilir */
+.goals.brief .goals-list { display: none; }
+
+/* yanda eşya paneli açıkken: yalnız ad ve üç damga */
+.goals.slim { width: 230px; padding: 8px 12px 10px 12px; }
+.slim .goals-head, .slim .goals-reward, .slim .goals-today, .slim .goals-list, .slim .goals-ready, .slim .goals-buy { display: none; }
+.slim .goals-name { flex-grow: 1; font-size: 18px; }
+.slim .goals-stamp { width: 26px; height: 26px; margin-left: 3px; }
+
+.goal-card { position: absolute; width: 330px; padding: 12px 14px; flex-direction: row; align-items: center; background-color: var(--amber-soft); border-color: var(--amber); opacity: 0; translate: 0 -10px; transition-property: opacity, translate; transition-duration: 0.3s; }
+.goal-card.show { opacity: 1; translate: 0 0; }
+.goal-star { width: 52px; height: 52px; border-radius: 26px; background-color: var(--amber); align-items: center; justify-content: center; flex-shrink: 0; color: var(--ink); }
+.goal-words { margin-left: 12px; flex-grow: 1; flex-shrink: 1; }
+.goal-head { font-size: 18px; margin: 0; padding: 0; color: var(--amber); }
+.goal-name { font-size: 19px; margin: 0; padding: 0; color: var(--text); white-space: normal; }
+.goal-gift { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: var(--good); white-space: normal; }
+
+/* eşya kartı açıkken (#830): üç pin kartın üstünde, açılan bölüm kartın solunda */
+.goal-pins { position: absolute; right: 20px; top: 104px; width: 326px; flex-direction: row; justify-content: center; }
+.goals-stamp.goal-pin { width: 48px; height: 48px; margin: 0 7px; border-radius: 24px; }
+.goals-stamp.goal-pin:hover { border-color: var(--text); }
+.goal-part { position: absolute; right: 366px; top: 104px; padding: 12px 14px; }
+}

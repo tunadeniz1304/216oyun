@@ -1,0 +1,28 @@
+// Night, heat 45: ekrandaki örnek yazılar. Anahtar: yazının sınıfı ve sırası.
+window.MOCK = {
+  "up 1": "+$1,103",
+  "hint-text 1": "1x",
+  "hint-text 2": "2x",
+  "hint-text 3": "3x",
+  "stat-value 1": "00:10",
+  "he-state 1": "Night 1",
+  "stat-value 2": "$43,964",
+  "stat-value 3": "56",
+  "stat-value 4": "45",
+  "he-state 2": "Safe",
+  "stat-value 5": "93",
+  "stat-value 6": "Medium",
+  "stat-value 7": "26/116",
+  "goals-head 1": "NEXT VENUE",
+  "goals-name 1": "Casino",
+  "goals-head 2": "GOALS",
+  "goals-text 1": "5 nights in a row without a raid",
+  "goals-now 1": "0 / 5",
+  "goals-reward 1": "Reward: bribes lower more heat",
+  "info 1": "New title: Club Boss",
+  "ev-strip-name 1": "A fight is starting",
+  "ev-strip-time 1": "4s",
+  "goal-head 1": "GOAL DONE",
+  "goal-name 1": "Place a second game table",
+  "goal-gift 1": "Reward: reputation +3"
+};

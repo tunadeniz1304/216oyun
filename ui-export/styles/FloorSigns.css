@@ -1,0 +1,26 @@
+/* Assets/Resources/UI/Tycoon/FloorSigns.uss dosyasının karşılığı. Kural ve sıra aynı. */
+@scope ([data-sheet~="FloorSigns"]) {
+/* Zemin işaretleri: F1 ikon seti penceresi, örnek çerçeveler ve ikon tablası. */
+
+.fs-scroll { width: 960px; max-height: 660px; flex-shrink: 1; }
+.fs-heading { font-size: 21px; color: var(--text); margin: 14px 0 10px 0; padding: 0; }
+.fs-frames { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.fs-badge { width: 150px; align-items: center; margin: 0 10px 12px 0; }
+.fs-mark { width: 58px; height: 58px; align-items: center; justify-content: center; color: var(--text); overflow: visible; }
+.fs-count { position: absolute; right: -6px; top: -6px; min-width: 26px; height: 26px; padding: 0 5px; margin: 0; border-radius: 13px; background-color: #22303F; color: #FFFFFF; font-size: 18px; text-align: center; --valign: center; }
+.fs-badge-name { font-size: 18px; color: var(--text); margin: 6px 0 0 0; padding: 0; text-align: center; --valign: center; }
+.fs-grid { flex-direction: row; flex-wrap: wrap; }
+.fs-icon { width: 104px; align-items: center; margin: 0 8px 10px 0; padding: 10px 4px 8px 4px; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
+.fs-icon-name { font-size: 18px; color: var(--text-soft); margin: 6px 0 0 0; padding: 0; text-align: center; --valign: center; white-space: normal; }
+
+/* büyük kazanç ve kayıp: her halının üstünde okunsun diye koyu kenarlık ve koyu zemin (#897) */
+.gain.he-gain { padding: 2px 10px; border-radius: 12px; background-color: rgba(16, 26, 36, 0.86); -webkit-text-stroke-width: 0.9px; -webkit-text-stroke-color: #101A24; }
+.gain.he-gain.up { color: #9EFFB3; }
+.gain.he-gain.down { color: #FF6B66; }
+
+/* olağan akış: odanın tek içki balonu (#738) */
+.bubble.routine { opacity: 0.8; }
+.bubble.routine .bubble-in { left: -15px; top: -38px; width: 30px; height: 30px; border-radius: 15px; }
+.bubble.routine .bubble-tail { left: -5px; top: -14px; width: 10px; height: 10px; }
+.bubble-tally { position: absolute; left: 9px; top: -36px; margin: 0; padding: 0 5px; font-size: 18px; color: #FFFFFF; background-color: #22303F; border-radius: 9px; }
+}
