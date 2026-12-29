@@ -368,7 +368,13 @@ namespace Casino.Tycoon
                 Vector2 spot = at = new Vector2(x, side * LandSide), last = spot + new Vector2(0, side * (ThrownGuest.RollLong + .2f));
                 bool clear = true;
                 bool Near(Vector2 p) => FromLine(p, who.Pos, spot) < FlyRoom || FromLine(p, spot, last) < RollRoom;
-                foreach (var o in Crowd.I.all) if (o && o != who && o != guard && !o.Unborn && Near(o.Pos2)) { clear = false; break; }
+                foreach (var o in Crowd.I.all)
+                {
+                    if (!o || o == who || o == guard || o.Unborn) continue;
+                    // yürüyenin yarım ve bir saniye sonra olacağı yer de boş olmalı
+                    bool walks = o.body.act is Act.Walk or Act.Serve;
+                    if (Near(o.Pos2) || walks && (Near(o.Pos2 + o.Heading * .5f) || Near(o.Pos2 + o.Heading))) { clear = false; break; }
+                }
                 if (clear) foreach (var p in I.root.GetComponentsInChildren<PersonBody>()) if (Near(new Vector2(p.transform.position.x, p.transform.position.z))) { clear = false; break; }
                 if (clear) return true;
             }
