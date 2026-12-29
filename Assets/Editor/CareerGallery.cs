@@ -65,7 +65,8 @@ namespace Casino.EditorTools
             Check(G.Phase == Phase.Over && Page?.Q<Label>(className: "rp-total").text == profit, "kayıttan aynı özet gelmedi");
 
             // ---------- 61. gece ----------
-            Click(Paper("Keep playing"));
+            Click(Paper("Keep playing")); yield return 5;
+            Click(Root.Q(className: "sv-confirm")); // veda gecesi oynanmadı: önce sorar (#1155)
             yield return Quiet * 2;
             Check(G.Phase == Phase.Day && G.Night == Tuning.Nights + 1, $"61. gün gelmedi: {G.Phase} {G.Night}");
             Shot("2_day_61");
