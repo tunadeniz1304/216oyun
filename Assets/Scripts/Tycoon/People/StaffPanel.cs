@@ -468,7 +468,7 @@ namespace Casino.Tycoon
                 var b = TycoonHud.Box("staff-role-btn", roles, true);
                 b.EnableInClassList("on", r == role && !ShowsCrew);
                 b.EnableInClassList("locked", locked);
-                b.Add(RoleIcon(r, 34));
+                b.Add(RoleIcon(r, 28));
                 var words = TycoonHud.Box("staff-role-words", b);
                 var title = TycoonHud.Box("staff-role-title", words);
                 title.Add(Hud.Text(StaffTuning.Title(r), "staff-role-name"));
