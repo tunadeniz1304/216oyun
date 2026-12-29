@@ -10,10 +10,12 @@
     --slate-light: #303C50;
     --slate-line: #46556C;
 
-    /* %30 kart, kutu ve düğme. line: kenarı. over: üstüne gelince kenarı. edge: düğmenin alt kalınlığı */
+    /* %30 kart, kutu ve düğme. line: dekoratif kenar. strong: basılan yerin (düğme, seçenek, sekme) kenarı; arduvaz, kart ve
+       üstüne gelme zemininde 3:1 üstündedir. over: üstüne gelince kenarı. edge: düğmenin alt kalınlığı */
     --card: #242D3C;
     --card-line: #3A475C;
-    --card-over: #6A7D9E;
+    --line-strong: #7C8EAB;
+    --card-over: #8A9CB8;
     --card-edge: #0F131A;
     /* kapalı düğme (yazısı --text-soft) ve kapalı satın alma düğmesi (yazısı beyaz) */
     --card-off: #1F2733;
@@ -49,6 +51,13 @@
     --ask-light: #844D0A;
     --ask-line: #E2A24E;
     --ask-deep: #5A3507;
+
+    /* ısı çubuğunun dolu parçaları: serin, ılık, sıcak, alarm. Boş ray --slate-line'dır (arduvaza karşı 2,1:1);
+       dolu parçalar hem raya hem arduvaza karşı 3:1 üstündedir, yalnız renge bakılmaz: yanında Calm/Safe/Warm/Hot yazar */
+    --heat-cool: #5FC487;
+    --heat-warm: #F0BE55;
+    --heat-hot: #F08A45;
+    --heat-alarm: #FF8F94;
 
     /* mekânın ince kenarı: sıcak pirinç. Kulüp ve kumarhane aşağıda yalnız bunu değiştirir */
     --edge: #C79A56;

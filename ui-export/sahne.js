@@ -5,6 +5,21 @@ const MOCK = window.MOCK || {};
 let sonDurum = null;
 let hamMod = true;
 
+// Ham ekran sayfası sabit ölçülü bir sahnedir (Unity tuvali). Görünümü kırpmak ve dar pencerede
+// sayfanın yatay kaymamasını sağlamak için sabit bir çerçeveye alınır; ekranın adı tek h1 olur.
+const sahne = document.createElement("div");
+sahne.id = "sahne";
+sahne.style.cssText = "position:fixed;inset:0;overflow:clip;";
+main.parentNode.insertBefore(sahne, main);
+sahne.append(main);
+if (!document.querySelector("h1")) {
+  const h1 = document.createElement("h1");
+  h1.className = "ekran-baslik";
+  h1.textContent = document.title.replace(/^House Edge:\s*/, "") || "House Edge";
+  h1.style.cssText = "position:absolute;inset-inline-start:-9999px;top:0;width:1px;height:1px;margin:0;padding:0;border:0;white-space:nowrap;clip-path:inset(50%);";
+  document.body.insertBefore(h1, sahne);
+}
+
 const sigdir = () => main.style.setProperty("--olcek", Math.min(innerWidth / parseFloat(main.style.width), innerHeight / parseFloat(main.style.height)));
 addEventListener("resize", sigdir);
 sigdir();
@@ -20,6 +35,7 @@ const sec = (s, k = document) => k.querySelector(s);
 const secHepsi = (s, k = document) => Array.from(k.querySelectorAll(s));
 const yaz = (el, metin) => { if (el && el.innerText !== metin) el.innerText = metin; };
 const para = n => (n < 0 ? "-$" : "$") + Math.round(Math.abs(n)).toLocaleString("en-US");
+const yuzdeBicim = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const isaretli = n => (n >= 0 ? "+" : "-") + "$" + Math.round(Math.abs(n)).toLocaleString("en-US");
 const isiDurum = h => h <= 15 ? "Calm" : h <= 60 ? "Safe" : h <= 80 ? "Warm" : "Hot";
 const sayi = s => { const m = /-?[\d.,]+/.exec(s || ""); return m ? parseInt(m[0].replace(/[.,]/g, ""), 10) : NaN; };
@@ -333,7 +349,7 @@ function uygula(d, ham) {
       if (!f) return;
       const ust = esik[i];
       const oran = Math.max(0, Math.min(1, (d.isi - alt) / (ust - alt)));
-      f.style.width = (oran * 100).toFixed(1) + "%";
+      f.style.width = yuzdeBicim.format(oran);
       alt = ust;
     });
   }
