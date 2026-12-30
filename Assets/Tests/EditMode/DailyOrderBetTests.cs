@@ -31,7 +31,7 @@ namespace Casino.Tests
             Start();
             order.Data.kind = Kind.Hands;
             order.Data.target = 40;
-            order.Answer(true);
+            order.Data.choice = Choice.Accepted;
             Assert.IsTrue(g.OpenNight());
             g.Tick(2);
             var table = Sim.Plan.tables.Single();
@@ -139,7 +139,7 @@ namespace Casino.Tests
             Start();
             order.Data.kind = Kind.Bets;
             order.Data.target = 200;
-            order.Answer(true);
+            order.Data.choice = Choice.Accepted;
             Assert.AreEqual(Choice.Accepted, order.Data.choice);
 
             var save = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));

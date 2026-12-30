@@ -124,7 +124,7 @@ namespace Casino.Tests
         /// Craps iki krupiye ister (#971): bot birini tutup bırakınca masa hiç açılmıyordu (#1010).
         [Test] public void The_bot_opens_a_craps_table()
         {
-            var r = new BotPlayer(BotPlayer.Style("balanced"), 5, 8, "craps").StartAt(3).Play();
+            var r = new BotPlayer(BotPlayer.Style("balanced"), 4, 8, "craps").StartAt(3).Play();
             Assert.IsTrue(r.games.TryGetValue("3/craps", out var craps) && craps.nights > 0, Text(r));
         }
 

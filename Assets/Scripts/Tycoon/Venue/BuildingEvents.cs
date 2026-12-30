@@ -23,8 +23,8 @@ namespace Casino.Tycoon
         /// Pazarlık tutmazsa zam bu kadar olur: kabul etmenin de bir sebebi olsun (#418).
         public const float HardRaiseShare = .3f;
         public const int MostRaises = 3, RentCooldown = 10;
-        /// Ev sahibi, dün gece en az bu kadar kâr varsa gelir.
-        public static readonly int[] GoodNight = { 200, 400, 1000 };
+        /// Ev sahibi, dün gece en az bu kadar kâr varsa gelir: üç mekânda da gecelik kârın ~%35'i (#1234).
+        public static readonly int[] GoodNight = { 300, 1450, 6600 };
         /// Pazarlığın tutma ihtimali itibarın yüzdesidir, bu sınırlar içinde.
         public const float HaggleLeast = .1f, HaggleMost = .9f;
         /// #1162: bina bedeli de kira gibi büyür; 2. ve 3. mekânda kendini yine ~14-30 gecede çıkarır.

@@ -21,6 +21,16 @@ namespace Casino.Tycoon
 
         /// Bu yerdeki insan ne yapar? Hava hokeyinin ilk iki yeri oyuncunun, ötekiler seyircinindir.
         public static Act ActOf(string type, int seat) => !IsGame(type) ? Act.Sit : type == Hockey && seat > 1 ? Act.Look : Act.PlayTable;
+        /// Eğlence masasının kısa imza sesi; oturma banklarında null.
+        public static string SoundOf(string type) => type switch
+        {
+            "pooltable" => "pool",
+            "foosball" => "foosball",
+            Hockey => "airhockey",
+            "arcade" or "cocktailarcade" => "arcade",
+            Pinball => "pinball",
+            _ => null,
+        };
 
         /// Gecenin planına giren kaydı. Bu eşya oyalamıyorsa ya da müşterinin girmediği bir odadaysa null.
         public static PlacedPastime Plan(Game g, ItemData d)

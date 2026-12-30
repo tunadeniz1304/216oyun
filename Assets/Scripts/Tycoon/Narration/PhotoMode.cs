@@ -52,7 +52,7 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
-            m.Button("Photo mode (P)", () => { m.Toggle(); Toggle(); });
+            m.Button("Photo mode", () => { m.Toggle(); Toggle(); });
             m.Button("Save venue photo PNG", () =>
             {
                 if (G.Venue == null) { Hud.I?.Toast("Move into a venue first"); return; }
@@ -68,7 +68,7 @@ namespace Casino.Tycoon
     {
         Game game;
         VisualElement layer, frame, stamp, hint, saved;
-        Label stampText, savedText;
+        Label stampText, savedText, keys;
         float savedUntil;
 
         public static PhotoModeView Attach(TycoonHud hud, Game game)
@@ -87,7 +87,7 @@ namespace Casino.Tycoon
             v.stamp = TycoonHud.Box("pm-stamp", v.layer);
             v.stamp.Add(v.stampText = Hud.Text("", "pm-stamp-text"));
             v.hint = TycoonHud.Box("pm-hint", v.layer);
-            v.hint.Add(Hud.Text("F Fit hall  ·  Enter Save PNG  ·  Z/X Turn  ·  Esc Exit", "pm-hint-text"));
+            v.hint.Add(v.keys = Hud.Text("", "pm-hint-text"));
             v.saved = TycoonHud.Box("pm-saved", v.layer);
             v.saved.Add(v.savedText = Hud.Text("", "pm-saved-text"));
             return v;
@@ -123,6 +123,7 @@ namespace Casino.Tycoon
                 stamp.EnableInClassList(name, on);
             }
             stampText.text = PhotoMode.StampText(venue?.Shown, game.Night);
+            keys.text = $"{Keymap.Hint(KeyAct.FitHall)} Fit hall  ·  Enter Save PNG  ·  {Keymap.Hint(KeyAct.TurnLeft)}/{Keymap.Hint(KeyAct.TurnRight)} Turn  ·  Esc Exit";
         }
 
         void Update()
@@ -152,24 +153,24 @@ namespace Casino.Tycoon
             if (kb == null) return;
             if (!PhotoMode.On)
             {
-                if (!PauseMenu.On && !Narrator.Busy && TycoonHud.I != null && !TycoonHud.I.Blocks && kb.pKey.wasPressedThisFrame && PhotoMode.CanOpen(game))
+                if (!PauseMenu.On && !Narrator.Busy && TycoonHud.I != null && !TycoonHud.I.Blocks && Keymap.Pressed(kb, KeyAct.Photo) && PhotoMode.CanOpen(game))
                     PhotoMode.Enter();
                 return;
             }
 
-            if (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame)
+            if (kb.escapeKey.wasPressedThisFrame || Keymap.Pressed(kb, KeyAct.Photo))
             {
                 Sfx.Play("click");
                 PhotoMode.Exit();
                 return;
             }
-            if (kb.fKey.wasPressedThisFrame)
+            if (Keymap.Pressed(kb, KeyAct.FitHall))
             {
                 IsoCamera.I?.Frame();
                 Sfx.Play("click");
             }
-            if (kb.zKey.wasPressedThisFrame) IsoCamera.I?.Turn(-1);
-            if (kb.xKey.wasPressedThisFrame) IsoCamera.I?.Turn(1);
+            if (Keymap.Pressed(kb, KeyAct.TurnLeft)) IsoCamera.I?.Turn(-1);
+            if (Keymap.Pressed(kb, KeyAct.TurnRight)) IsoCamera.I?.Turn(1);
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
             {
                 string path = PressPhoto.SaveVenuePhoto(game.Venue?.Shown, game.Night, game.Venue?.tier ?? 1);

@@ -262,7 +262,7 @@ namespace Casino.Tests
             Assert.AreEqual(0, Option("books").cost);
         }
 
-        /// Defterin tutma şansı muhasebecinin yeteneğiyle artar; tutmazsa ceza ve biraz ısı gelir (#1167).
+        /// Defterin tutma şansı muhasebecinin yeteneğiyle artar (#1167); tutmazsa iki kat ceza ve ısı gelir (#1235).
         [TestCase(1, .55f)] [TestCase(3, .725f)] [TestCase(5, .9f)] public void The_books_are_as_good_as_the_accountant(int skill, float chance)
         {
             int won = 0; const int runs = 200;
@@ -276,11 +276,26 @@ namespace Casino.Tests
                 events.Pick("books");
                 bool ok = events.Card.result == EventTexts.Get("5.5").Option("books").result;
                 if (ok) won++; else Assert.AreEqual(EventTexts.Get("5.5").Option("books").fail, events.Card.result);
-                Assert.AreEqual(cash - (ok ? 0 : 800), g.Cash);
+                Assert.AreEqual(cash - (ok ? 0 : 1600), g.Cash);
                 Assert.AreEqual(50 + (ok ? 0 : PoliceNumbers.BooksHeat), g.Get(Stat.Heat), .001f);
                 Sim.Hold = false;
             }
             Assert.AreEqual(chance, won / (float)runs, .1f);
+        }
+
+        /// Tek doğru cevap yok (#1235): acemi muhasebecinin defteri rüşvetten pahalıya gelir, iyisininki ucuza. Süre dolunca kârlı olan seçilir.
+        [TestCase(1, false)] [TestCase(2, false)] [TestCase(3, true)] [TestCase(5, true)] public void The_books_pay_only_with_a_good_accountant(int skill, bool books)
+        {
+            Open(tier: 2, heat: 50); staff.ForceHire(Role.Accountant).skill = skill;
+            Assert.IsNull(events.Try("5.5"));
+            float Price(string key)
+            {
+                var o = Option(key); float lost = o.failEffects.Where(e => e.stat == Stat.Cash).Sum(e => -e.amount);
+                return o.chance is { } p ? p * o.cost + (1 - p) * lost : o.cost;
+            }
+            Assert.AreEqual(books, Price("books") < Price("bribe"), $"defter ${Price("books")}, rüşvet ${Price("bribe")}");
+            Assert.Less(Price("bribe"), Price("fine")); Assert.IsEmpty(Option("fine").effects, "ceza ısı getirmez, sürprizi yok");
+            Assert.AreEqual(books ? "books" : "bribe", events.TimeoutChoice.key);
         }
 
         /// Haydar yalnız var olan ısıyı indirir: kart gerçek düşüşü yazar, ısı yokken para almaz (#1167).
@@ -290,7 +305,15 @@ namespace Casino.Tests
             Assert.IsNull(events.Open("5.1") ? null : "kart açılmadı");
             var pay = Option("pay");
             Assert.AreEqual(drop == 0 ? "No Heat to lower" : null, pay.why);
-            if (drop == 0) { Assert.IsEmpty(pay.effects); return; }
+            if (drop == 0) // ödenemeyen kartta reddetmek de ısı getirmez (#1235)
+            {
+                Assert.IsEmpty(pay.effects);
+                Assert.IsFalse(Option("refuse").effects.Any(e => e.stat == Stat.Heat));
+                events.Pick("refuse");
+                Assert.AreEqual(0, g.Get(Stat.Heat)); Assert.AreEqual(CommissionerEvent.ColdResult, events.Card.result);
+                return;
+            }
+            Assert.AreEqual(PoliceNumbers.RefuseHeat, Option("refuse").effects.Single(e => e.stat == Stat.Heat).amount);
             Assert.AreEqual(-drop, pay.effects.Single().amount, .001f);
             events.Pick("pay");
             Assert.AreEqual(heat - drop, g.Get(Stat.Heat), .001f);

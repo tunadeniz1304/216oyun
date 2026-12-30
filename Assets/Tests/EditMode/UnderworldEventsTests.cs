@@ -68,7 +68,27 @@ namespace Casino.Tests
             Assert.IsTrue(debt.Data.shark.grace); Assert.AreEqual(1, debt.Data.shark.misses);
         }
 
-        [TestCase(1, 120)] [TestCase(2, 570)] [TestCase(3, 2500)]
+        /// Kameraların başındaki fedai kapıya gönderilemez (#1235); ikinci bir fedai varsa kavgaya o çıkar.
+        [Test] public void The_bouncer_on_camera_duty_cannot_fight()
+        {
+            const string Busy = "Your bouncer is on camera duty";
+            Open();
+            var desk = Catalog.Get(SecurityRoom.Desk).NewData(); desk.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(desk);
+            var watcher = staff.ForceHire(Role.Guard); watcher.table = desk.id;
+            Assert.IsTrue(staff.Watching(watcher)); Assert.AreEqual(0, staff.FloorGuards);
+            events.Try("7.1"); Assert.AreEqual(Busy, Choice("resist").why); Answer("pay");
+            var free = staff.ForceHire(Role.Guard); free.table = 0; int before = watcher.loyalty, own = free.loyalty;
+            events.Try("7.1"); Assert.IsNull(Choice("resist").why); Answer("resist");
+            Assert.AreEqual(before, watcher.loyalty, "kameradaki yorulmaz"); Assert.AreEqual(own - 1, free.loyalty);
+
+            Game.Close();
+            Late();
+            desk = Catalog.Get(SecurityRoom.Desk).NewData(); desk.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(desk);
+            staff.ForceHire(Role.Guard).table = desk.id; Again("7.2");
+            Assert.AreEqual("7.2", events.Card.what.Id); Assert.AreEqual(Busy, Choice("bouncer").why);
+        }
+
+        [TestCase(1, 180)] [TestCase(2, 800)] [TestCase(3, 4000)]
         public void The_gang_asks_more_of_a_bigger_house(int tier, int price)
         {
             Open(tier);
@@ -115,7 +135,7 @@ namespace Casino.Tests
                     g.Set(Stat.Reputation, reputation, "test");
                     events.Try("7.1");
                     events.Pick("haggle");
-                    if (g.Cash == 5000 - 60) wins++;
+                    if (g.Cash == 5000 - 90) wins++;
                     else Assert.AreEqual(5000, g.Cash);
                 }
                 return wins;
@@ -135,10 +155,10 @@ namespace Casino.Tests
                 events.Pick("haggle");
                 if (events.Card.result != null) continue;
                 Assert.AreEqual("Already tried", Choice("haggle").why); Assert.IsNull(Choice("pay").why);
-                Assert.AreEqual(180, Choice("pay").cost); StringAssert.Contains("$180", events.Card.line);
+                Assert.AreEqual(270, Choice("pay").cost); StringAssert.Contains("$270", events.Card.line);
                 Answer("pay");
-                Assert.AreEqual(5000 - 180, g.Cash);
-                events.Try("7.1"); Assert.AreEqual(120, Choice("pay").cost, "sonraki sefer baştan başlar");
+                Assert.AreEqual(5000 - 270, g.Cash);
+                events.Try("7.1"); Assert.AreEqual(180, Choice("pay").cost, "sonraki sefer baştan başlar");
                 return;
             }
             Assert.Fail("pazarlık hiç tutmadı değil");
@@ -154,12 +174,12 @@ namespace Casino.Tests
                 events.Try("7.1");
                 Assert.AreEqual("Bargain", Choice("haggle").label);
                 Assert.AreEqual(.2f, Choice("haggle").chance);
-                Assert.AreEqual(-60, Choice("haggle").effects[0].amount); Assert.AreEqual("Not enough cash", Choice("pay").why);
+                Assert.AreEqual(-90, Choice("haggle").effects[0].amount); Assert.AreEqual("Not enough cash", Choice("pay").why);
                 events.Pick("haggle");
                 if (events.Card.result != null) continue;
                 Assert.IsFalse(events.Card.stuck);
                 Answer("pay");
-                Assert.AreEqual(100 - 180, g.Cash);
+                Assert.AreEqual(100 - 270, g.Cash);
                 return;
             }
             Assert.Fail("pazarlık hep tuttu");
@@ -275,7 +295,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, Weight(10)); Assert.AreEqual(1, Weight(50)); Assert.AreEqual(.5f, Weight(90));
         }
 
-        [TestCase(2, 1500)] [TestCase(3, 5900)]
+        [TestCase(2, 2200)] [TestCase(3, 10000)]
         public void Taking_it_pays_and_hurts(int tier, int money)
         {
             Open(tier);

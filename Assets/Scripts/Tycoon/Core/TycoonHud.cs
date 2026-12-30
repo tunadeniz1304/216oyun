@@ -42,13 +42,22 @@ namespace Casino.Tycoon
         };
         /// Yardımın iki sütunu: oyun ve tuşlar.
         public static readonly (string, string)[] HelpGame = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins") };
-        public static readonly (string, string)[] HelpKeys =
+        public static (string, string)[] HelpKeys
         {
-            ("Space", "Pause or go on"), ("Esc", "Menu and settings"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"),
-            ("P", "Photo mode"), ("H", "Heat map: earnings, bored guests, camera gaps"), ("Drag on the floor", "Select several items"),
-            ("Delete", "Sell the item"), ("Q / E", "Rotate the item"), ("Shift + Q / E", "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), ("G", "Snap to grid, on or off"),
-            ("V", "Lower or raise the walls"), ("Z / X", "Turn the camera"), ("F", "Fit the hall on the screen"), ("W A S D", "Move the camera, or use the arrow keys"), ("Right drag, wheel", "Move and zoom the camera")
-        };
+            get
+            {
+                static string K(KeyAct a) => Keymap.Hint(a);
+                string rotate = $"{K(KeyAct.RotateLeft)} / {K(KeyAct.RotateRight)}";
+                return new[]
+                {
+                    (K(KeyAct.Pause), "Pause or go on"), ("Esc", "Menu and settings"), ($"{K(KeyAct.Speed1)} / {K(KeyAct.Speed2)} / {K(KeyAct.Speed3)}", "Speed"), (K(KeyAct.Lights), "Turn off the lights at night, only in the first venue"),
+                    (K(KeyAct.Photo), "Photo mode"), (K(KeyAct.HeatMap), "Heat map: earnings, bored guests, camera gaps"), ("Drag on the floor", "Select several items"),
+                    (K(KeyAct.Sell), "Sell the item"), (rotate, "Rotate the item"), ("Shift + " + rotate, "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), (K(KeyAct.Snap), "Snap to grid, on or off"),
+                    (K(KeyAct.Walls), "Lower or raise the walls"), ($"{K(KeyAct.TurnLeft)} / {K(KeyAct.TurnRight)}", "Turn the camera"), (K(KeyAct.FitHall), "Fit the hall on the screen"),
+                    ($"{K(KeyAct.CameraUp)} {K(KeyAct.CameraLeft)} {K(KeyAct.CameraDown)} {K(KeyAct.CameraRight)}", Keymap.Get(KeyAct.CameraUp, 1) == UnityEngine.InputSystem.Key.UpArrow ? "Move the camera, or use the arrow keys" : "Move the camera"), ("Right drag, wheel", "Move and zoom the camera")
+                };
+            }
+        }
         /// Hud'ın yardım penceresini House Edge için doldurur.
         public static void FillHelp(VisualElement help)
         {
@@ -339,7 +348,7 @@ namespace Casino.Tycoon
         /// Sağ üst köşedeki düğmelerin kapladığı en: kutu, kenar boşluğu ve ara.
         const float CornerWide = 350;
         /// Üst şeridin gündüz ve gece kapladığı en (gözlerin enleri Core.uss'te sabit). Köşe düğmelerinden artan yer bundan azsa (büyük yazı, 4:3 ekran) şerit daralır (#729, #1156).
-        internal const float DayBar = 1062, NightBar = 1144;
+        internal const float DayBar = 1064, NightBar = 1146;
         void HideTip() { if (tip != null) Show(tip, false); }
 
         public VisualElement DoorActions => actions;

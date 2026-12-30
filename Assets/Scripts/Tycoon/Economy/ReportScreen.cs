@@ -167,8 +167,8 @@ namespace Casino.Tycoon
 
         public static readonly string[] All = lines.Values.SelectMany(x => x).Distinct().ToArray();
 
-        /// Bu kadar kâr iyi gecedir, mekâna göre: dengeli botun gecelik ortalamasının üçte ikisi kadar (docs/DENGE.md, #612: $565, $2.857, $9.735).
-        static readonly int[] Good = { 350, 2000, 6800 };
+        /// Bu kadar kâr iyi gecedir, mekâna göre: dengeli botun gecelik ortalamasının üçte ikisi kadar (docs/DENGE.md, #1010: $850, $4.122, $18.918; #1234).
+        static readonly int[] Good = { 550, 2700, 12500 };
         public static int GoodNight(int tier) => Good[System.Math.Clamp(tier, 1, Good.Length) - 1];
         const float Hot = 60, Sour = 35, Happy = 70;
 
@@ -580,7 +580,7 @@ namespace Casino.Tycoon
         {
             var box = TycoonHud.Box("rp-say", col);
             var look = EventFaces.Of(Speaker.Necmi);
-            TycoonHud.Box("rp-face", box).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
+            TycoonHud.Box("rp-face", box).style.backgroundImage = Portraits.Of("paper " + look.Key, () => look, Portraits.Paper);
             var text = TycoonHud.Box("rp-words", box);
             text.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rp-who"));
             text.Add(Hud.Text(Words(r), "rp-line"));

@@ -34,21 +34,22 @@ namespace Casino.Tycoon
             if (!on) return;
 
             var kb = Keyboard.current;
-            if (kb != null && kb.lKey.wasPressedThisFrame && !TycoonHud.I.Blocks && !Hud.I.Typing) patrol.Switch();
+            if (kb != null && Keymap.Pressed(kb, KeyAct.Lights) && !TycoonHud.I.Blocks && !Hud.I.Typing) patrol.Switch();
             Draw(game.LightsOff ? Look.Dark : Patrol.Outside || patrol.Soon ? Look.Police : Look.Lit);
             seen.style.width = Length.Percent(patrol.Seen * 100);
         }
 
+        int keys;
         void Draw(Look now)
         {
-            if (shown == now) return;
-            shown = now;
+            if (shown == now && keys == Keymap.Version) return;
+            (shown, keys) = (now, Keymap.Version);
             button.EnableInClassList("off", now == Look.Dark);
             button.EnableInClassList("alert", now == Look.Police);
             button.Clear();
             button.Add(new Icon(now == Look.Dark ? Ico.BulbOff : Ico.Bulb, 30));
             button.Add(Hud.Text(now switch { Look.Dark => "Turn the lights on", Look.Police => "Police! Lights off", _ => "Lights off" }, "light-name"));
-            button.Add(Hud.Text("L", "key"));
+            button.Add(Hud.Text(Keymap.Hint(KeyAct.Lights), "key"));
         }
     }
 }

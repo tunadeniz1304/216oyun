@@ -8,8 +8,6 @@ namespace Casino.Tests
     /// #547: Üç mekânda oda fiyatları/kiraları, personel bedelleri ve sabit olay cezalarının gecelik kârla orantılı büyümesi.
     public class VenueScalingTests
     {
-        /// #547/#652 ölçümlerinin kârı; bu turda dokunulmayan dış tablolar hâlâ bu eski tabloya göre sınanıyor.
-        static readonly float[] NightlyProfit = { 559f, 2788f, 10996f };
         /// docs/DENGE.md #1010 dengeli bot gecelik kârı (1., 2. ve 3. mekân). #1162'nin ölçeği bu.
         static readonly float[] MeasuredProfit = { 850f, 4122f, 18918f };
 
@@ -69,6 +67,7 @@ namespace Casino.Tests
 
             // Bedel üst sınırı sayım odasıyla 7,5 geceden 8,5 geceye (#1004), yükleme kapısı ve terasla 9 geceye çıktı (#1007, #1006): odaların hepsi birden zaten sığmaz
             // Toplam oda kirası / gecelik kâr her mekânda %11-%25 arasında; üst sınır mutfak (#1005), yükleme kapısı (#1007) ve terasla (#1006) %22'den çıktı, odaların hepsi birden zaten sığmaz (1. mekânın kârı arttı, kirası aynı: #652)
+            // #1234: fiyat ve kira değişmedi, ölçü #1010 kârına geçti; aralıklar aynı oranda indi (kâr 1,5-1,7 kat büyüdü)
             for (int tier = 1; tier <= 3; tier++)
             {
                 var g = Venue(tier);
@@ -78,11 +77,11 @@ namespace Casino.Tests
                     totalPrice += Rooms.PriceOf(r, 0, tier);
                     totalRent += Rooms.RentOf(r, 0, tier);
                 }
-                float rentRatio = totalRent / NightlyProfit[tier - 1];
-                float priceNights = totalPrice / NightlyProfit[tier - 1];
+                float rentRatio = totalRent / MeasuredProfit[tier - 1];
+                float priceNights = totalPrice / MeasuredProfit[tier - 1];
                 TestContext.Out.WriteLine($"Rooms T{tier}: price=${totalPrice} ({priceNights:0.0} nights), rent=${totalRent} ({rentRatio * 100:0.0}%)");
-                Assert.That(rentRatio, Is.InRange(.11f, .25f), $"T{tier} oda kirası / kâr");
-                Assert.That(priceNights, Is.InRange(4f, 9f), $"T{tier} toplam oda bedeli / kâr");
+                Assert.That(rentRatio, Is.InRange(.07f, .17f), $"T{tier} oda kirası / kâr");
+                Assert.That(priceNights, Is.InRange(2.5f, 6.5f), $"T{tier} toplam oda bedeli / kâr");
                 Game.Close();
             }
 
@@ -207,20 +206,20 @@ namespace Casino.Tests
             CheckThree("3.4 Doctor", StaffEventTuning.Doctor, MeasuredProfit);
             CheckThree("3.5 Parts", StaffEventTuning.Parts, MeasuredProfit);
             CheckThree("5.1 Haydar", PoliceNumbers.Haydar, MeasuredProfit);
-            // Dış dosyalardaki tablolar bu işin kapsamı dışında; kendi eski ölçüm tablolarıyla sınanmayı sürdürür.
-            CheckThree("1.3 Damage", HallTuning.Damage, NightlyProfit);
-            CheckThree("8.1 Cut", RivalNumbers.Cut, NightlyProfit);
-            CheckThree("8.1 Advertise", RivalNumbers.Advertise, NightlyProfit);
-            CheckThree("8.2 Notice", RivalNumbers.Notice, NightlyProfit);
-            CheckThree("8.4 Stake", RivalNumbers.Stake, NightlyProfit);
-            CheckThree("9.1 Screen", CityTuning.Screen, NightlyProfit);
-            CheckThree("9.2 Hush", CityTuning.Hush, NightlyProfit);
+            // #1234: dış dosyalardaki tablolar da aynı ölçüme çekildi.
+            CheckThree("1.3 Damage", HallTuning.Damage, MeasuredProfit);
+            CheckThree("8.1 Cut", RivalNumbers.Cut, MeasuredProfit);
+            CheckThree("8.1 Advertise", RivalNumbers.Advertise, MeasuredProfit);
+            CheckThree("8.2 Notice", RivalNumbers.Notice, MeasuredProfit);
+            CheckThree("8.4 Stake", RivalNumbers.Stake, MeasuredProfit);
+            CheckThree("9.1 Screen", CityTuning.Screen, MeasuredProfit);
+            CheckThree("9.2 Hush", CityTuning.Hush, MeasuredProfit);
             // 9.3 dersi artık sabit değil, eğitim bedelinden gelir: FairPricesTests
 
             // 8.5 Bedava çay yalnız 1. ve 2. mekânda
             Assert.AreEqual(2, RivalNumbers.Treat.Length);
-            float t1 = RivalNumbers.Treat[0] / NightlyProfit[0];
-            float t2 = RivalNumbers.Treat[1] / NightlyProfit[1];
+            float t1 = RivalNumbers.Treat[0] / MeasuredProfit[0];
+            float t2 = RivalNumbers.Treat[1] / MeasuredProfit[1];
             TestContext.Out.WriteLine($"{"8.5 Treat",-18}: ${RivalNumbers.Treat[0],4} ({t1 * 100,4:0.0}%) | ${RivalNumbers.Treat[1],5} ({t2 * 100,4:0.0}%)");
             Assert.LessOrEqual(Mathf.Max(t1, t2) / Mathf.Min(t1, t2), 1.20f);
         }

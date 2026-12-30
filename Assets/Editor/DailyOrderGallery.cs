@@ -28,7 +28,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 3000, "test");
             var d = Catalog.Get("hilo").NewData(); d.x = d.z = 0; World.I.Add(d); yield return 3;
             G.Find<Staff>().FillTables(); yield return 15;
-            Check(Root.Query(className: "goals-stamp").ToList().Count == 3, "üç damga yok");
+            Check(Root.Q("Goals").Query(className: "goals-stamp").ToList().Count == 3, "üç damga yok"); // dar ekranın küçük damgaları ayrı durur
             Check(!Says("TODAY"), "ilk gün sipariş çıktı");
             Shot("1_stamps"); yield return 5;
             var stamp = Root.Query(className: "goals-stamp").ToList()[1];
@@ -41,11 +41,10 @@ namespace Casino.EditorTools
             using (var leave = PointerOutEvent.GetPooled()) { leave.target = stamp; stamp.SendEvent(leave); }
 
             var order = G.Find<DailyOrder>();
-            (order.Data.kind, order.Data.game, order.Data.target, order.Data.choice) = (DailyOrder.Kind.GameHands, "hilo", 40, DailyOrder.Choice.Pending); yield return 60;
+            (order.Data.kind, order.Data.game, order.Data.target, order.Data.choice) = (DailyOrder.Kind.GameHands, "hilo", 40, DailyOrder.Choice.Accepted); yield return 60;
             Check(Says("Play 40 hands of"), "sipariş görünmüyor");
             Shot("2_offer"); yield return 5;
-            Click(With("goals-answer", "Accept")); yield return 60;
-            Check(order.Data.choice == DailyOrder.Choice.Accepted && Says("0 / 40"), "kabul edilmedi");
+            Check(Says("Reward: ") && !Says("No thanks"), "ödül yazmıyor ya da hâlâ soruyor");
             BuildController.I.Select(World.I.items.Values.First(i => i.data.type == "hilo")); yield return 20;
             Shot("3_slim"); yield return 5;
             BuildController.I.Select(null); yield return 5;

@@ -170,12 +170,16 @@ namespace Casino.Tests
             Assert.AreEqual(heat + RaceBookPack.MatchHeat, g.Get(Stat.Heat), .001f);
             Assert.IsTrue(City.TakesBets);
             Assert.AreEqual(quiet / CityTuning.DerbyDemand, g.Value(Mod.Demand), .01f, "gece sakin geçmez");
-            StringAssert.StartsWith("About $", card.Note("book"));
+            // kalabalığın geri geldiği de yazar (#1235): sayılar gecenin kendi planından
+            City.Data.book = 0; int few = g.Find<NightShift>().Plan().guests; City.Data.book = g.Night; int many = g.Find<NightShift>().Plan().guests;
+            StringAssert.Contains("in match bets", card.Note("book"));
+            Assert.AreEqual(many != few, card.Note("book").StartsWith($"About {many} guests tonight instead of {few}. About $"), card.Note("book"));
             Assert.AreEqual(RaceBookPack.DerbyPull, Sight(true) / Sight(false), .01f);
             var tv = Catalog.Get("tv").NewData(); tv.id = 901;
             g.Venue.hall.items.Add(tv);
             Assert.IsTrue(card.CanHappen() || card.Unspoken, "televizyon varken de sorulur");
             Assert.IsFalse(card.Hidden("watch")); Assert.IsTrue(card.Hidden("accept"));
+            StringAssert.StartsWith("About $", card.Note("book"), "televizyon varken müşteri zaten gelir");
             desk.broken = true;
             Assert.IsFalse(City.TakesBets);
         }

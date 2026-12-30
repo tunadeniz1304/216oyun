@@ -98,7 +98,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - Tutmayan her deneme 5 itibar götürür ve baskından sonraki ısıyı 10 artırır (#688). Kurtulunca ısı 60'a, avukatla 40'a iner. Eskiden denemek bedavaydı, avukatı ilk seçmenin anlamı yoktu.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
-- **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
+- **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $2.050 (#1234).
 - **"Close early" düğmesi** (#432): 02:00'den (2. mekândan itibaren ekranda 04:00, #831) önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Salondaki her fedai +%25, kamera +%10 (masası boşsa +%5), kasa odası +%10. En fazla %85.
@@ -174,10 +174,10 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
 - **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
 - **Kesin doğru cevap kalmasın** (#1167). Sayılar öneridir.
-  - **5.5 vergi müfettişi:** muhasebeci defteri yeteneğine göre düzeltir: 1. seviyede %55, 5. seviyede %90. Tutmazsa ceza ve +4 ısı gelir.
+  - **5.5 vergi müfettişi:** muhasebeci defteri yeteneğine göre düzeltir: 1. seviyede %55, 5. seviyede %90. Tutmazsa ceza iki katına çıkar ve +8 ısı gelir (#1235). Acemi muhasebecide (1-2) rüşvet, 3. seviyeden sonra defter daha kârlıdır.
   - **9.1 derbi:** maça bahis almak +5 ısı getirir.
   - **6.6 senet:** geri ödeme fişin 1,5 katı değil 1,1 katıdır. Müşteri güveni 62'nin altındayken senet zarar ettirir.
-  - **5.1 Haydar:** kart gerçekten inecek ısıyı yazar. Isı 0 iken ödenmez.
+  - **5.1 Haydar:** kart gerçekten inecek ısıyı yazar. Isı 0 iken ödenmez, reddetmek de ısı getirmez (#1235).
   - Seçeneğin bedeli yalnız düğmede yazar; tutmayınca başka para gitmiyorsa ipucunda ikinci kez yazılmaz.
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
@@ -232,7 +232,7 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
 - **Taşınırken uyarı:** şehir haritasında Buy düğmesinin altında taşınınca kalacak para ve oradaki baskın rüşveti yazar. Taşınmayı engellemez.
 - **9.6 otel servisi:** gecelik $150 taban ve servisin getirdiği turist başına $15. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
-- **10.1 ve 10.3:** gümüş çerçeve mekâna göre $40, $200, $800; eski kâğıt $300, $1.500, $6.000.
+- **10.1 ve 10.3:** gümüş çerçeve mekâna göre $60, $290, $1.400; eski kâğıt $450, $2.200, $10.000 (#1234).
 
 ## Şimdilik önemli değil denenler
 
@@ -309,7 +309,7 @@ Sayılar ve seçimler öneridir.
 Üçü de tek karar kartıdır. İhtimal ve sonuçlar seçmeden önce yazar, zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez. Süre dolunca hiçbiri oynanmaz.
 - **6.4 "One more hand"**, %45: tutarsa borç silinir, tutmazsa iki katı dört taksitle ödenir (ilk taksit hemen). Ortalama ödenen 0,55 × 2 = 1,1 kat: hemen ödemekten (1) pahalı, Rıza'dan borçtan (1,3) ucuz; güven ve itibar kazandırmaz. İlk taksit kasada yoksa kapalıdır. Geciken taksidin cezası eskisi gibidir.
 - **7.2 "One hand for the debt"**, %30, yalnız taksit gecikmişken, oyun boyunca en çok iki kez: kazanınca borç silinir, kaybedince yarısı kadar büyür ve süre tanınmaz. Ortalama ödenen 0,7 × 1,5 = 1,05 kat. Ödenemezse haciz kuralları aynen işler.
-- **6.8 teknesini ya da dükkânını koyan müşteri** (2. mekândan itibaren), %55: $500 / $2.500 / $10.000 (gecelik kâr kadar) kazanılır ya da ödenir. Ortalama kazanç tutarın onda biri, peşin bedeli ise her durumda 8 ısı. Tutar kasada yoksa ya da ısı 92'yi geçtiyse kart gelmez (yoksa ısı bedeli kaybolurdu). Seyrektir: ağırlığı yarım, en az 12 gece arayla.
+- **6.8 teknesini ya da dükkânını koyan müşteri** (2. mekândan itibaren), %55: $800 / $4.000 / $18.000 (gecelik kâr kadar, #1234) kazanılır ya da ödenir. Ortalama kazanç tutarın onda biri, peşin bedeli ise her durumda 8 ısı. Tutar kasada yoksa ya da ısı 92'yi geçtiyse kart gelmez (yoksa ısı bedeli kaybolurdu). Seyrektir: ağırlığı yarım, en az 12 gece arayla.
 - **Hatıra eşya eklenmedi:** salonda eşya saklayacak envanter yok, ödül yalnız paradır.
 
 ## Nehir gemisi (#826)
@@ -571,7 +571,7 @@ Kira ve etkiler işte yazılıydı, bedel ve kalan seçimler öneridir.
 - Yalnız 3. mekânda: $6.000, gecelik kira $350. Üst kattadır, salondan yer ve oda hakkı almaz. Girişin yanında kapısı ve tabelası vardır, içi yoktur.
 - Yemeği mutfak çıkarır (#1164): mutfak yoksa ya da su bastıysa lokanta kapalı sayılır, müşteri, para ve itibar getirmez. Oda kartı bunu yazar.
 - VIP odaya gelmek isteyen zengin müşteri +%40 (#1164'ten önce %25). Son sözü masalardaki yer ve itibar söyler. VIP odası yoksa kimse gelmez. 9.6 oteli sıradan müşteri getirir, bununla çarpılmaz.
-- En az bir zenginin geldiği gece dolu sayılır: itibar +2, yukarıda yiyen her zenginden $40 masa parası (#1164) ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
+- En az bir zenginin geldiği gece dolu sayılır: itibar +2, yukarıda yiyen her zenginden $40 masa parası (#1164; tabak bitince gelen yemiş sayılmaz, para bırakmaz, kart kaçının tabaksız kalacağını yazar: #1234) ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
 - Oda kartında o akşamın tahmini yazar. "Bütün odalar" hedefine girmez.
 - F1: "Open the sea-view restaurant".
 
@@ -830,3 +830,38 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Yükseklikleri eski sesle aynı ayardadır. Koddaki hâlleri yedektir, kayıt silinirse onlar çalar.
 - Tombala sesi kısadır (0,54 saniye), çünkü bir elde beş top 0,28 saniye arayla düşer. En gür vuruş, topun yerine vardığı andadır.
 - Sürekli çalan döngüler `Assets/Resources/Audio/Loops` klasöründedir ve tek seferlik efekt sayılmaz.
+
+## Olay bedelleri güncel kâra göre (#1234)
+Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.918 (docs/DENGE.md #1010).
+- #1162'nin dışında kalan kart bedelleri, ödüller ve "iyi gece" sınırları aynı ölçüye çekildi. Kârın yanındaki payları değişmedi: örneğin masa hasarı %8,5, jackpot %70, harç %20.
+- Ev sahibi, dün gece mekânın kârının yaklaşık %35'i kazanıldıysa gelir ($300 / $1.450 / $6.600). Necmi, kârın üçte ikisine "iyi gece" der ($550 / $2.700 / $12.500).
+- Bilerek eski sayısında kalanlar: oda fiyatları ve kiraları, rakibin krupiyesini ayartma (8.8, masa rollerinin maaşı da eski ölçekte), Liman/Çarşı/Sahil binaları, tefecinin hazır tutarları, günlük siparişin ödülü.
+- Yakalanan hileciden cebinde kalanı geri alınır. Masada kaybettiği para zaten kasadadır, ikinci kez yazılmaz.
+
+## Kart dengesi ve günlük sipariş (#1235, 29 Aralık 2026)
+- **Günlük sipariş sorulmaz**, kendiliğinden kabul edilir. `No thanks` hiçbir işe yaramıyordu. Tutmayan sipariş para götürmez, yalnız üç günlük seriyi sıfırlar.
+- **7.1 ve 7.2:** kameraların başındaki fedai kapıya gönderilemez. Tek fedai oysa seçenek `Your bouncer is on camera duty` yazıp kapanır.
+- **9.1 derbi:** maça bahis almanın kalabalığı da geri getirdiği yazar, sayılar o gecenin planından gelir.
+- **9.9 araba çekilişi:** üç arabanın bedeli getirdiği müşteriyle orantılıdır, her birinde ortalama artış yazar. Şehir arabası hırsız çekmez, klasik soygun şansını 1,5, spor araba 2 katına çıkarır.
+
+## Pit şefi kürsüsü ve değişim arabası (#1240, 29 Aralık 2026)
+- `Pit stand` ($600, cazibe 3) ve `Change cart` ($500, cazibe 3) 3. mekânda satılır. İkisi de yalnız süstür: ne personel ister ne de servis sayılır.
+- F1'deki `Furnish the casino` iki masa çukurunun ortasına birer kürsü, video pokerlerin yanına arabayı koyar.
+- Modelleri `Tools/item_models/casino80.py` çizer.
+
+## Eşya çekmecesinde arama (#1238)
+- Çekmecenin başında `Search` ve `Available now` var. `/` aramayı açar, `Esc` siler ve kapatır. Arama bütün sekmelerde eşyanın ve sekmenin adına bakar.
+- Oda kartındaki `Open Items`, o odanın eşyasının sekmesini açar: tuvalette `Equipment`, barda `Bar and seating`.
+- Duvara asılanlar yerdekilerle birlikte seçilmez, duvar boyunca tek tek kayar. Kutunun içinde kaldılarsa alttaki yazı bunu söyler.
+
+## Gemi ve liman depoları (#1239, 29 Aralık 2026)
+- 3. mekânda kamera güneyde geminin durduğu yere kadar gider: gemi ve iskele dört açıdan da tam görünür. Kamera kendiliğinden kaymaz, gemi düdük çalarken `The riverboat is docking at the pier` bildirimi çıkar.
+- 1. mekânda arkadaki depo sırası binadan 9,5 metre uzaktadır (eskiden 5,5), kamera dönünce çatısı ekranın köşesini kapatmaz. Depolar yine hiçbir açıda gizlenmez.
+- Limandaki depo çatıları kiremit rengidir, mahyası, bacası ve tepe camı vardır. Gri çatı puslu havada denizle aynı renge düşüyordu.
+
+## Tuş ayarları (#1243, 30 Aralık 2026)
+- Settings'te dördüncü sekme `Controls`: 19 işin bir asıl, bir yedek tuşu vardır. Tuşa tıklanır, yenisine basılır; Esc eskisini bırakır. Seçim bilgisayarda durur, oyun kaydına girmez.
+- Tuş başka bir işinse ikisi yer değiştirir. Hiçbir iş tuşsuz kalmaz, başkasının tek tuşu boş yere alınmaz.
+- Sabit tuşlar: Esc, Enter, `/` (arama), F1, Shift, Ctrl ve Ctrl'lü kısayollar. Kartları cevaplayan 1-5 yalnız hız düğmelerine verilir.
+- Düğme ipuçları, alttaki tuş şeridi ve yardım penceresi seçilen tuşu yazar. Eski modlar varsayılan tuşlarla oynanır.
+- Ayar penceresinin listesi 306 yerine 440 pikseldir, dört sekmede de boy aynıdır.

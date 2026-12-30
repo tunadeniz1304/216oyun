@@ -206,14 +206,6 @@ namespace Casino.Tycoon
         }
 
         // ---------- ekran ve deneme ----------
-        public override void ItemPanel(ItemData d, VisualElement panel)
-        {
-            if (!Comes || !VipRoom.Holds(d)) return;
-            var line = Hud.Text($"A whale sits here if guests feel {NightNumbers.Of(GuestType.Whale).tolerance}% or less and trust you.", "vs-adds");
-            line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
-            panel.Add(line);
-        }
-
         public override void Dev(DevMenu m)
         {
             if (!(G.Venue?.tier >= WhaleNumbers.ClubTier)) return;

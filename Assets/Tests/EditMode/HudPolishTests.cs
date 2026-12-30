@@ -75,7 +75,12 @@ namespace Casino.Tests
         [Test] public void Every_gauge_has_a_fixed_width_and_the_bar_knows_the_sum()
         {
             string core = File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Core.uss")), large = File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Large.uss"));
-            static float Wide(string sheet, string rule) => float.Parse(Regex.Match(sheet, @"(?m)^" + Regex.Escape(rule) + @"(?:,[^{]*)? \{[^}]*?width: (\d+)px").Groups[1].Value);
+            string tokens = File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Tokens.uss"));
+            float Wide(string sheet, string rule) // en sayı ya da ortak ölçüdür: var(--press)
+            {
+                var m = Regex.Match(sheet, @"(?m)^" + Regex.Escape(rule) + @"(?:,[^{]*)? \{[^}]*?width: (?:(\d+)px|var\((--[\w-]+)\))");
+                return float.Parse(m.Groups[1].Success ? m.Groups[1].Value : Regex.Match(tokens, Regex.Escape(m.Groups[2].Value) + @": (\d+)px").Groups[1].Value);
+            }
             var cells = new[] { "night", "cash", "rep", "heat", "joy", "trust", "guests" };
             float around = 7 * (1 + 2) + Wide(core, ".he-top-btn") + 2 * 6 + 2 * 2, day = cells.Sum(c => Wide(core, ".g-" + c)) + around;
             Assert.AreEqual(TycoonHud.DayBar, day); Assert.AreEqual(TycoonHud.NightBar, day - Wide(core, ".g-night") + Wide(core, ".g-night.dark"));

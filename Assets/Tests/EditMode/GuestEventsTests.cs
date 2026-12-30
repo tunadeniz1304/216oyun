@@ -237,7 +237,7 @@ namespace Casino.Tests
             Assert.AreEqual("6.4", events.Card.what.Id);
             Assert.IsEmpty(events.Lives);
             Assert.IsFalse(g.Core.today.lines.Exists(l => l.why == "Jackpot"));
-            StringAssert.Contains("$1,900", events.Card.line);
+            StringAssert.Contains("$2,800", events.Card.line);
         }
 
         // ---------- 6.4 kasa yetmiyor ----------
@@ -246,7 +246,7 @@ namespace Casino.Tests
             Open();
             var winner = HitJackpot().guest;
             foreach (var x in Night.Inside) Night.Keep(x, 10); // kasa o arada değişmesin
-            g.Set(Stat.Cash, 700, "test");
+            g.Set(Stat.Cash, 1000, "test");
             for (int i = 0; i < 100 && events.Card == null; i++) g.Tick(.05f);
             return winner;
         }
@@ -298,9 +298,9 @@ namespace Casino.Tests
             EmptySafe();
             int cash = g.Cash;
             Answer("instalments");
-            Assert.AreEqual(cash - 547, g.Cash, "1.900 dolar %15 fazlasıyla dörtte bir (#688)");
+            Assert.AreEqual(cash - 805, g.Cash, "2.800 dolar %15 fazlasıyla dörtte bir (#688)");
             g.CloseEarly(); g.SkipNight();
-            Assert.AreEqual(547, Paid(title), "bu gece yalnız ilk parça");
+            Assert.AreEqual(805, Paid(title), "bu gece yalnız ilk parça");
             g.NextDay();
 
             var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
@@ -312,7 +312,7 @@ namespace Casino.Tests
             {
                 g.Set(Stat.Cash, 5000, "test");
                 g.SkipNight();
-                Assert.AreEqual(i < 2 ? 547 : 544, Paid(title), "gece " + i);
+                Assert.AreEqual(805, Paid(title), "gece " + i);
                 g.NextDay();
             }
             Assert.IsEmpty(special.Data.owed);

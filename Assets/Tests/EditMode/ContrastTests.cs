@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
+using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -67,6 +69,8 @@ namespace Casino.Tests
         [TestCase("Tycoon/Staff.uss|.staff-warning", Panel)]
         [TestCase("Tycoon/Staff.uss|.staff-role-btn.on .staff-role-why", "Tycoon/Staff.uss|.staff-role-btn.on")]
         [TestCase("Tycoon/Rooms.uss|.rooms-about", "Tycoon/Rooms.uss|.rooms-card")]
+        [TestCase("Tycoon/Rooms.uss|.rooms-link:hover", "Tycoon/Rooms.uss|.rooms-wider")]
+        [TestCase("Tycoon/Rooms.uss|.rooms-link:hover", "Tycoon/Rooms.uss|.rooms-card:hover")]
         [TestCase("Tycoon/Rooms.uss|.rooms-step-name", "Tycoon/Rooms.uss|.rooms-step")]
         [TestCase("Tycoon/Rooms.uss|.rooms-why", "Tycoon/Rooms.uss|.rooms-step")]
         [TestCase("Tycoon/Debt.uss|.loan-rule", Panel)]
@@ -101,6 +105,46 @@ namespace Casino.Tests
 
         /// Isı sıfırken de beş parçalı çubuk görünür (#1158).
         [Test] public void The_empty_heat_bar_can_be_seen() => Assert.GreaterOrEqual((Light(Value("Tycoon/Core.uss|.he-heat-part", "background-color")) + .05f) / (Light(Token("slate")) + .05f), 2);
+
+        [TestCase("Tycoon/Core.uss|.he-top-btn")] [TestCase("Tycoon/Rooms.uss|.btn.rooms-swap")]
+        public void Icon_buttons_are_at_least_32_pixels_at_720p(string rule)
+        {
+            Assert.GreaterOrEqual(Pixels(Value(rule, "width")) * 2 / 3, 32, rule + " width");
+            Assert.GreaterOrEqual(Pixels(Value(rule, "height")) * 2 / 3, 32, rule + " height");
+        }
+
+        /// Staff Team kaydırma ve pencere tavanı (#1237).
+        [Test] public void Staff_team_scrolls_without_fixed_cap()
+        {
+            Assert.AreEqual("95%", Value("Tycoon/Core.uss|.he-window", "max-height"));
+            Assert.AreEqual("1", Value("Tycoon/Staff.uss|.staff-list", "flex-grow"));
+            StringAssert.DoesNotContain("max-height", Rule("Tycoon/Staff.uss|.staff-list"));
+            var panel = new StaffPanel();
+            var g = Make.Day(new Staff(), panel);
+            try
+            {
+                var root = panel.DrawForTest();
+                var list = root.Q<ScrollView>("" );
+                Assert.IsNotNull(list);
+                Assert.IsTrue(list.ClassListContains("he-list"));
+                Assert.IsNotNull(list.hierarchy.ElementAt(list.hierarchy.childCount - 1));
+                Assert.IsTrue(list.hierarchy.ElementAt(list.hierarchy.childCount - 1).ClassListContains("he-more"));
+            }
+            finally { Game.Close(); }
+        }
+
+        /// Muhasebeci açıklama ve eğitim metni vergi defteri şansını söyler (#1237).
+        [Test] public void Accountant_text_mentions_tax_books_chance()
+        {
+            string about = StaffTuning.About(Role.Accountant);
+            StringAssert.Contains("55%", about);
+            StringAssert.Contains("90%", about);
+            StringAssert.Contains("the fine doubles", about); StringAssert.Contains($"Heat +{PoliceNumbers.BooksHeat}", about); // #1235
+            StringAssert.Contains("+9 points", StaffTuning.Gain(Role.Accountant));
+        }
+
+        /// Kâğıt ekranlarında portre saydam zeminle gelir (#1237).
+        [Test] public void Paper_portraits_use_clear_background() => Assert.Less(Portraits.Paper.a, 0.01f);
 
         /// Harita kartı alçak ekranda taşmaz, içi kayar (#1158).
         [Test] public void The_map_card_stays_on_the_screen() => Assert.AreEqual("96%", Value("Tycoon/CityMap.uss|.map-card", "max-height"));
@@ -188,6 +232,17 @@ namespace Casino.Tests
 
         static string Token(string name) => Value("Tycoon/Tokens.uss|:root", "--" + name);
         static string Sheet(string file) => Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", file)), @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+        static string Rule(string rule)
+        {
+            var at = rule.Split('|');
+            string sheet = Sheet(at[0]);
+            foreach (Match m in Regex.Matches(sheet, @"([^{}]+)\{([^}]*)\}"))
+                if (System.Array.IndexOf(System.Array.ConvertAll(m.Groups[1].Value.Split(','), n => n.Trim()), at[1]) >= 0)
+                    return m.Groups[2].Value;
+            Assert.Fail($"{rule} bulunamadı");
+            return "";
+        }
 
         static string Value(string rule, string what)
         {

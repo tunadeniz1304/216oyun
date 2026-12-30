@@ -91,8 +91,9 @@ namespace Casino.Tests
             foreach (var r in RaffleNumbers.All)
             {
                 var c = events.Card.choices.Single(x => x.key == r.key);
-                Assert.AreEqual(r.price, c.cost); Assert.AreEqual(RaffleNumbers.Say(r.good), c.note);
-                if (r.chance < 1) { Assert.AreEqual(r.chance, c.chance); Assert.AreEqual(RaffleNumbers.Say(r.poor), c.failNote); } else { Assert.IsNull(c.chance); Assert.IsNull(c.failNote); }
+                Assert.AreEqual(r.price, c.cost); Assert.AreEqual(RaffleNumbers.Say(r, true), c.note);
+                StringAssert.Contains($"+{Mathf.RoundToInt((r.Average - 1) * 100)}%", c.note, "beklenen artış yazar (#1235)");
+                if (r.chance < 1) { Assert.AreEqual(r.chance, c.chance); Assert.AreEqual(RaffleNumbers.Say(r, false), c.failNote); } else { Assert.IsNull(c.chance); Assert.IsNull(c.failNote); }
                 StringAssert.DoesNotContain("$", EventView.ChoiceTip(c, false), "bedel yalnız düğmede yazar (#1167)");
             }
             Assert.AreEqual("no", events.TimeoutChoice.key, "süre dolarsa para gitmez");
@@ -104,8 +105,11 @@ namespace Casino.Tests
             for (int i = 1; i < RaffleNumbers.All.Length; i++)
             {
                 var (a, b) = (RaffleNumbers.All[i - 1], RaffleNumbers.All[i]);
-                Assert.Greater(b.price, a.price); Assert.Greater(b.good, a.good); Assert.Less(b.chance, a.chance);
+                Assert.Greater(b.price, a.price); Assert.Greater(b.good, a.good); Assert.Less(b.chance, a.chance); Assert.Greater(b.robbery, a.robbery);
             }
+            // hiçbiri ötekilerden ucuza müşteri getirmez (#1235): beklenen her 10 puanın bedeli birbirine yakındır
+            var each = RaffleNumbers.All.Select(r => r.price / ((r.Average - 1) * 10)).ToArray();
+            Assert.Less(each.Max() / each.Min(), 1.1f, string.Join(", ", each));
             Assert.AreEqual(1, RaffleNumbers.All[0].chance);
         }
 
@@ -121,30 +125,30 @@ namespace Casino.Tests
         }
 
         // ---------- hırsızlar (#994) ----------
-        [Test] public void The_car_draws_thieves_and_a_manned_security_room_halves_it()
+        [Test] public void The_car_draws_thieves_and_a_manned_security_room_halves_it([Values("city", "classic", "sport")] string key)
         {
-            Open(); g.Core.night = 10;
+            Open(); g.Core.night = 10; float extra = RaffleNumbers.Of(key).robbery;
             float Times() => g.Value(Press.RobberyTimes);
             float before = Times(), risk = RobberyEvent.Risk(g); Assert.Greater(risk, 0);
-            Answer("city"); Assert.AreEqual(before, Times(), .0001f, "kutudaki araba hırsız çekmez");
+            Answer(key); Assert.AreEqual(before, Times(), .0001f, "kutudaki araba hırsız çekmez");
             g.Set(Stat.Cash, 100000, "test"); risk = RobberyEvent.Risk(g); Place();
-            Assert.AreEqual(before * 1.5f, Times(), .0001f); Assert.AreEqual(risk * 1.5f, RobberyEvent.Risk(g), .0001f);
+            Assert.AreEqual(before * (1 + extra), Times(), .0001f); Assert.AreEqual(risk * (1 + extra), RobberyEvent.Risk(g), .0001f);
 
             var security = g.Find<SecurityRoom>();
             if (SecurityRoom.Missing(g) == SecurityRoom.NoRoom) Assert.IsNull(security.NextStep());
             if (SecurityRoom.DeskOf(g) == null) { var desk = Catalog.Get(SecurityRoom.Desk).NewData(); desk.id = Hall.nextId++; var at = Rooms.Area(RoomKind.Security).Value.center; (desk.x, desk.z) = (at.x, at.y); Hall.items.Add(desk); }
             foreach (var w in g.Find<Staff>().All.Where(w => w.Role == Role.Guard).ToArray()) g.Find<Staff>().Assign(w, 0);
-            float room = Times() / 1.5f;
+            float room = Times() / (1 + extra);
             Assert.IsFalse(SecurityRoom.Manned(g), "boş oda hırsızı caydırmaz");
             Assert.IsNull(security.NextStep()); Assert.IsTrue(SecurityRoom.Manned(g));
-            Assert.AreEqual(room * 1.25f, Times(), .0001f);
+            Assert.AreEqual(room * (1 + extra / 2), Times(), .0001f);
             Hall.items.Remove(Shown); Assert.AreEqual(room, Times(), .0001f, "araba gidince ek de biter");
         }
 
         [Test] public void The_card_warns_about_thieves()
         {
             Open(); events.Open(CarRaffle.Card);
-            foreach (var c in events.Card.choices) Assert.AreEqual(c.key != "no", c.note?.Contains("Draws thieves") == true, c.key);
+            foreach (var c in events.Card.choices) Assert.AreEqual(c.key switch { "classic" => "Draws thieves", "sport" => "Draws many thieves", _ => null }, c.note?.Split(". ").Skip(1).SingleOrDefault(), c.key);
         }
 
         [Test] public void Nights_in_the_box_are_not_counted()

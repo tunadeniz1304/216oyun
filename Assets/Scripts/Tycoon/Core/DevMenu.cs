@@ -22,6 +22,8 @@ namespace Casino.Tycoon
                 last ??= Tab.Venues;
                 Toggle();
             }
+            if (EscPressed) Escape(Typing || typed);
+            typed = Typing;
             if (panel != null && G != of) Close(); // oyun kapandı ya da değişti: eski değerler okunmasın
             if (panel == null || Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + .25f;
@@ -42,8 +44,15 @@ namespace Casino.Tycoon
         VisualElement tabs;
         ScrollView scroll;
         float nextRefresh;
-        internal static bool Typing { get; private set; }
-        internal static Keyboard Keys => Typing ? null : Keyboard.current;
+        public static bool Typing { get; private set; }
+        /// Panel açık mı?
+        public static bool On { get; private set; }
+        static bool EscPressed => On && Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+        /// Oyunun tuşları. Yazı yazılırken ve paneli kapatan Esc'te boştur: aynı tuş arkada pencere kapatmasın, menü açmasın (#1242).
+        internal static Keyboard Keys => Typing || Hud.Searching || EscPressed ? null : Keyboard.current;
+        bool typed; // arama kutusu Esc'te odağı bizden önce bırakabilir: geçen karede yazılıyor muydu?
+        /// İlk Esc arama kutusundan çıkar, ikincisi paneli kapatır.
+        internal void Escape(bool typing) { if (typing) { search?.Blur(); Typing = false; } else Close(); }
 
         void OnDisable() => Close();
         void Close()
@@ -54,7 +63,7 @@ namespace Casino.Tycoon
             scroll = null;
             of = null;
             live.Clear();
-            Typing = false;
+            Typing = typed = On = false;
         }
 
         internal void Attach(VisualElement root)
@@ -75,6 +84,7 @@ namespace Casino.Tycoon
         void Open()
         {
             of = G;
+            On = true;
             layer.BringToFront();
             panel = TycoonHud.Box("panel he-dev", layer, true);
             var top = TycoonHud.Box("dev-top", panel);
@@ -85,6 +95,9 @@ namespace Casino.Tycoon
             search.RegisterCallback<FocusOutEvent>(_ => Typing = false);
             search.RegisterCallback<DetachFromPanelEvent>(_ => Typing = false);
             search.RegisterValueChangedCallback(e => Filter(e.newValue));
+            var x = TycoonHud.Box("x", top, true);
+            x.Add(new Icon(Ico.Close, 18));
+            x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Close(); });
             tabs = TycoonHud.Box("dev-tabs", panel);
             void Add(Tab tab, string name)
             {
@@ -169,6 +182,7 @@ namespace Casino.Tycoon
                 AddRow("dev-venue", v.name, () => G.Venue?.tier == v.tier ? "Here" : "",
                     ("Empty", () => Move(v, false)), ("Ready", () => Move(v, true)));
             }
+            Button("Reset this venue", () => { if (G.Venue is { } here) Move(VenueDefs.Of(here.tier), false, true); });
             group = "Nights";
             Row("Jump to", () => "", ("Night 1", () => Jump(1)), ("Night 15", () => Jump(15)),
                 ("Night 30", () => Jump(30)), ("Night 59", () => Jump(59)),
@@ -184,7 +198,8 @@ namespace Casino.Tycoon
             });
         }
 
-        void Move(VenueDef v, bool ready)
+        /// Personel hep yanında gelir, salon da olduğu yerde kalır (#1242). reset: salon ve personel baştan başlar.
+        void Move(VenueDef v, bool ready, bool reset = false)
         {
             if (G.Phase == Phase.Report) G.NextDay();
             if (G.Phase is not (Phase.Day or Phase.Map)) { Tell("Only by day"); return; }
@@ -194,12 +209,21 @@ namespace Casino.Tycoon
             {
                 if (G.Find<Moving>().Jump(v.tier) is { } why) { Tell(why); return; }
             }
+            else if (G.Venue?.tier == v.tier && !reset)
+            {
+                if (!ready) { Tell("You are here. Use Reset this venue"); return; }
+                G.CloseMap();
+            }
             else
             {
                 G.Find<FirstNight>()?.Again(false);
                 G.OpenMap();
+                if (!reset) G.Find<Staff>()?.Bring(G.Find<Staff>().All);
                 if (G.Cash < v.price) G.Set(Stat.Cash, v.price, "Dev menu");
                 if (!G.MoveIn(v.Make(), v.price)) { Tell("Cannot move now"); return; }
+                // aynı mekân hem içinde olunan hem arkada kalan olmasın
+                G.Core.past.RemoveAll(x => x.tier == v.tier);
+                G.Find<OldVenues>()?.Data.venues.RemoveAll(x => x.tier == v.tier);
                 G.Find<HouseWay>()?.Skip();
                 G.Find<FirstNight>()?.EndTour();
                 G.Add(Stat.Cash, 5000, "Dev menu");

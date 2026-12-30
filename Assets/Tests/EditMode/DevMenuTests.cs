@@ -191,6 +191,62 @@ namespace Casino.Tests
             Assert.IsNotNull(g.Find<Whales>().Here, g.WhyClosed());
         }
 
+        // ---------- Esc ve personel (#1242) ----------
+        [Test]
+        public void Escape_leaves_the_search_first_and_then_closes()
+        {
+            Assert.IsTrue(DevMenu.On);
+            menu.Escape(true);
+            Assert.IsNotNull(Panel);
+            menu.Escape(false);
+            Assert.IsNull(Panel);
+            Assert.IsFalse(DevMenu.On);
+        }
+
+        VisualElement Venue(int tier) => Panel.Query(className: "dev-venue").ToList().Single(r => r.Q<Label>().text == VenueDefs.Of(tier).name);
+        /// Kulüpte, üç kişilik kadroyla ve bir masayla.
+        Game InTheClub()
+        {
+            Press("Venues & Nights");
+            menu.Toggle();
+            var g = Game.Open(Game.FindSystems());
+            g.NewGame(1242);
+            menu.Toggle();
+            Press("Empty", Venue(1));
+            Press("Empty", Venue(2));
+            Assert.AreEqual(2, g.Venue.tier);
+            var staff = g.Find<Staff>();
+            staff.ForceHire(Role.Dealer); staff.ForceHire(Role.Guard);
+            var d = Catalog.Get("hilo").NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d);
+            return g;
+        }
+
+        [Test]
+        public void Going_back_to_a_smaller_venue_keeps_the_staff()
+        {
+            var g = InTheClub();
+            var names = g.Find<Staff>().All.Select(w => w.name).ToList();
+            Press("Empty", Venue(1));
+            Assert.AreEqual(1, g.Venue.tier);
+            CollectionAssert.IsSubsetOf(names, g.Find<Staff>().All.Select(w => w.name).ToList());
+            Assert.IsFalse(g.Core.past.Exists(v => v.tier == 1));
+        }
+
+        [Test]
+        public void The_venue_you_are_in_stays_until_you_reset_it()
+        {
+            var g = InTheClub();
+            var hall = g.Venue.hall; int people = g.Find<Staff>().All.Count, items = hall.items.Count;
+            Press("Empty", Venue(2));
+            Assert.AreSame(hall, g.Venue.hall);
+            Assert.AreEqual((people, items), (g.Find<Staff>().All.Count, hall.items.Count));
+            Press("Reset this venue");
+            Assert.AreEqual(2, g.Venue.tier);
+            Assert.AreNotSame(hall, g.Venue.hall);
+            Assert.IsFalse(g.Find<Staff>().Has(Role.Guard));
+            Assert.IsFalse(g.Core.past.Exists(v => v.tier == 2));
+        }
+
         [Test]
         public void Live_and_selected_events_take_effect()
         {

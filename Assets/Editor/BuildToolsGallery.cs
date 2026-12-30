@@ -53,6 +53,7 @@ namespace Casino.EditorTools
             var lo = new Vector2(points.Min(p => p.x), points.Min(p => p.y)) - Vector2.one * 45; var hi = new Vector2(points.Max(p => p.x), points.Max(p => p.y)) + Vector2.one * 45;
             for (var e = Drag(lo, hi, "1_box"); e.MoveNext();) yield return e.Current;
             Check(B.GroupCount >= 3, $"kutu {B.GroupCount} eşya seçti");
+            Check(B.WallLeft == Says(BuildController.WallAlone), "duvar eşyası ipucu yanlış");
             yield return 10; Shot("2_group"); yield return 5;
 
             var table = ids.Find(p => p.data.type == "hilo"); if (B.GroupCount < 3) B.SelectGroup(ids);

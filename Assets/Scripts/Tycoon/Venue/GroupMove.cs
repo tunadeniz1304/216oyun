@@ -18,14 +18,17 @@ namespace Casino
         int previewTurns, previewVersion;
         public int GroupCount => group.Count;
         public IReadOnlyList<PlacedItem> Group => group;
+        /// Duvara asılanlar duvar boyunca kayar, yerdekilerle birlikte seçilmez (#1238). Kutunun içinde kaldıysa ipucu söyler.
+        public const string WallAlone = "Move wall items one by one";
+        public bool WallLeft { get; private set; }
         public bool GroupDragged => dragGroup;
         public bool GroupActive => boxing || GroupCount > 0;
         bool CanGroup => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && !Tycoon.Decorating.On;
 
         bool OtherKey(Keyboard kb)
         {
-            // Backspace yalnız tek eşyada satar, orada ikinci basışı da sayılır
-            foreach (var key in kb.allKeys) if (key != kb.deleteKey && !(GroupCount == 0 && key == kb.backspaceKey) && key.wasPressedThisFrame) return true;
+            // yedek satış tuşu (Backspace) yalnız tek eşyada satar, orada ikinci basışı da sayılır
+            foreach (var key in kb.allKeys) if (key.wasPressedThisFrame && !Tycoon.Keymap.Is(Tycoon.KeyAct.Sell, 0, key.keyCode) && !(GroupCount == 0 && Tycoon.Keymap.Is(Tycoon.KeyAct.Sell, 1, key.keyCode))) return true;
             return false;
         }
 
@@ -47,7 +50,7 @@ namespace Casino
             foreach (var m in groupMarks) m.Hide();
             DropCopy();
             group.Clear(); targets.Clear(); footprints.Clear();
-            boxing = asking = false;
+            boxing = asking = WallLeft = false;
             press = null;
             problem = null;
         }
@@ -99,9 +102,15 @@ namespace Casino
                     if (moved)
                     {
                         var inside = new List<PlacedItem>();
+                        bool wall = false;
                         foreach (var p in W.items.Values)
-                            if (!p.def.wall && rect.Contains((Vector2)Cam.WorldToScreenPoint(p.transform.position))) inside.Add(p);
+                        {
+                            if (!rect.Contains((Vector2)Cam.WorldToScreenPoint(p.transform.position))) continue;
+                            if (p.def.wall) wall = true; else inside.Add(p);
+                        }
                         SelectGroup(inside);
+                        WallLeft = wall && GroupCount > 0;
+                        if (wall && inside.Count == 0 && Hud.I) Hud.I.Toast(WallAlone, true);
                     }
                 }
                 return true;

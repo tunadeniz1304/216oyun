@@ -63,7 +63,7 @@ namespace Casino.Tests
 
             Assert.IsNotEmpty(pts, name);
             Assert.AreEqual(edge + SurroundingShapes.HarborRoadLip, minZ, .001f, name);
-            Assert.Less(maxZ - minZ, 46f, $"{name}: yol eski 46 m uzunluğunda kalmış");
+            Assert.Less(maxZ - minZ, 50f, $"{name}: yol arkadaki sahadan uzun"); // depolar 4 m geriye alınınca yol da uzadı (#1239)
             Assert.GreaterOrEqual(pts.Min(p => p.z), minZ - .01f, $"{name}: yol parçası minZ dışına taştı");
             Assert.GreaterOrEqual(pts.Min(p => p.z), edge - .01f, $"{name}: yol denize taştı");
             Assert.LessOrEqual(pts.Max(p => p.z), maxZ + .01f, $"{name}: yol arka ucu aştı");
@@ -111,7 +111,7 @@ namespace Casino.Tests
             Assert.IsTrue(GameMode.HouseEdge);
             Assert.AreEqual(SurroundingShapes.HarborRoadMinZ(world.data), Street.RoadMinZ, .001f);
             Assert.AreEqual(SurroundingShapes.HarborRoadMaxZ(world.data), Street.RoadMaxZ, .001f);
-            Assert.Less(Street.RoadMaxZ - Street.RoadMinZ, 40f);
+            Assert.Less(Street.RoadMaxZ - Street.RoadMinZ, 44f);
         }
 
         [TestCaseSource(nameof(HarborLayouts))]

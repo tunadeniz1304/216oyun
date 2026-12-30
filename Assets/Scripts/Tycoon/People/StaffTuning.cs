@@ -59,7 +59,7 @@ namespace Casino.Tycoon
             Role.Bartender => "opens the bar and sells drinks.",
             Role.Doorman => "turns away cheats and undercover police.",
             Role.Manager => "keeps your old venue open and earning.",
-            Role.Accountant => $"lowers rent and electricity a little. The big help is with bribes: paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more, tax bribes add no Heat.",
+            Role.Accountant => $"lowers rent and electricity a little. The big help is with bribes: paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more, tax bribes add no Heat. Also tidies up tax books: {Percent(PoliceNumbers.BooksChance(1))} chance at skill 1, {Percent(PoliceNumbers.BooksChance(MaxLevel))} at skill {MaxLevel}. If it fails, the fine doubles and Heat +{PoliceNumbers.BooksHeat}.",
             Role.Cashier => "pays leaving guests at the cash desk, one at each window. Guests like a short line.",
             _ => "draws guests to your stage."
         };
@@ -75,7 +75,7 @@ namespace Casino.Tycoon
             Role.Bartender => "Better bartenders sell more drinks",
             Role.Doorman => "Better doormen turn away more trouble",
             Role.Manager => "Better managers earn more at your old venue",
-            Role.Accountant => "Better accountants lower rent and electricity",
+            Role.Accountant => "Better accountants cut bills and tidy books",
             Role.Cashier => "Better cashiers keep guests more comfortable",
             _ => "Better performers draw more guests"
         };
@@ -91,7 +91,7 @@ namespace Casino.Tycoon
             Role.Bartender => $"Each skill point: Drink income +{Percent(BartenderDrinks)}",
             Role.Doorman => $"Security +{DoormanSecurity}, +{PerSkill} per skill point. Turns away {Percent(HiddenNumbers.TurnAway)} per skill point",
             Role.Manager => $"Old venue income {Percent(OldVenueNumbers.Share)}, +{Percent(OldVenueNumbers.PerSkill)} per skill point",
-            Role.Accountant => $"Each skill point: Rent and electricity -{Percent(AccountantCosts)}",
+            Role.Accountant => $"Each skill point: Rent and electricity -{Percent(AccountantCosts)}, tax books chance +9 points",
             Role.Cashier => $"Comfort +{CashierComfort}, +{PerSkill} per skill point while at a desk",
             _ => $"Each skill point: Appeal +{ShowNumbers.Appeal(2) - ShowNumbers.Appeal(1)}, guests +{Percent(ShowNumbers.Demand(2) - ShowNumbers.Demand(1))}"
         };

@@ -179,11 +179,11 @@ namespace Casino.Tests
         [Test] public void The_landlord_comes_from_the_second_venue_after_a_good_night()
         {
             Open(2); var rent = (RentEvent)events.Find("2.8"); Assert.AreEqual(2, rent.MinTier); Assert.IsFalse(rent.CanHappen(), "daha gece olmadı");
-            g.OpenNight(); g.Add(Stat.Cash, 399, "Slots"); g.SkipNight(); g.NextDay(); Assert.IsFalse(rent.CanHappen()); g.OpenNight(); g.Add(Stat.Cash, 400, "Slots"); g.SkipNight(); g.NextDay(); Assert.IsTrue(rent.CanHappen());
+            g.OpenNight(); g.Add(Stat.Cash, BuildingNumbers.GoodNight[1] - 1, "Slots"); g.SkipNight(); g.NextDay(); Assert.IsFalse(rent.CanHappen()); g.OpenNight(); g.Add(Stat.Cash, BuildingNumbers.GoodNight[1], "Slots"); g.SkipNight(); g.NextDay(); Assert.IsTrue(rent.CanHappen());
         }
         [Test] public void Paying_back_a_loan_does_not_hide_a_good_night_from_the_landlord()
         {
-            Open(2); var rent = (RentEvent)events.Find("2.8"); g.OpenNight(); g.Add(Stat.Cash, 400, "Slots"); g.Add(Stat.Cash, -300, Debt.BankLoan); g.SkipNight(); g.NextDay(); Assert.IsTrue(rent.CanHappen());
+            Open(2); var rent = (RentEvent)events.Find("2.8"); g.OpenNight(); g.Add(Stat.Cash, BuildingNumbers.GoodNight[1], "Slots"); g.Add(Stat.Cash, -300, Debt.BankLoan); g.SkipNight(); g.NextDay(); Assert.IsTrue(rent.CanHappen());
         }
         [Test] public void Accepting_raises_the_rent_up_to_a_limit()
         {

@@ -7,10 +7,10 @@ namespace Casino.Tycoon
     public static class CityTuning
     {
         // 9.1 derbi
-        public static readonly int[] Screen = { 60, 270, 1200 };      // mekâna göre
+        public static readonly int[] Screen = { 90, 400, 2050 };      // mekâna göre (#1234)
         public const float DerbyDemand = .6f;
         // 9.2 gazeteci (öneri)
-        public static readonly int[] Hush = { 120, 550, 2400 };       // mekâna göre, 2. mekândan gelir
+        public static readonly int[] Hush = { 180, 800, 4000 };       // mekâna göre, 2. mekândan gelir (#1234)
         public const float InterviewDemand = 1.25f;
         public const int InterviewNights = 3, InterviewHeat = 10, DoorReputation = 3;
         // 9.3 Necmi'nin dersi
@@ -140,7 +140,10 @@ namespace Casino.Tycoon
             get
             {
                 if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift) return "Every guest bets on the match";
-                return $"About {Lang.Money(shift.Compare(ref City.Data.book, 0, G.Night).after.Total * RaceBookPack.MatchBet)} in match bets";
+                // bahis kalabalığı da geri getirir (#1235). Televizyon varken ya da salon zaten doluyken müşteri değişmez, yalnız para yazar.
+                var (before, after) = shift.Compare(ref City.Data.book, 0, G.Night);
+                string bets = $"About {Lang.Money(after.Total * RaceBookPack.MatchBet)} in match bets";
+                return before.guests == after.guests ? bets : $"About {after.guests} guests tonight instead of {before.guests}. {bets}";
             }
         }
         /// Maç bahsi kaçaktır, polis duyar (#1167).

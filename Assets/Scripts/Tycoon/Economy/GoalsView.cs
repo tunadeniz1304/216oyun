@@ -309,13 +309,8 @@ namespace Casino.Tycoon
             var box = TycoonHud.Box("goals-today", host);
             var head = TycoonHud.Box("goals-row", box);
             head.Add(Hud.Text("TODAY", "goals-head"));
-            bool ask = order.Data.choice == DailyOrder.Choice.Pending;
-            head.Add(Hud.Text(ask ? "Reward: " + order.Reward : order.Progress, "goals-now"));
+            head.Add(Hud.Text(game.Phase == Phase.Day ? "Reward: " + order.Reward : order.Progress, "goals-now"));
             box.Add(Hud.Text(order.Sentence, "goals-text"));
-            if (!ask) return;
-            var buttons = TycoonHud.Box("goals-row", box);
-            buttons.Add(Hud.Btn(null, "Accept", () => order.Answer(true), null, "goals-answer"));
-            buttons.Add(Hud.Btn(null, "No thanks", () => order.Answer(false), null, "goals-answer"));
         }
 
         void Ready(VisualElement host, CityMap map, bool demoEnds)

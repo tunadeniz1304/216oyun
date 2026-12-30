@@ -81,6 +81,16 @@ namespace Casino.Tests
             Assert.AreEqual(0, Played(Night(5, 0, true, 4)).Food, "mutfaksız lokanta yemek satmaz");
         }
 
+        /// Tabak bitince gelen zengin yemiş sayılmaz: masa parası bırakmaz (#1234).
+        [Test] public void Only_guests_who_get_a_plate_count_as_dined()
+        {
+            var plan = new NightPlan { seed = 5, tier = 3, guests = 0, vips = 30, meals = KitchenNumbers.Meals, dinner = true };
+            plan.tables.Add(new GameTable { type = "roulette", seats = 6, edge = .05f, vip = true });
+            var sim = Played(new NightSim(plan) { Till = () => int.MaxValue });
+            Assert.Greater(sim.Guests.Count(x => x.vip && x.kind != GuestType.Whale), KitchenNumbers.Meals, "sınırdan çok zengin gelmeli");
+            Assert.AreEqual(KitchenNumbers.Meals, sim.Dined); Assert.AreEqual(sim.Meals, sim.Dined); Assert.AreEqual(sim.Dined, sim.Guests.Count(x => x.ate));
+        }
+
         // ---------- oda ----------
         void Open(int tier = 3)
         {

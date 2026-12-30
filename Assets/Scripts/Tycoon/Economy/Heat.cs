@@ -87,8 +87,9 @@ namespace Casino.Tycoon
         public const int TaxRefusedHeat = 8;                                   // öneri (#418)
 
         /// Öneri (#1167): muhasebeci defteri 1. seviyede %55, 5. seviyede %90 ihtimalle düzeltir; tutmazsa ceza ve bu kadar ısı gelir.
+        /// Tutmayan defter tutmayan rüşvetten pahalıdır (#1235): ceza iki katına çıkar. Acemi muhasebecide rüşvet, iyisinde defter daha kârlıdır.
         public static float BooksChance(int skill) => Mathf.Lerp(.55f, .9f, (skill - 1) / (StaffTuning.MaxLevel - 1f));
-        public const int BooksHeat = 4;
+        public const int BooksHeat = 8, BooksFine = 2;
 
         // ---------- 4.3 soygun ----------
         /// KARARLAR: güvenlik yoksa %10, her fedai +%25, kamera ve kasa odası +%10, en çok %85.
