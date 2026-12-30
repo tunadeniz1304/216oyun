@@ -1,78 +1,64 @@
-# House Edge — Design Summary
+# House Edge: Design Summary
 
-SENG216 Introduction to Game Design and Development, Fall 2026 · Milestone 3 · 30 December 2026
-Team: Ahmet Karakoyun, Berke Kuş, Tuna Deniz, Barış Taylan Ayduğan, Berke Önç
-Repository: https://github.com/tunadeniz1304/216oyun
+SENG216, Fall 2026. Milestone 3, 30 December 2026. Group 3: Ahmet Karakoyun, Berke Kuş, Tuna Deniz, Berke Önç, Barış Taylan Ayduğan. Play: house-edge-webgl.vercel.app. Code: github.com/tunadeniz1304/216oyun
 
-## 1. Game and design goals
+## 1. Design goals and core mechanics
 
-House Edge is a single-player casino management game in a fictional 1980s harbor city. Starting with $3,000, the player buys a coffee house's back room and builds the city's biggest casino without ever gambling: they buy tables, set rules, hire staff and handle trouble. The prototype has 3 venues, 25 games, 15 room types and 52 events.
+House Edge is a single-player casino management game set in a harbor city in the 1980s. You start with $3,000, buy one back room and try to own the biggest casino in the city. You never place a bet yourself.
 
-| Goal | How the game serves it |
-| --- | --- |
-| Meaningful trade-offs | Harsher rules earn more but cost satisfaction, reputation and trust; cards state each cost. |
-| Legible results | The player sets the edge, then reads why the night went well or badly. |
-| Growing challenge | Venues add games, rooms and dangers; difficulties change heat and rent. |
-| A personal hall | Free placement, rooms and renovation reward planning; raid and robbery odds stay visible. |
+**Core mechanic: setting the house edge.** Tables have house rules and machines have payouts. A harsher rule earns more per bet, but it lowers mood, reputation and trust, so fewer guests come. From the Nightclub on, keeping over 10% of the bets on average also raises Heat, the attention of the police. During the night, one click sends an employee to trouble, and event cards ask for quick decisions.
 
-## 2. Core mechanics
+**Goals.** Every choice should have a cost. The morning report should explain every result. Three venues should add new challenges. The place should feel like the player's own.
 
-Five resources drive decisions: cash, reputation, heat (police attention), satisfaction and customer trust. By day the player places games and furniture, sets rules or payouts, opens rooms, renovates, hires and trains staff, and takes or repays loans. At night, guests play while trouble icons appear; one click sends the nearest suitable employee. Night moves, a poster and early closing add choices.
+## 2. Changes since Milestone 2
 
-The player advances from Back room to Nightclub (venue goals, 45 reputation, $6,000) and Casino (venue goals, 70 reputation, $15,000), aiming for number one in the city and the title King of the Harbor. After night 60, a career summary offers one "Last call" night and unlimited play. An inescapable raid or debt seizure ends the game; no raids occur in the first three nights. "Try again" returns once per game to the venue's first morning. Three slots autosave.
-
-## 3. Core gameplay loop
-
-![Core gameplay loop](gorseller/core-loop.png)
-
-*Figure 1: The night loop feeds the growth loop; event cards can also appear by day.*
-
-A night lasts 75 seconds at 1× speed and can be paused or sped up to 3×. Night results determine what can be built next morning.
-
-## 4. Changes since Milestone 2
-
-| Milestone 2 design | Milestone 3 prototype | Reason |
+| M2 finding and plan | Digital prototype | Why |
 | --- | --- | --- |
-| Street gambling and cheating | Removed; the player runs the venue | Two roles, two games; first venue came at night 8–10. |
-| 2D isometric sprites | Flat-coloured 3D isometric scene | A working 3D version existed; 2D meant new art. |
-| Staff dragged; building at night | One click sends the nearest suitable employee; building by day | Less handling; planning separate from reacting. |
-| 9 games; furniture moves for 10% value | 25 games; empty venues, managers run old ones | Each venue plays differently; earlier work pays. |
-| Cheating, character creation, clothes, themes, morale | Shelved | Scope kept realistic; see `docs/KARARLAR.md`. |
+| G1: street cheating was almost free. Plan: harder penalties. | Revised. Street scenario and player cheating removed. | It was a second game. In our simulation the first venue came only around night 8 to 10. |
+| G4, F4: the Back Room was too easy. Plan: higher target, rent rising each night. | Revised. Base rent rises by venue. Moving up needs cash, reputation and venue goals together. | One cash target let players win without decisions. |
+| G5, F4: rigging on the last night had no price. Plan: final inspection. | Revised. Rigging removed. In M2 a raid came at Heat 100. Now, from night 4, Heat of 30 or more gives a raid chance every night, and it grows with Heat. | Risk builds up slowly. After night 3, no night is safe to abuse. |
+| G6, F5: some cards had one best option. Plan: a price for every option. | Revised with new cards that show costs, and chances when the result is uncertain. Balancing continues. | Both persona agents picked the same free options. |
+| G7, G8, F6: unclear rules, no human tests. | Done in part. Guided first night. Four playtesters played; their notes led to 12 finished tasks. | We needed confusion from real players. |
 
-## 5. Implementation overview
+We also added two more venues, trouble icons at night, and a 3D scene instead of 2D sprites.
 
-`Assets/Scenes/Casino.unity` is the only scene, generated by `Assets/Editor/CasinoSetup.cs` (**Casino > Kurulumu Yenile**). Main GameObjects: **World**, **Crowd**, **Build** (`BuildController`), **Hud** (`Hud`, `StoryUI`, `TycoonHud`), **House Edge** (`GameRunner`), **Sfx**, **Mood** and **Story**.
+## 3. Implementation and gameplay loop
 
-- **Core.** `Game` owns phases (Map, Day, Night, Closing, Report, Over), five resources and saving. About 99 auto-discovered `GameSystem` subclasses add named modifiers.
-- **Night and economy.** `NightSim` computes guests, hands and income off-screen for scene, tests and bots. `NightShift` runs the live night; `Economy/` holds `HouseEdge`, `Heat`, `Debt`, `Goals`, `Costs`, `ReportScreen`.
-- **Venue.** `World` owns `LayoutData`, navigation, seats and undo/redo; `BuildController` handles placement, selection, rotation, multi-select and storage. `Venue/` adds `Rooms`, renovation, `Wear`, `Zones`, `Surroundings`.
-- **People and content.** `Crowd`/`Agent` handle movement and seating; `PersonCast`/`PersonFigure` use 179 team-made character models with code-driven motion. `Staff`, `Guests`, `HiddenGuests`, `Whales` cover staff/guests; `Events` runs 52 event classes.
-- **UI, saves and tests.** `TycoonHud` builds the UXML/USS interface; `Saves` writes three JSON slots atomically with backup and morning snapshot, adding fields only. For WebGL, sound, snow and table work runs sequentially or across frames, saves sync via IndexedDB, and gzip is pure C#. EditMode: 6,157 tests; five bots play 60 nights.
+**Day: plan** (buy, place, set rules, hire) → **Night: run** (75 seconds, trouble, cards) → **Closing: pay** (rent, wages, loans) → **Report: learn** (results and reasons)
 
-## 6. Task breakdown and progress tracking
+The report leads to the next day. Reputation, cash and venue goals open the next venue. A raid you cannot escape or seized debt ends the game. After night 60 a career page closes the campaign.
 
-Each issue has size, tests and a reviewer; one branch and PR per issue (`Closes #…`), never direct to `main`. Roadmaps (#306, #1153) and https://house-edge-yol.vercel.app track work. 29 December 2026: 547 issues (526 closed), 700 merged PRs, 3,165 commits (1,375 merges); WebGL build: `33736ffe` plus the WebGL port.
+| GameObject or system | Main scripts | Job |
+| --- | --- | --- |
+| House Edge | GameRunner, Game, Tuning | Phases, resources and main balance numbers |
+| World, Build | World, LayoutData, BuildController, NavGrid | Items, rooms, paths, placement and undo |
+| Crowd | Crowd, Agent, PersonFigure | Guests and staff |
+| Night logic | NightSim, NightShift, HouseEdge, Heat | Guests, bets, income and raids; shared with tests and bots |
+| Hud | TycoonHud, ReportScreen | Panels, cards, guided first night and report |
+| Saving | Saves | Three slots, automatic saving and a backup |
 
-| Member | Main areas | Merged PRs | Non-merge commits |
+There is one scene, Casino.unity, built by an editor script. Features such as loans, staff and weather are separate GameSystem classes, about 100 in total, that the game finds automatically. A developer menu (Ctrl+Shift+F1) jumps to any venue, night or event, so late features can be tested in seconds.
+
+## 4. Task breakdown and progress tracking
+
+| Member | Responsibility | Board tasks | Merged PRs |
 | --- | --- | --- | --- |
-| Ahmet Karakoyun | Core, saves, economy, heat/raids, harbor, staff, balance | 158 | 538 |
-| Berke Kuş | People, staff, events, debt, rivals, casino, models | 128 | 421 |
-| Tuna Deniz | First night, map, rooms, renovation, goals, nightclub, bots | 274 | 412 |
-| Berke Önç | Debt, old venues, Last call, weather, security, models | 75 | 257 |
-| Barış Taylan Ayduğan | UI, settings, sounds, press, stage, theme, menu, models | 65 | 159 |
+| Ahmet Karakoyun | Game core, saving, economy, Heat and raids, staff screen | 136 | 158 |
+| Berke Kuş | Guests and staff, events, debt, rivals, casino venue | 113 | 130 |
+| Tuna Deniz | First night, map, rooms, goals, nightclub, balance bot | 75 | 275 |
+| Berke Önç | Credit rating, old venues, weather, security room, machines | 66 | 76 |
+| Barış Taylan Ayduğan | Interface, settings, sound, newspaper, main menu, playtest notes | 55 | 67 |
 
-Counts show contribution, not effort. Three commits came from Claude (AI).
+Our rule for planned tasks was one issue, one branch and one pull request. Other pull requests cover earlier and smaller work. Issues came from playtests, our own play and two Claude Code skills we made, game-review and game-enhance. We checked every finding by hand and ordered the accepted ones by dependency. Our duty tool gave each free member the task that blocked the most work. A live board, house-edge-yol.vercel.app, showed progress: 449 finished tasks in 16 waves. Decisions are in docs/KARARLAR.md.
 
-## 7. Limitations and next steps
+## 5. Limitations and next steps
 
-| Limitation | Next step |
+| Limitation today | Next step |
 | --- | --- |
-| No external playtest; bots judge neither fun nor clarity. | Watch new players and record where they stop. |
-| Cash piles up for strong players; endings vary widely. | Tune late-game costs with bots and feedback. |
-| Later venues add many systems at once. | Test venue guides with new players; shorten texts. |
-| WebGL live at https://house-edge-webgl.vercel.app; smoke test passed menu/New Game/map; manual browser QA pending. | Browser QA: full play, saves, audio, scaling. |
-| No music; player works, no licensed tracks. | Add clearly licensed music or leave it out. |
+| Playtests were informal. | Run a structured playtest with set tasks and report the results. |
+| Good players collect too much cash late in the game. | Raise late costs and measure again with the balance bots. |
+| The later venues introduce many systems at once. | Test their guides with new players and shorten them. |
+| A full casino is not yet tested over many nights in the browser. Firefox is not tested. | Finish a campaign in Chrome and Firefox and measure memory use. |
+| No music in the game. | Add clearly licensed tracks or keep only sound effects. |
 
-## 8. AI use and credits
-
-Asset credits are in `CREDITS.md` and `ReadMe.txt`. The team used Claude Code (Anthropic) throughout; it wrote much code and helped with documents. The team chose the design, approved the decisions and reviewed the work.
+**AI use.** Claude Code wrote much of the code and helped with documents, reviews and ideas. The team chose the design, approved the decisions and checked the results. The ReadMe lists all assets, outside help and AI use.

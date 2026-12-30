@@ -6,11 +6,11 @@ Milestone 3 - Playable Digital Prototype
 
 Game name : House Edge
 Engine    : Unity 6000.7.0f1 (URP, Input System)
-Platform  : Windows 64-bit + WebGL (browser; see section 2B)
+Platform  : WebGL, desktop browser (see section 2B)
 WebGL URL : https://house-edge-webgl.vercel.app
 Mode      : Single-player casino management (English interface)
 
-Team:
+Team (Group 3):
   Ahmet Karakoyun
   Berke Kuş
   Tuna Deniz
@@ -20,7 +20,7 @@ Team:
 Repository : https://github.com/tunadeniz1304/216oyun
 Credits    : CREDITS.md (repository root)
 Design     : docs/DESIGN_SUMMARY.md
-             docs/teslim/SENG216_Milestone3_Design_Summary.pdf and .docx
+             HouseEdge_Design_Summary.pdf and .docx
 
 
 1. ABOUT THE GAME
@@ -28,8 +28,8 @@ Design     : docs/DESIGN_SUMMARY.md
 House Edge is a single-player casino management game set in a fictional
 harbor city in the 1980s. You start with $3,000, buy the back room of a
 coffee house, and try to build the biggest casino in the city. The game
-can be played in the browser at https://house-edge-webgl.vercel.app and
-as a Windows 64-bit desktop build.
+can be played in the browser at https://house-edge-webgl.vercel.app. A
+Windows version can be built in Unity (see section 10).
 
 You never gamble yourself. You buy and place the tables and machines,
 set the house rules and payouts, open and furnish rooms, renovate, hire
@@ -40,12 +40,15 @@ guests leave or the police arrive?
 The prototype contains 3 venues (Back room, Nightclub, Casino), 25 casino
 games, 15 room types and 52 events. The public game has one mode, the
 single-player tycoon mode. The older 7 Nights, Back Room and Free Mode code
-is kept for compatibility and is reachable only from the developer F1 menu.
+is kept for compatibility and is reachable only from the developer menu
+(Ctrl+Shift+F1).
 
 
 2. HOW TO PLAY
 --------------
-2A. WINDOWS 64-BIT (LOCAL / BACKUP BUILD)
+2A. WINDOWS 64-BIT (ONLY IF YOU BUILD IT YOURSELF)
+- The submitted build is the browser version (2B). This package has no
+  Windows build. You can make one in Unity, see section 10.
 - Open the build folder (HouseEdge-Windows) and run HouseEdge.exe.
 - Unity is not needed. Keep the whole folder together; do not move the
   .exe file on its own.
@@ -57,8 +60,10 @@ is kept for compatibility and is reachable only from the developer F1 menu.
 2B. WEBGL (BROWSER) - RECOMMENDED
 - WebGL link: https://house-edge-webgl.vercel.app
 - Open the link in a recent desktop browser with WebGL 2 support:
-  Chrome, Edge or Firefox. Mobile browsers are not target platforms.
-- The first load may take a few minutes (the build is about 45 MB and is
+  Chrome is recommended, because we tested the game there. Edge and
+  Firefox are not tested. Mobile browsers are not target platforms.
+- The first load took about one minute in our test and can take a few
+  minutes on a slow connection (the build is about 45 MB and is
   downloaded and decompressed in the browser). Later loads can use the
   browser cache.
 - Click the game once so it receives keyboard and mouse focus, allow
@@ -67,11 +72,11 @@ is kept for compatibility and is reachable only from the developer F1 menu.
 - Saves are kept in this browser's IndexedDB storage for this URL. Use
   the same browser and link to continue a save. Clearing site data, using
   private/incognito mode or changing the URL deletes or hides the saves.
-- This production deployment is based on commit 33736ffe plus the WebGL
-  port (build menu: Casino > WebGL Derlemesi).
-- Headless Chrome smoke test passed: main menu, New Game -> Harbor ->
-  city map, 0 exceptions. Full browser QA is still in progress; see
-  section 9.
+- The browser build is made from the main branch (build menu: Casino >
+  WebGL Derlemesi).
+- Checked in desktop Chrome on 30 December 2026. See section 9 for what
+  worked and what is not tested yet.
+- If the loading bar stops, the download was cut: reload the page.
 
 
 3. CONTROLS
@@ -108,8 +113,8 @@ Placing and editing items
   Drag on empty floor ....... select several items together
   Right click ............... cancel placement, move or copy
 
-  F1 (Unity Editor) or Ctrl + Shift + F1 (builds) opens the developer test
-  menu. It is for development only and is not needed to play.
+  Ctrl + Shift + F1 opens the developer menu (F1 alone in the Unity
+  Editor). It is a test tool and is not needed to play. See section 13.
 
 
 4. GOAL, WINNING AND LOSING
@@ -144,7 +149,7 @@ Losing
   The game ends in two ways:
     - an inescapable police raid (you can try a bribe, the secret exit if
       available, or a lawyer; failing all options ends the game), or
-    - unpaid debts: after three missed installments your debts are seized
+    - unpaid debts: after three missed installments in a row your debts are seized
       and the game ends.
   No raid can happen in the first three nights. Raid chance depends on
   your current heat and can change during the night as heat changes.
@@ -271,14 +276,17 @@ Code and engine
 8. HELP FROM OUTSIDE THE GROUP, TUTORIALS AND SITES
 ---------------------------------------------------
 Help from outside the group
-  The team received no help from people outside the group. The five team
-  members did the design, code, art and balancing, with the AI
-  assistance declared in section 11.
+  Four playtesters (Emir, Ecren, Yaren and Can) played the game and told us
+  what confused them or looked wrong. Their notes became a 42-item report.
+  They did not write code, art or text. The five team members did the
+  design, code, art and balancing, with the AI assistance declared in
+  section 11.
 
 Tutorials and videos
-  No tutorial or video was used as a basis for the game. docs/MASTER.md
-  records that the game was written from scratch and that the textbook
-  Part III tutorials were not used.
+  The game is not based on a tutorial project. We watched two stock videos
+  to time the dealer's hand movements; they are not in the game:
+    https://mixkit.co/free-stock-video/cards-being-dealt-at-a-poker-table-100440/
+    https://mixkit.co/free-stock-video/deck-of-cards-being-shuffled-100384/
 
 Reference and asset sites recorded in the repository
     Kenney (Casino Audio) ......... https://kenney.nl/assets/casino-audio
@@ -287,6 +295,7 @@ Reference and asset sites recorded in the repository
       http://creativecommons.org/publicdomain/zero/1.0/
     SIL Open Font License 1.1 ..... http://scripts.sil.org/OFL
     Bitter project ................ https://github.com/solmatas/BitterPro
+    FezaPlugin (agent skills) ..... https://github.com/feza-co/FezaPlugin
     Project repository ............ https://github.com/tunadeniz1304/216oyun
     Live work map ................. https://house-edge-yol.vercel.app
 
@@ -294,34 +303,40 @@ Reference and asset sites recorded in the repository
 9. KNOWN BUGS AND LIMITATIONS
 -----------------------------
 Current limitations
-- WebGL is the main public build. A headless Chrome smoke test reached
-  the main menu, started New Game on Harbor and entered the city map
-  with 0 exceptions; full gameplay, a complete 60-night campaign and
-  real save/reload in a desktop browser still need manual QA.
-- The first WebGL load may take a few minutes. Audio is synthesized on
+- After a page reload, the photo in the morning newspaper can show the menu
+  casino behind your own room. It is only a picture; the save is correct.
+- The first WebGL load is slow on a slow connection. Audio is synthesized on
   first use and may cause a short hitch.
-- There is no structured playtest with people outside the team. Tests
-  are automatic EditMode tests, five balance bots and the team's own play
-  sessions; bots cannot tell us whether the game is fun or clear.
+- Four playtesters played informally. A structured playtest is
+  planned for the final submission.
 - Cash keeps piling up for a player who does well, and final results vary
   widely between runs.
 - The game is large; the later venues introduce many systems at once, so
   the first morning in the Nightclub or Casino can feel dense.
-- A 60-night campaign takes many sessions; the headless smoke test covered
-  only the start of a new game.
+- A 60-night campaign takes many sessions; one night is a short session.
 - No music is included. The music player works, but no licensed tracks
   have been chosen.
-- The Windows 64-bit build remains available as a local backup.
 
-WebGL testing status
-- Automated build checks: 121/121 core tests and 193/193 targeted tests
-  passed. The production URL returned HTTP 200 and passed header and
-  file-hash checks.
-- Headless Chrome smoke: main menu -> New Game -> Harbor -> city map,
-  0 exceptions. Browser QA is ongoing.
-- Still to verify manually in a real desktop browser: full nights and a
-  full 60-night run, save/reload and refresh persistence, audio start and
-  first-use hitch, fullscreen and 1280x720 scaling on each browser.
+Browser test, desktop Chrome, 30 December 2026
+- New game -> first night -> report -> day 2 -> page reload -> Continue:
+  night number, cash and reputation were the same after the reload.
+- Losing: a raid ended the game, the career page opened, and Try again
+  returned to the first morning.
+- Finishing: the end of night 60 opened the career page, and Keep playing
+  continued into night 61. The save also survived a reload there.
+  For the raid and night 60 we used the developer menu to jump ahead.
+- No crash was seen in normal play. One crash came from the developer-only
+  "Ready" button, which fills a whole casino in one click and used up the
+  browser memory. Players do not need this menu. The save was not damaged,
+  and opening the casino normally worked.
+- A full casino played night after night has not been tested in the browser
+  yet.
+- Not tested yet: Firefox and small screens.
+
+Automatic tests
+- The last full run (28 December 2026): 6,157 EditMode tests, 6,153 passed,
+  0 failed. Later changes ran the core tests and the tests of the changed
+  area.
 
 To report a bug or see the current work list, open an issue at the
 repository.
@@ -334,10 +349,10 @@ repository.
   folder in Unity Hub, open Assets/Scenes/Casino.unity and press Play.
   The scene is generated by Assets/Editor/CasinoSetup.cs
   (menu: Casino > Kurulumu Yenile).
-- To make a WebGL build in Unity: Casino > WebGL Derlemesi. Batch:
+- The WebGL port and its build menu are on the branch teslim-m3-webgl.
+  To make a WebGL build in Unity there: Casino > WebGL Derlemesi. Batch:
   Casino.EditorTools.WebGLBuild.Batch. Output: Builds/HouseEdge-WebGL/.
   Public production link: https://house-edge-webgl.vercel.app
-  (deployment based on commit 33736ffe plus the WebGL port).
 - To make a Windows build in Unity (local backup): Casino > Windows
   Derlemesi. Output: Builds/HouseEdge-Windows/. A limited demo build is
   under Casino > Windows Demo Derlemesi.
@@ -347,24 +362,125 @@ repository.
   docs/DENGE.md, docs/MASTER.md, docs/OLAYLAR.md) are in Turkish. This
   ReadMe, CREDITS.md and the design summary are in English because the
   game interface is English. The Milestone 3 design summary is also
-  delivered as PDF and Word in docs/teslim/.
+  delivered as PDF and Word with this submission.
 - The game has one public mode. The older 7 Nights, Back Room and Free
   Mode code is kept for compatibility; it is reachable only from the
-  developer F1 menu and is not part of the Milestone 3 tycoon mode.
-- This ReadMe.txt is included in Builds/HouseEdge-WebGL/. The same file
-  should be copied into any Windows build folder used for submission.
+  developer menu and is not part of the Milestone 3 tycoon mode.
 
 
 11. AI USE
 ----------
-The team used Claude Code, an AI coding assistant by Anthropic, throughout
-the project. It wrote much of the code and helped with documents. The team
-chose the design, wrote and approved the decisions in docs, and reviewed
-the work. AI assistance was also used to draft this ReadMe and the design
-summary; the team reviewed the result.
+- Claude Code (Anthropic) was used throughout the project. It wrote much of
+  the code and helped with documents, reviews, tests and ideas.
+- ElevenLabs generated the narration and the music of the demo video.
+- The narrator of the product video is a computer-generated voice
+  (Qwen3-TTS and Chatterbox). Its music is "Faster Does It" by Kevin
+  MacLeod (incompetech.com), licence CC BY 4.0. The last scene uses about 20
+  seconds of a recording of the theme from "The Godfather", composed by Nino
+  Rota. This music is not ours; rights belong to their holders.
+- None of these voices or music tracks are in the game.
+- The team chose the design, made and recorded the decisions, selected which
+  findings to act on, and checked the results. AI assistance was also used
+  to draft this ReadMe and the design summary.
 
 
-12. CREDITS
+12. HOW WE WORKED
+-----------------
+Our goal was to let five people work at the same time without blocking each
+other, and to use AI tools well. We built our own process for this.
+
+Where the work came from
+  1. Playtest feedback. Four playtesters played the game. Their notes, with
+     8 photos, became a report of 42 items, dated 26 December 2026.
+  2. Our own play sessions. For example, one full 60-night game played by
+     hand gave 5 fixes.
+  3. game-review, a skill we made for Claude Code. An AI agent plays the
+     game and checks it against HCI rules (heuristic evaluation). Each
+     finding has a screenshot, a reason and a suggestion.
+  4. game-enhance, a skill we made for Claude Code. It looks for things the
+     game does not have yet. It studies the game, similar games and real
+     places on the web, and proposes new ideas. One run gave 141 ideas and
+     we accepted 24.
+  The skills are in the repository under .claude/skills. The review skill
+  grew out of FezaPlugin: https://github.com/feza-co/FezaPlugin
+
+Human in the loop
+  The output of these skills never went straight into the game. We read the
+  findings and ideas one by one, removed the wrong or unnecessary ones, and
+  turned the rest into GitHub issues ordered by dependency. Example: we
+  judged 25 of the 42 playtest items correct. Two were already covered, and
+  the other 23 became 12 issues (#775 to #786). All 12 are finished.
+
+The duty system and the shared pool
+  We worked with a shared pool of Claude Code agents. Tools/nobet.py runs
+  the "duty" (nobet in Turkish):
+  - A member who opens the project joins the duty and is shown as online.
+  - A free member automatically gets the ready issue that blocks the most
+    other work. The issue is assigned and a branch is opened, so two people
+    cannot take the same task.
+  - If a member is away for two hours, the task moves to the next person,
+    who continues from the same branch.
+  - When a task is finished, the next one is given automatically.
+
+The live board
+  https://house-edge-yol.vercel.app is built automatically from the GitHub
+  issues. It shows finished tasks, who is working on what, what is next and
+  which task waits for which. On 30 December 2026 it shows 449 finished
+  tasks.
+
+Waves, checks and decisions
+  - Work came in 16 waves. After a wave we checked the results, played the
+    game and planned the next wave.
+  - One issue, one branch, one pull request. Our rule is to take the latest
+    main version and pass the core tests before merging.
+  - Design decisions are written in docs/KARARLAR.md. If two documents
+    disagree, that file is correct.
+  - All five members have merged work in the history.
+
+
+13. DEVELOPER MENU, DEMO MODE AND TEST TOOLS
+--------------------------------------------
+A full game takes 60 nights. To test a late feature we did not want to play
+for hours, so we built our own tools into the project.
+
+Developer menu
+  Open: Ctrl + Shift + F1 in any version, or F1 in the Unity Editor. It can
+  also help while grading, for example to see a later venue quickly. Use a
+  new save slot, because it changes the game you are playing.
+  - Venues & Nights: go to any venue, empty or furnished ("Ready"). Jump to
+    night 1, 15, 30, 59, 60 or the Last call. Open or end a night at once.
+  - Stats & Money: set cash, reputation, heat, mood and trust. Open all
+    rooms, repair or break all machines, place any item.
+  - Live Triggers: call a whale, a VIP, a cheat or a plainclothes police
+    officer. Start a raid, a robbery or a gala, or send a bus or a taxi.
+  - Events & Rooms: start any event card, open or close any room.
+  - Systems: every system adds its own test buttons here. There is also a
+    search box, so a new feature can be tried in seconds.
+  Our rule: a new feature is not finished until it can be tried from this
+  menu.
+  Known problem: in the browser version, "Ready" for the casino can use up
+  the memory. Use "Empty", or go to the nightclub instead.
+
+Demo mode
+  Demo mode limits the game to the first venue. When you are ready to
+  open the Nightclub, the map shows "Demo ends here". It can be switched on
+  in the developer menu, or built as a separate small version with
+  Casino > Windows Demo Derlemesi. A save from the demo continues in the
+  full game. It gives new players a short version with a clear end.
+
+Balance bots
+  Bots with different habits (careful, balanced, greedy, careless) play whole
+  60-night games without graphics, using the same rules as the player. We
+  compare the results before and after a balance change (docs/DENGE.md).
+  Menu: Casino > Denge Botu.
+
+Automatic tests and galleries
+  EditMode tests check the rules, the saves and the first night. "Gallery"
+  tools in the Casino menu open a screen in the Editor and save pictures of
+  it, so a visual change can be checked before and after.
+
+
+14. CREDITS
 -----------
 House Edge was made by Ahmet Karakoyun, Berke Kuş, Tuna Deniz,
 Barış Taylan Ayduğan and Berke Önç.

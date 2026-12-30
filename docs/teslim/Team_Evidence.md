@@ -1,5 +1,7 @@
 # Team Evidence — House Edge (SENG216, Milestone 3)
 
+> **Older snapshot.** This list was written on the night of 29 to 30 December 2026. The current status, browser test and limitations are in [ReadMe.txt](../../ReadMe.txt), sections 9 and 10.
+
 Repository: <https://github.com/tunadeniz1304/216oyun>
 
 **Last updated:** 30 December 2026

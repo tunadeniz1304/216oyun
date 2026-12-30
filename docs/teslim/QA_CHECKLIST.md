@@ -1,5 +1,7 @@
 # House Edge — WebGL Browser QA Checklist (Milestone 3)
 
+> **Older snapshot.** This list was written on the night of 29 to 30 December 2026. The current status, browser test and limitations are in [ReadMe.txt](../../ReadMe.txt), sections 9 and 10.
+
 Status: **partially executed.** Live smoke test passed on 30 December 2026 against https://house-edge-webgl.vercel.app (WebGL build: `33736ffe` plus the WebGL port). Detailed manual rows below remain **NOT RUN** unless covered by the smoke evidence; fill them during a full manual browser session. Labels in quotes below are the exact UI strings in the game code.
 
 ## Live smoke evidence (30 December 2026)

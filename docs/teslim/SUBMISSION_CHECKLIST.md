@@ -1,5 +1,7 @@
 # House Edge — SENG216 Milestone 3 Submission Checklist and Rubric Map
 
+> **Older snapshot.** This list was written on the night of 29 to 30 December 2026. The current status, browser test and limitations are in [ReadMe.txt](../../ReadMe.txt), sections 9 and 10.
+
 Last updated: 30 December 2026.
 
 - **Playable build (WebGL):** https://house-edge-webgl.vercel.app
@@ -15,7 +17,7 @@ Last updated: 30 December 2026.
 | Windows build (optional backup) | `Builds/HouseEdge-Windows/` (not in this worktree; older local build exists outside repo) | PENDING (optional) | Not required for WebGL submission; rebuild from final commit if a zip backup is wanted. |
 | Unity project + version control | GitHub repo, Unity 6000.7.0f1, `Assets/Scenes/Casino.unity` | **READY** (repo is public per GitHub API) | Commit/push the WebGL port and docs before submission; confirm course staff received the link. |
 | ReadMe.txt | `ReadMe.txt` (project root) and `Builds/HouseEdge-WebGL/ReadMe.txt` (build folder) | **READY** | No placeholders; WebGL URL included; all required sections present. |
-| Design summary (1–2 pages) | `docs/teslim/SENG216_Milestone3_Design_Summary.pdf` and `.docx`; source `docs/DESIGN_SUMMARY.md` | **READY** | 2 pages A4, verified by render; WebGL limitation updated. |
+| Design summary (1–2 pages) | `docs/teslim/HouseEdge_Design_Summary.pdf` and `.docx`; source `docs/DESIGN_SUMMARY.md` | **READY** | 2 pages A4, verified by render; WebGL limitation updated. |
 | Contribution statement per member | `docs/teslim/Contribution_Statements.md` (+ `.docx`/`.pdf` in delivery folder) | **PARTIAL** | Drafts based on git evidence; each member must read, confirm and sign. |
 | Team evidence | `docs/teslim/Team_Evidence.md` | **READY** | Git/PR statistics, identity mapping, tracking workflow; supporting document. |
 | QA checklist | `docs/teslim/QA_CHECKLIST.md` | **PARTIAL** | Live smoke passed (0 errors, 4 harmless warnings). Manual first-night/save-reload/audio/settings checks remain open. |
@@ -31,7 +33,7 @@ Last updated: 30 December 2026.
 | Rules, goals and game flow | 15 | Day/night loop, 60 nights, 3 venues, 3 difficulties, goals, loss/restart, 3 save slots; guide first night | Implemented; save/reload persistence still to verify in a real browser session |
 | Player experience and feedback | 10 | Guided first night, `?` help, tooltips, HUD gauges, settings, toasts; ReadMe first-session section | Implemented; browser text fit/settings manually check |
 | Technical quality and reliability | 20 | WebGL port (sequential sound/snow/table work, IndexedDB sync, pure C# gzip), 121/121 baseline + 193/193 targeted tests, clean smoke, header/hash checks | READY for smoke scope; full manual QA pending |
-| Design summary | 15 | `SENG216_Milestone3_Design_Summary.pdf/.docx`, 2 pages A4 | READY |
+| Design summary | 15 | `HouseEdge_Design_Summary.pdf/.docx`, 2 pages A4 | READY |
 | Project management and teamwork | 10 | GitHub issue/branch/PR flow, roadmap/live map, `Team_Evidence.md`, contribution statements | READY except member signatures |
 | Documentation and demonstration | 5 | `ReadMe.txt` (root + build), `CREDITS.md`, checklists; demo video separate | Docs READY; demo video PENDING (separate) |
 
@@ -48,7 +50,7 @@ Last updated: 30 December 2026.
 ## 4. Delivery folder contents (Desktop copy)
 
 - `ReadMe.txt`
-- `SENG216_Milestone3_Design_Summary.pdf` / `.docx`
+- `HouseEdge_Design_Summary.pdf` / `.docx`
 - `Contribution_Statements.md` / `.docx` / `.pdf`
 - `Team_Evidence.md`
 - `CREDITS.md`

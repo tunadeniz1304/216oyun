@@ -52,5 +52,7 @@ The 179 character models in `Assets/Resources/Models/People` were made by the te
 ## Use of AI
 The team used Claude Code, an AI coding assistant by Anthropic, throughout the project. It wrote much of the code and helped with documents. The team chose the design, wrote and approved the decisions in `docs`, and reviewed the work.
 
+The narration and music of the demo video were generated with ElevenLabs. The narrator of the product video is a computer-generated voice (Qwen3-TTS and Chatterbox). Its music is "Faster Does It" by Kevin MacLeod (https://incompetech.com), licence CC BY 4.0. The last scene uses about 20 seconds of a recording of the theme from "The Godfather", composed by Nino Rota. This music is not ours; the rights belong to their holders. None of these are in the game.
+
 ## Engine
 Made with Unity 6000.7.0f1 and Unity's own packages (Universal Render Pipeline, Input System).
