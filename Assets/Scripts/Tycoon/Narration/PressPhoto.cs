@@ -200,6 +200,7 @@ namespace Casino.Tycoon
                 Directory.CreateDirectory(folder);
                 string path = Path.Combine(folder, BuildFileName(venueName, night));
                 File.WriteAllBytes(path, t.EncodeToPNG());
+                WebGLFiles.Sync();
                 return path;
             }
             catch (System.Exception e)

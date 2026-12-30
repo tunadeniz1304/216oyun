@@ -73,6 +73,10 @@ namespace Casino.Tycoon
         Material cap, capSoft, sheet;
         readonly List<GameObject> caps = new();
         Task<(List<SnowCover.Cap> caps, SnowCover.Cap sheet, List<Color32[]> ground)> laying;
+        // WebGL: iş parçacığı yok, kar hesabı her karede biraz yürütülür (SnowCover.Work)
+        SnowCover.Work snowWork;
+        System.Collections.IEnumerator snowRun;
+        readonly System.Diagnostics.Stopwatch snowWatch = new();
         List<Transform> covered;
         /// Karın ne kadarı yerde (0-1).
         float laid;
@@ -122,6 +126,7 @@ namespace Casino.Tycoon
             caps.Clear();
             putting.Clear();
             (laying, covered, laid) = (null, null, 0); // yarım kalan hesap sahneye dokunmaz, sonucu atılır
+            (snowWork, snowRun) = (null, null);
             faded.Clear();
             lamps.Clear();
             System.Array.Clear(windows, 0, windows.Length);
@@ -303,7 +308,15 @@ namespace Casino.Tycoon
             if (putting.Count > 0) putting.Dequeue()();
             else if (weather.White > 0 && caps.Count == 0)
             {
-                if (laying == null) StartLaying();
+                if (snowRun != null)
+                {
+                    if (StepSnow())
+                    {
+                        laying = Task.FromResult((snowWork.caps, snowWork.sheet, snowWork.ground));
+                        (snowWork, snowRun) = (null, null);
+                    }
+                }
+                else if (laying == null) StartLaying();
                 else if (laying.IsCompleted) PutSnow();
             }
             laid = Mathf.MoveTowards(laid, SnowReady ? weather.White : 0, Time.unscaledDeltaTime / LayTime);
@@ -331,12 +344,28 @@ namespace Casino.Tycoon
             var ground = new List<SnowCover.Shape> { new(root.transform.Find("Ground").GetComponent<MeshFilter>().sharedMesh) };
             if (weather.RoadShape is { } road) ground.Add(new(road));
             var walks = new List<(Vector2, Vector2)>(trodden); var all = ground.ToArray();
+            if (WebGLCompat.On)
+            {
+                // WebGL'de Task.Run ve Parallel.For tarayıcıyı kilitler: hesap her karede biraz yürür, oyun donmaz
+                snowWork = new SnowCover.Work(shapes.ToArray(), still, all, walks);
+                snowRun = snowWork.Run();
+                return;
+            }
             laying = Task.Run(() =>
             {
                 var shelter = new SnowCover.Shelter(shapes.GetRange(0, still).ToArray()); var made = new SnowCover.Cap[shapes.Count];
                 Parallel.For(0, made.Length, SnowCover.Calm, i => made[i] = SnowCover.Lay(shapes[i], i < still ? shelter : null));
                 return (new List<SnowCover.Cap>(made), SnowCover.Sheet(all), SnowCover.Ground(all, walks));
             });
+        }
+
+        /// WebGL: kar hesabından bu karede en çok ~4 ms yürütür; bitince true.
+        bool StepSnow()
+        {
+            snowWatch.Restart();
+            while (snowRun.MoveNext())
+                if (snowWatch.Elapsed.TotalMilliseconds >= 4) return false;
+            return true;
         }
         void PutSnow()
         {
@@ -358,7 +387,7 @@ namespace Casino.Tycoon
                 if (shape.tri.Count > 0) putting.Enqueue(() => { if (on) Put("SnowCap", on, shape.ToMesh(), capSoft); });
             }
             putting.Enqueue(() => { var lie = flat.ToMesh(); lie.name = "GroundSnow"; lie.SetUVs(0, flat.at.ConvertAll(SnowCover.GroundUV)); Put("GroundSnow", root.transform, lie, sheet); });
-            (laying, covered) = (null, null);
+            (laying, covered, snowWork, snowRun) = (null, null, null, null);
         }
         /// Karın ezildiği yollar: yayaların çizgileri, kapının önü ve kapıdan yola inen geçit.
         readonly List<(Vector2 a, Vector2 b)> trodden = new();

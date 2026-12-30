@@ -35,7 +35,7 @@ namespace Casino
         void Update() { Tycoon.RoomCamera.Keep(this); Sim.Clock += Sim.Dt; if (dirtyAt >= 0 && Time.unscaledTime - dirtyAt > 1.5f) Save(); }
         void OnApplicationQuit() { if (dirtyAt >= 0) Save(); }
 
-        public void Save() { dirtyAt = -1; if (GameMode.HouseEdge) { Tycoon.Game.I.Save(); return; } if (Story.On) { Story.I.Save(); return; } try { File.WriteAllText(SavePath, JsonUtility.ToJson(data, true)); } catch (Exception e) { Debug.LogWarning("Kaydedilemedi: " + e.Message); } }
+        public void Save() { dirtyAt = -1; if (GameMode.HouseEdge) { Tycoon.Game.I.Save(); return; } if (Story.On) { Story.I.Save(); return; } try { File.WriteAllText(SavePath, JsonUtility.ToJson(data, true)); WebGLFiles.Sync(); } catch (Exception e) { Debug.LogWarning("Kaydedilemedi: " + e.Message); } }
 
         // ---------- geri alma ----------
         public bool CanUndo => undo.Count > 0; public bool CanRedo => redo.Count > 0;

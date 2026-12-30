@@ -241,6 +241,9 @@ namespace Casino.Tycoon
 
         // beş kayıt bir kere, arka planda üretilir: oyun açılırken beklenmez
         static Task<float[]>[] making;
+        // WebGL'de iş parçacığı yok: kayıtlar ilk gerektiğinde, karede en fazla bir tane, sırayla üretilir
+        static readonly float[][] raw = new float[5][];
+        static int rawFrame = -1;
         static readonly AudioClip[] clips = new AudioClip[5];
         static readonly string[] clipNames = { "few", "many", "room", "street", "clock" };
 
@@ -252,7 +255,7 @@ namespace Casino.Tycoon
             h.machines.quiet = () => Game.I != game || game.Skipping;
             h.machines.slots = () => game.Find<BigPot>()?.Hush ?? 1;
             h.people.moment = (sound, at, loud) => Sfx.Now(sound, at, loud * ClosingLights.Sound(ClosingSound.Bar));
-            making ??= new[]
+            if (!WebGLCompat.On) making ??= new[]
             {
                 Task.Run(() => SoundKit.Hum(false)),
                 Task.Run(() => SoundKit.Hum(true)),
@@ -265,12 +268,30 @@ namespace Casino.Tycoon
 
         internal void Later(string sound, float seconds) => (later, laterAt) = (sound, Time.unscaledTime + seconds);
 
+        /// WebGL: karede en fazla bir kayıt üretir; hazır olmayan kayıt null döner, oyun beklemez.
+        static float[] Raw(int i)
+        {
+            if (raw[i] != null) return raw[i];
+            if (Time.frameCount == rawFrame) return null;
+            rawFrame = Time.frameCount;
+            return raw[i] = i switch
+            {
+                0 => SoundKit.Hum(false),
+                1 => SoundKit.Hum(true),
+                2 => SoundKit.RoomTone(),
+                3 => SoundKit.StreetBed(),
+                _ => SoundKit.ClockTick(),
+            };
+        }
+
         AudioClip Clip(int i)
         {
-            if (!making[i].IsCompletedSuccessfully) return null;
             if (!clips[i])
             {
-                var d = making[i].Result;
+                float[] d;
+                if (WebGLCompat.On) d = Raw(i);
+                else d = making != null && making[i].IsCompletedSuccessfully ? making[i].Result : null;
+                if (d == null) return null;
                 clips[i] = AudioClip.Create(clipNames[i], d.Length, 1, Synth.Hz, false);
                 clips[i].SetData(d, 0);
             }

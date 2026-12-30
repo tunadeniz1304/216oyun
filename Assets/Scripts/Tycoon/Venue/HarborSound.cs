@@ -96,7 +96,8 @@ namespace Casino.Tycoon
         static AudioClip Clip()
         {
             if (clip) return clip;
-            if (making == null) making = Task.Run(() => SoundKit.HarborBed());
+            // WebGL'de iş parçacığı yok: tek kayıt ana iş parçacığında bir kere üretilir, tamamlanmış görev gibi hazırdır
+            if (making == null) making = WebGLCompat.On ? Task.FromResult(SoundKit.HarborBed()) : Task.Run(() => SoundKit.HarborBed());
             if (!making.IsCompletedSuccessfully) return null;
             var d = making.Result;
             clip = AudioClip.Create("harbor", d.Length, 1, Synth.Hz, false);
