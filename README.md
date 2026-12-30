@@ -158,3 +158,7 @@ Koda başlamadan önce [AGENTS.md](AGENTS.md) dosyasını okuyun. Yeni bir siste
 | **Tuna Deniz** | İlk gece, şehir haritası, eşyalar, odalar, tadilat, arızalar, hedefler, gece kulübü, sic bo, üç kart pokeri ve 7 altı üstü, kulüp makineleri, lobi süsleri, masa ve makine sesleri, denge botu |
 | **Berke Önç** | Borç ve kredi notu, eski mekânlar, kapanış ve veda gecesi, hava ve mevsimler, güvenlik odası ve teras, slot, video poker ve şans çarkının modelleri, büyük kazanç anları, hileci yakalama, araba çekilişi, gemi günü |
 | **Barış Taylan Ayduğan** | İngilizce arayüz ve ayarlar, sesler, gazete ve ara sahneler, sahne odası, yeni tema, ana menü ve üst şerit, plinko, Berke ile keno ve dev slot, servis eşyaları ve küçük makinelerin modelleri |
+
+## Teşekkür
+
+Oyunu deneyip notlarını paylaşan **Emir, Ecren, Yaren ve Can**'a teşekkür ederiz. 42 maddelik notları ve 8 fotoğrafları 12 işe dönüştü, hepsi bitti.
