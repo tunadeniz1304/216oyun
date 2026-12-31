@@ -100,7 +100,7 @@ namespace Casino.Tycoon
         public override bool Morning => true;
 
         SyndicateChain Chain => G.Find<SyndicateChain>();
-        bool HasVip => G.Find<Rooms>()?.Has(RoomKind.Vip) == true;
+        bool HasVip => Rooms.Has(RoomKind.Vip);
 
         public override bool CanHappen() =>
             G.Venue != null && G.Venue.tier >= MinTier &&
@@ -175,12 +175,13 @@ namespace Casino.Tycoon
             G.Venue != null && G.Venue.tier >= MinTier &&
             Chain is { Data: { stage: 1 } d } && G.Night > d.stageNight;
 
-        public override int Cost(string key) => key == "double" ? SyndicateTuning.PotStake : 0;
+        public override int Cost(string key) => 0;
+        public override string WhyNot(string key) => key == "double" && G.Cash < SyndicateTuning.PotStake ? "Not enough cash" : null;
         public override float? Chance(string key) => key == "double" ? SyndicateTuning.PotChance : null;
 
         public override StatChange[] Effects(string key) => key switch
         {
-            "double" => new[] { Change(Stat.Cash, SyndicateTuning.PotWinCash), Change(Stat.Heat, SyndicateTuning.PotWinHeat) },
+            "double" => new[] { Change(Stat.Cash, SyndicateTuning.PotWinCash - SyndicateTuning.PotStake), Change(Stat.Heat, SyndicateTuning.PotWinHeat) },
             "cap" => new[] { Change(Stat.Cash, SyndicateTuning.CapCash), Change(Stat.Heat, SyndicateTuning.CapHeat) },
             "cut" => new[] { Change(Stat.Reputation, SyndicateTuning.CutReputation) },
             _ => None
@@ -196,7 +197,7 @@ namespace Casino.Tycoon
             {
                 if (G.Dice("syndicate pot").NextDouble() < SyndicateTuning.PotChance)
                 {
-                    G.Add(Stat.Cash, SyndicateTuning.PotWinCash, Text.title);
+                    G.Add(Stat.Cash, SyndicateTuning.PotWinCash - SyndicateTuning.PotStake, Text.title);
                     G.Add(Stat.Heat, SyndicateTuning.PotWinHeat, Text.title);
                     if (Chain != null)
                     {
@@ -205,6 +206,7 @@ namespace Casino.Tycoon
                     }
                     return Outcome.Done;
                 }
+                G.Add(Stat.Cash, -SyndicateTuning.PotStake, Text.title);
                 G.Add(Stat.Reputation, SyndicateTuning.PotFailReputation, Text.title);
                 G.Add(Stat.Heat, SyndicateTuning.PotFailHeat, Text.title);
                 CloseChain();
@@ -245,7 +247,8 @@ namespace Casino.Tycoon
             G.Venue != null && G.Venue.tier >= MinTier &&
             Chain is { Data: { stage: 2 } d } && G.Night > d.stageNight;
 
-        public override int Cost(string key) => key == "bribe" ? SyndicateTuning.BribeCost : 0;
+        public override int Cost(string key) => 0;
+        public override string WhyNot(string key) => key == "bribe" && G.Cash < SyndicateTuning.BribeCost ? "Not enough cash" : null;
         public override bool OnCredit(string key) => key == "bluff";
 
         public override float? Chance(string key) => key switch
@@ -257,7 +260,7 @@ namespace Casino.Tycoon
 
         public override StatChange[] Effects(string key) => key switch
         {
-            "bribe" => new[] { Change(Stat.Cash, SyndicateTuning.BribeWinCash), Change(Stat.Reputation, SyndicateTuning.BribeWinReputation) },
+            "bribe" => new[] { Change(Stat.Cash, SyndicateTuning.BribeWinCash - SyndicateTuning.BribeCost), Change(Stat.Reputation, SyndicateTuning.BribeWinReputation) },
             "bluff" => new[] { Change(Stat.Cash, SyndicateTuning.BluffWinCash), Change(Stat.Reputation, SyndicateTuning.BluffWinReputation) },
             "close" => new[] { Change(Stat.Heat, SyndicateTuning.CloseHeat), Change(Stat.Reputation, SyndicateTuning.CloseReputation) },
             _ => None
@@ -277,10 +280,11 @@ namespace Casino.Tycoon
             {
                 if (G.Dice("syndicate bribe").NextDouble() < SyndicateTuning.BribeChance)
                 {
-                    G.Add(Stat.Cash, SyndicateTuning.BribeWinCash, Text.title);
+                    G.Add(Stat.Cash, SyndicateTuning.BribeWinCash - SyndicateTuning.BribeCost, Text.title);
                     G.Add(Stat.Reputation, SyndicateTuning.BribeWinReputation, Text.title);
                     return Outcome.Done;
                 }
+                G.Add(Stat.Cash, -SyndicateTuning.BribeCost, Text.title);
                 G.Add(Stat.Heat, SyndicateTuning.BribeFailHeat, Text.title);
                 G.Add(Stat.Reputation, SyndicateTuning.BribeFailReputation, Text.title);
                 return Outcome.Failed;

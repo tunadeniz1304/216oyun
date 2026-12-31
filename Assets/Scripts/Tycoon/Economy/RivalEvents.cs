@@ -424,6 +424,8 @@ namespace Casino.Tycoon
         public override bool CanHappen() =>
             base.CanHappen() && Rivals.Active.Count >= 2 && Rivals.Standing == 1 && Rivals.Data.coalitionUntil < G.Night;
 
+        public override bool Prepare() => base.CanHappen() && Rivals.Active.Count >= 2;
+
         public override int Cost(string key) => key == "counter" ? Price(RivalNumbers.CoalitionCounter) : 0;
 
         public override StatChange[] Effects(string key) =>

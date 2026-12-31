@@ -50,9 +50,10 @@ namespace Casino.Tests
             Assert.IsNull(events.Try("11.1"));
             var vipChoice = events.Card.choices.Single(c => c.key == "vip");
             Assert.IsNotNull(vipChoice.why);
+            events.Pick("decline");
             events.Continue();
 
-            g.Venue.hall.rooms.Add(new RoomZone { kind = RoomKind.Vip, x = -2, z = -2, w = 4, d = 4 });
+            g.Venue.hall.rooms.Add(new RoomZone { room = nameof(RoomKind.Vip), x = -2, z = -2, w = 4, d = 4 });
             Assert.IsNull(events.Try("11.1"));
             vipChoice = events.Card.choices.Single(c => c.key == "vip");
             Assert.IsNull(vipChoice.why);

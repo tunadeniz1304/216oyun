@@ -15,10 +15,10 @@ namespace Casino.Tests
         static IEnumerable<EventText> AllCards => EventTexts.All.Where(e => !e.instant);
 
         // OLAYLAR.md sırası numara sırasıyla aynı
-        [Test] public void All_66_events_and_nothing_else()
+        [Test] public void All_64_events_and_nothing_else()
         {
             var want = Instant.Concat(Cards).OrderBy(x => int.Parse(x.Split('.')[0])).ThenBy(x => int.Parse(x.Split('.')[1])).ToArray();
-            Assert.AreEqual(66, want.Length);
+            Assert.AreEqual(64, want.Length);
             CollectionAssert.AreEqual(want, EventTexts.All.Select(e => e.id).ToArray());
             foreach (var e in EventTexts.All) { Assert.AreEqual(Instant.Contains(e.id), e.instant, e.id); Assert.AreSame(e, EventTexts.Get(e.id)); Assert.IsNotEmpty(e.title, e.id); }
         }
