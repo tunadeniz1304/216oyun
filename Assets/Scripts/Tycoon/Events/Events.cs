@@ -233,12 +233,13 @@ namespace Casino.Tycoon
                 before.RemoveAll(p => p.id == id);
             }
             Data.tonight.Add(now);
-            G.AmendEvening(Id, json =>
+            if (!G.AmendEvening(Id, json =>
             {
                 var save = UnityEngine.JsonUtility.FromJson<Save>(json);
                 save.tonight = Data.tonight;
                 return UnityEngine.JsonUtility.ToJson(save);
-            });
+            }))
+                Hud.I?.Toast(G.LastSaveError ?? "Could not save the game.");
         }
 
         /// "Kim?" sorusunun seçenekleri: her birinin kendi bedeli, sonda bedelsiz "Back".

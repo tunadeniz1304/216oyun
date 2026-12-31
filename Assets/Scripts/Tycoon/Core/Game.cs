@@ -247,11 +247,11 @@ namespace Casino.Tycoon
         /// Bu gecenin başındaki kayıt. Gece bırakılınca oyun buraya döner (#1155).
         public SaveFile Evening => evening == null || Phase is not (Phase.Night or Phase.Closing) ? null : JsonUtility.FromJson<SaveFile>(evening);
         /// Gece sürerken akşamın kaydında yalnız bu sistemin verisini değiştirir: oyun yine o akşamdan sürer ama gece verilen cevap unutulmaz (#544).
-        internal void AmendEvening(string id, Func<string, string> edit)
+        internal bool AmendEvening(string id, Func<string, string> edit)
         {
-            if (evening == null || Phase is not (Phase.Night or Phase.Closing)) return;
-            var f = JsonUtility.FromJson<SaveFile>(evening); var s = f.systems.Find(x => x.id == id); if (s == null) return;
-            s.json = edit(s.json); evening = JsonUtility.ToJson(f); SaveNow(f);
+            if (evening == null || Phase is not (Phase.Night or Phase.Closing)) return true;
+            var f = JsonUtility.FromJson<SaveFile>(evening); var s = f.systems.Find(x => x.id == id); if (s == null) return true;
+            s.json = edit(s.json); evening = JsonUtility.ToJson(f); return SaveNow(f);
         }
 
         public SaveFile ToSave()
