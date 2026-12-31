@@ -108,7 +108,9 @@ namespace Casino
                 if (!readbackOk)
                 {
                     ReadPixelsInto(t, studioRt);
-                    Finish(t.GetPixelData<Color32>(0), activeShade, eye, rot, studioCam.orthographicSize);
+                    var pixels = t.GetPixels32();
+                    Finish(pixels, activeShade, eye, rot, studioCam.orthographicSize);
+                    t.SetPixels32(pixels);
                 }
 
                 t.Apply(true); // kart resmi küçük gösterir, ara boylar olmazsa kenar titrer
@@ -152,16 +154,7 @@ namespace Casino
 
         internal static void CopyReadback(NativeArray<Color32> src, NativeArray<Color32> dst)
         {
-            if (SystemInfo.graphicsUVStartsAtTop)
-            {
-                // D3D11/Metal/Vulkan'da AsyncGPUReadback üstten alta döner; Texture2D alttan üste bekler.
-                for (int y = 0; y < H; y++)
-                    NativeArray<Color32>.Copy(src, y * W, dst, (H - 1 - y) * W, W);
-            }
-            else
-            {
-                src.CopyTo(dst);
-            }
+            src.CopyTo(dst);
         }
 
         static void ReadPixelsInto(Texture2D into, RenderTexture rt)
@@ -242,7 +235,9 @@ namespace Casino
             using (new Lights(rot.eulerAngles.y)) cam.Render();
 
             ReadPixelsInto(into, cam.targetTexture);
-            Finish(into.GetPixelData<Color32>(0), shade, eye, rot, cam.orthographicSize);
+            var pixels = into.GetPixels32();
+            Finish(pixels, shade, eye, rot, cam.orthographicSize);
+            into.SetPixels32(pixels);
             into.Apply(true); // kart resmi küçük gösterir, ara boylar olmazsa kenar titrer
         }
 
@@ -253,7 +248,7 @@ namespace Casino
 
         /// Kamera boş zemine çeker, o yüzden kenar pikselinin rengi saydamlığıyla çarpılmıştır: karartı ya da hale olmasın diye geri bölünür.
         /// Eşyanın altına gölge eklenir. Boş yerin rengi eşyanın ortalamasıdır, resim küçülürken kenara başka renk karışmaz.
-        static void Finish(NativeArray<Color32> pixels, FloorShade shade, Vector3 eye, Quaternion rot, float size)
+        static void Finish(Span<Color32> pixels, FloorShade shade, Vector3 eye, Quaternion rot, float size)
         {
             float step = 2 * size / H; // bir piksel kaç metre
             Vector3 up = rot * Vector3.up * step, ahead = rot * Vector3.forward, across = rot * Vector3.right * step; // kamera yana yatmaz: across yere paraleldir
@@ -309,23 +304,20 @@ namespace Casino
                 cell = side / N; x0 = box.center.x - side / 2; z0 = box.center.z - side / 2;
             }
 
+            static readonly List<Vector3> sharedVerts = new();
+            static readonly List<int> sharedTris = new();
+
             public void Add(Mesh mesh, Vector3 move)
             {
-                using var dataArray = Mesh.AcquireReadOnlyMeshData(mesh);
-                var data = dataArray[0];
-                int vCount = data.vertexCount;
-                if (vCount == 0) return;
-                using var verts = new NativeArray<Vector3>(vCount, Allocator.Temp);
-                data.GetVertices(verts);
-                int subCount = data.subMeshCount;
+                mesh.GetVertices(sharedVerts);
+                if (sharedVerts.Count == 0) return;
+                int subCount = mesh.subMeshCount;
                 for (int s = 0; s < subCount; s++)
                 {
-                    var sm = data.GetSubMesh(s);
-                    if (sm.topology != MeshTopology.Triangles || sm.indexCount < 3) continue;
-                    using var idx = new NativeArray<int>(sm.indexCount, Allocator.Temp);
-                    data.GetIndices(idx, s);
-                    for (int i = 0; i < idx.Length; i += 3)
-                        Fill(verts[idx[i]] + move, verts[idx[i + 1]] + move, verts[idx[i + 2]] + move);
+                    if (mesh.GetTopology(s) != MeshTopology.Triangles) continue;
+                    mesh.GetTriangles(sharedTris, s);
+                    for (int i = 0; i < sharedTris.Count; i += 3)
+                        Fill(sharedVerts[sharedTris[i]] + move, sharedVerts[sharedTris[i + 1]] + move, sharedVerts[sharedTris[i + 2]] + move);
                 }
             }
 

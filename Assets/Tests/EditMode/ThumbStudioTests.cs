@@ -111,18 +111,18 @@ namespace Casino.Tests
 
         [Test] public void Studio_lights_reuse_restores_ambient_and_sun()
         {
-            var beforeMode = UnityEngine.Rendering.RenderSettings.ambientMode;
-            var beforeSky = UnityEngine.Rendering.RenderSettings.ambientSkyColor;
+            var beforeMode = RenderSettings.ambientMode;
+            var beforeSky = RenderSettings.ambientSkyColor;
             using (var lights = new ThumbStudio.Lights(0, keepReusable: true))
             {
-                Assert.AreEqual(beforeMode, UnityEngine.Rendering.RenderSettings.ambientMode);
+                Assert.AreEqual(beforeMode, RenderSettings.ambientMode);
                 lights.Begin(32);
-                Assert.AreEqual(UnityEngine.Rendering.AmbientMode.Trilight, UnityEngine.Rendering.RenderSettings.ambientMode);
+                Assert.AreEqual(UnityEngine.Rendering.AmbientMode.Trilight, RenderSettings.ambientMode);
                 lights.End();
-                Assert.AreEqual(beforeMode, UnityEngine.Rendering.RenderSettings.ambientMode);
-                Assert.AreEqual(beforeSky, UnityEngine.Rendering.RenderSettings.ambientSkyColor);
+                Assert.AreEqual(beforeMode, RenderSettings.ambientMode);
+                Assert.AreEqual(beforeSky, RenderSettings.ambientSkyColor);
             }
-            Assert.AreEqual(beforeMode, UnityEngine.Rendering.RenderSettings.ambientMode);
+            Assert.AreEqual(beforeMode, RenderSettings.ambientMode);
         }
 
         [Test] public void AsyncGPUReadback_matches_ReadPixels_orientation()
