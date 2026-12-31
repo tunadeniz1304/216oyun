@@ -26,7 +26,9 @@ namespace Casino.Tycoon
             ("6.4", "coins"), ("6.6", "pen"), ("6.8", "dice"), ("8.6", "patrol"),
             ("9.3", "page"), ("9.6", "hotelbell"), ("9.8", "knock"), ("9.9", "cheer"), ("9.10", "chips"), ("9.11", "cheer"), ("9.12", "shutter"), ("10.1", "tear"), ("1.7", "ask"),
             // rakip telefonları: zil çalar, ardından her olayın kendi ipucu sesi duyulur
-            ("8.1", "coins"), ("8.2", "psst"), ("8.3", "shady"), ("8.4", "chips"), ("8.5", "tea"), ("8.7", "shutter"), ("8.8", "shady"),
+            ("8.1", "coins"), ("8.2", "psst"), ("8.3", "shady"), ("8.4", "chips"), ("8.5", "tea"), ("8.7", "shutter"), ("8.8", "shady"), ("8.9", "chips"),
+            // geç oyun zinciri ve ikili ikilemler (#1287)
+            ("11.1", "vip"), ("11.2", "dice"), ("11.3", "knock"), ("12.1", "water"), ("12.2", "alarm"),
         };
 
         static string Listed(string id) { int i = Array.FindIndex(all, x => x.id == id); return i < 0 ? null : all[i].sound; }
