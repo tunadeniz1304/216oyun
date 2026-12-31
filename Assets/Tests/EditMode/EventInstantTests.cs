@@ -233,5 +233,40 @@ namespace Casino.Tests
             Assert.IsEmpty(e.Lives);
             Assert.AreEqual(0, fake.missed);
         }
+
+        [Test] public void Table_dispute_requires_boss_decision_even_with_full_staff()
+        {
+            var events = new Events(new TableDisputeEvent(), new TableDisputeCard());
+            var staff = new Staff();
+            var g = Make.Map(staff, events, new NightShift(), new Guests());
+            g.MoveIn(Make.Room(2), 0);
+            g.Set(Stat.Cash, 5000, "test");
+            var slot = Catalog.Get("slot").NewData(); slot.id = 1;
+            g.Venue.hall.items.Add(slot);
+            foreach (Role r in new[] { Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Doorman, Role.Manager })
+                staff.ForceHire(r);
+
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            var sim = g.Find<NightShift>().Sim;
+            var guest = sim.Bring(GuestType.Gambler, 1).Single();
+            guest.table = sim.Plan.tables[0];
+
+            var live = events.Start("1.6");
+            Assert.IsNotNull(live);
+            Assert.IsFalse(live.Quiet, "tam kadro olsa da personel çözemez");
+            Assert.IsNull(live.helper);
+
+            Run(g, 5);
+            Assert.AreSame(live, events.Lives.Single(), "beklerken kimse otomatik gitmez");
+
+            float trust = g.Get(Stat.Trust);
+            events.Attend(live);
+            Assert.IsEmpty(events.Lives);
+            Assert.IsNotNull(events.Card);
+            Assert.AreEqual("1.7", events.Card.what.Id);
+            events.Pick("pay");
+            events.Continue();
+            Assert.Greater(g.Get(Stat.Trust), trust);
+        }
     }
 }

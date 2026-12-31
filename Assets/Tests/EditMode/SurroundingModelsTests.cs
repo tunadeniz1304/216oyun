@@ -145,5 +145,20 @@ namespace Casino.Tests
                 new(24.86f, -.03f, -13.08f), new(-27.98f, -.05f, -4.5f));
             Boats(s, new[] { 70, 0 }, new(22.76f, -.3f, -25.26f), new(29.76f, -.3f, -29.26f));
         }
+
+        [Test] public void Step_models_are_built_in_blender_and_used_across_venues()
+        {
+            foreach (var name in new[] { "step_lantern", "step_cafeset", "step_arch_post", "step_arch_bulb" })
+            {
+                var m = ModelFile.Get(name);
+                Assert.IsNotNull(m, name);
+                Assert.Greater(m.points.Length, 20, name);
+            }
+            foreach (var d in new[] { District.Harbor, District.Market, District.Coast })
+            {
+                var s = Build(d);
+                for (int i = 0; i < 3; i++) Assert.IsFalse(s.steps[i].Empty, $"{d} step {i}");
+            }
+        }
     }
 }
