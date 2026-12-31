@@ -5,6 +5,7 @@ using Casino;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using Random = System.Random;
 
 namespace Casino.Tests
 {
