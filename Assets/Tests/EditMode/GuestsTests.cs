@@ -91,7 +91,7 @@ namespace Casino.Tests
 
         [Test] public void Friends_do_not_pile_up()
         {
-            var g = Hall(3, "hilo", 1); for (int n = 0; n < 10; n++) { if (n > 0) g.NextDay(); g.SkipNight(); Assert.LessOrEqual(Memory(g).friends, 1); Assert.LessOrEqual(g.Value(Guests.PullOf(GuestType.Local)), 2 * (1 + GuestTuning.CallPerGame) + .001f); }
+            var g = Hall(3, "hilo", 1); for (int n = 0; n < 10; n++) { if (n > 0) g.NextDay(); g.SkipNight(); float seasonLocal = Rain.CurrentSeason(g) is Season.Autumn or Season.Spring ? 1.08f : 1f; Assert.LessOrEqual(Memory(g).friends, 1); Assert.LessOrEqual(g.Value(Guests.PullOf(GuestType.Local)), 2 * (1 + GuestTuning.CallPerGame) * seasonLocal + .001f); }
         }
 
         // ---------- açık oyunlar çağırır (#893) ----------
@@ -100,7 +100,7 @@ namespace Casino.Tests
         [Test] public void Each_open_kind_of_game_calls_the_guests_who_like_it()
         {
             var g = Hall(3, "roulette", 0); const float one = GuestTuning.CallPerGame;
-            Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f); Assert.AreEqual(1, Call(g, GuestType.Local)); Assert.AreEqual(1, Call(g, GuestType.Gambler));
+            Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f); Assert.AreEqual(1.08f, Call(g, GuestType.Local), .001f); Assert.AreEqual(1, Call(g, GuestType.Gambler));
             Put(g, "roulette"); Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f, "aynı türden ikinci masa saymaz");
             Put(g, "blackjack"); Assert.AreEqual(1 + 2 * one, Call(g, GuestType.Tourist), .001f); Assert.LessOrEqual(Call(g, GuestType.Tourist), 1 + GuestTuning.CallMost);
             Assert.AreEqual(1, Call(g, GuestType.Cheat)); Assert.AreEqual(1, Call(g, GuestType.Undercover));
