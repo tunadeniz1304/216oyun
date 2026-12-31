@@ -22,7 +22,7 @@ namespace Casino.Tycoon
                 5 => "9.1",
                 6 => "7.1",
                 7 or 21 or 35 or 42 or 56 => "8.4",
-                14 => tier <= 2 ? "8.5" : "8.4",
+                14 => tier <= 2 ? "8.5" : "8.3",
                 20 or 30 or 60 => "9.4",
                 ClubStar when tier == 2 => "6.5",
                 28 => tier >= 2 ? "8.6" : "8.4",

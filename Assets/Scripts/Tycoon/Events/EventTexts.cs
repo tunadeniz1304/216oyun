@@ -91,7 +91,7 @@ namespace Casino.Tycoon
                 "Rubbish on the floor. Clean it up.",
                 "The floor is clean again.",
                 "Guests step around the mess and feel less at home."),
-            Instant("1.6", "Table dispute",
+            Instant("1.6", "Disputed bet",
                 "A guest disputes the payout. Step in yourself.",
                 "You step up to the table to settle the call.",
                 "The argument boils over and guests lose trust."),
@@ -310,7 +310,7 @@ namespace Casino.Tycoon
                 Opt("armored", "Fit armored glass", "Thick laminated glass goes in. Next time the street shoots, the hall stays safe."),
                 Opt("keep", "Leave the bullet holes", "You leave the scarred glass up. Word spreads that this house does not flinch.")),
             Instant("7.5", "Sledgehammer crew",
-                "Mafia thugs with a sledgehammer are heading for a table. Click to send a bouncer.",
+                "Mafia thugs are heading for a table. Send a bouncer.",
                 "Your bouncer meets them at the door and sends them packing.",
                 "A heavy sledgehammer crashes down on a table before anyone stops them."),
 
