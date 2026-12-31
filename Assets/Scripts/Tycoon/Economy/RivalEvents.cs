@@ -406,4 +406,51 @@ namespace Casino.Tycoon
             return Outcome.Done;
         }
     }
+
+    /// 8.9 Oyuncu 1. sıraya çıkınca rakipler ortak kampanya başlatır (#1287).
+    public class RivalsJoinForcesEvent : RivalCard
+    {
+        public override string Id => "8.9";
+        public override string Default => "weather";
+        public override int MinTier => 2;
+        public override bool Morning => true;
+        public override float Weight => 1.5f;
+        public override int Cooldown => 6;
+
+        public override string SpeakerName => EventTexts.Name(Speaker.PalaceBoss);
+        public override Look MakeFace() => EventFaces.Of(Speaker.PalaceBoss);
+        public override string Intro(int times) => Text.Intro(times);
+
+        public override bool CanHappen() =>
+            base.CanHappen() && Rivals.Active.Count >= 2 && Rivals.Standing == 1 && Rivals.Data.coalitionUntil < G.Night;
+
+        public override int Cost(string key) => key == "counter" ? Price(RivalNumbers.CoalitionCounter) : 0;
+
+        public override StatChange[] Effects(string key) =>
+            key == "undercut" ? new[] { Change(Stat.Trust, RivalNumbers.CoalitionUndercutTrust) } : None;
+
+        public override string Note(string key) => key switch
+        {
+            "counter" => $"{Forecast(ref Rivals.Data.coalitionCounterNight, 0, G.Night, RivalNumbers.CoalitionCounterDemand)}. {OnRival("appeal", RivalNumbers.CoalitionCounterAppeal)}",
+            "undercut" => $"{Forecast(ref Rivals.Data.coalitionUndercutNight, 0, G.Night, RivalNumbers.CoalitionUndercutDemand)}. Tables keep {Odds(1 - RivalNumbers.CoalitionUndercutEdge)} less",
+            "weather" => $"{Forecast(ref Rivals.Data.coalitionUntil, 0, G.Night + RivalNumbers.CoalitionNights - 1, RivalNumbers.CoalitionDemand)}. {RivalNumbers.CoalitionNights} nights",
+            _ => null
+        };
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "counter")
+            {
+                Rivals.Data.coalitionCounterNight = G.Night;
+                foreach (var r in Rivals.Active) Rivals.Hit(Rivals.DistrictOf(r.key), 0, RivalNumbers.CoalitionCounterAppeal);
+            }
+            else if (key == "undercut")
+            {
+                Rivals.Data.coalitionUndercutNight = G.Night;
+                G.Add(Stat.Trust, RivalNumbers.CoalitionUndercutTrust, Text.title);
+            }
+            else Rivals.Data.coalitionUntil = G.Night + RivalNumbers.CoalitionNights - 1;
+            return Outcome.Done;
+        }
+    }
 }

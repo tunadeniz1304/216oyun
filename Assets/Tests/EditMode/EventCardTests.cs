@@ -32,9 +32,10 @@ namespace Casino.Tests
             shift = new NightShift();
             staff = new Staff();
             g = Make.Map(events, shift, staff, new StaffTrouble(), new Building(), new Debt(), new Police(),
-                new SpecialGuests(), new CityNights(), new CoffeeHouse(), new HasanMemory(), new Rivals(), new HouseWay(), new CarRaffle(), new ClubTable());
+                new SpecialGuests(), new CityNights(), new CoffeeHouse(), new HasanMemory(), new Rivals(), new HouseWay(), new CarRaffle(), new ClubTable(), new SyndicateChain());
             g.Core.seed = seed;
-            g.MoveIn(Make.Room(card is CoffeeHouseCard ? 1 : id is "7.1" or "8.7" or "9.6" or "9.9" ? 3 : 2), 0);
+            g.MoveIn(Make.Room(card is CoffeeHouseCard ? 1 : id is "7.1" or "8.7" or "9.6" or "9.9" or "11.1" or "11.2" or "11.3" ? 3 : 2), 0);
+            if (id == "11.1") g.Venue.hall.rooms.Add(new RoomZone { kind = RoomKind.Vip, x = -2, z = -2, w = 4, d = 4 });
             g.RoomEmpty = () => false;
             staff.Fire(staff.All[0]);
             var table = Put("roulette");
