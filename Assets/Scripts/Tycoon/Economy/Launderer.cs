@@ -21,9 +21,8 @@ namespace Casino.Tycoon
             public int totalWashed;
         }
 
-        VisualElement panel;
+        VisualElement panel, toggleBtn;
         Label statusText;
-        Button toggleBtn;
 
         /// Costs (Order 40)'tan önce çalışır: gece sonunda önce çamaşırcı işler.
         public override int Order => 35;
@@ -72,8 +71,8 @@ namespace Casino.Tycoon
                 statusText.text = Data.active
                     ? $"Active · -{Lang.Money(NightlyFee)} / -{HeatDrop} Heat"
                     : "Paused · No nightly wash";
-            if (toggleBtn != null)
-                toggleBtn.text = Data.active ? "Pause front" : "Open front";
+            if (toggleBtn?.Q<Label>() is { } lbl)
+                lbl.text = Data.active ? "Pause front" : "Open front";
         }
 
         public override void BuildUI(TycoonHud hud)

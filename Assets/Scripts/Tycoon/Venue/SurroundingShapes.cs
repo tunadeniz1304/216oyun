@@ -603,19 +603,10 @@ namespace Casino.Tycoon
             foreach (float z in new[] { -11, -4.6f, 4.6f, 11 }) Lamp(k, s, V(curb + .35f, Pave, z), -1, Mathf.Abs(z) < 5);
             foreach (float z in new[] { -8.4f, 8.4f }) Lamp(k, s, V(other - .35f, Pave, z), 1, false);
             ParkingRow(s, other, curb);
-            // 3. mekân taksi durağı ve lüks VIP araç filosu (#1266)
-            float standX = s.left - 1.85f;
-            s.taxiStand = V(standX, Pave, deck + 2.1f);
-            s.taxiCab = V(standX, Pave, deck + 4.3f);
-            s.hasVipFleet = true;
-            k.Push(s.taxiStand.Value, -90); Built(k, "taxistand"); k.Pop();
-            k.Push(s.taxiCab.Value, 0); Built(k, "taxi_parked"); k.Pop();
-            k.Push(V(standX, Pave, deck + 7.5f), 0); Built(k, "vip_sedan"); k.Pop();
-            k.Push(V(standX, Pave, deck + 11.4f), 0); Built(k, "vip_limo"); k.Pop();
             // Yaya çizgisinin iç tarafı, kapıya gelenlerin bittiği yerden sonra.
             ClubBay(g, s.left);
             ClubCars(k, s.left);
-            s.taxiStand = V(s.left - 1.65f, Pave, -9.45f);
+            s.taxiStand = V(s.left - 1.55f, Pave, -13.2f);
             s.taxiCab = V(s.left - 1.55f, Pave, -7.8f);
             // 2. mekâna özel paravan çamaşırcı (#1266): kulübün sağ ön köşesinde
             var laundryAt = V(s.right + 2.6f, Pave, s.front - 1.5f);
@@ -690,18 +681,18 @@ namespace Casino.Tycoon
         static void ClubBay(MeshKit g, float left)
         {
             float x = left - 1.55f, top = Pave + .012f;
-            Flat(g, x - .92f, x + .92f, -15.7f, -6.2f, top, Pal.Asphalt);
-            foreach (float z in new[] { -6.28f, -9.45f, -12.6f, -15.62f }) g.Box(V(x, top + .003f, z), V(1.76f, .01f, .08f), Pal.White, 0);
-            g.Box(V(x + .86f, top + .003f, -10.95f), V(.08f, .01f, 9.4f), Pal.White, 0);
+            Flat(g, x - .92f, x + .92f, -16.6f, -6.2f, top, Pal.Asphalt);
+            foreach (float z in new[] { -6.28f, -9.45f, -12.6f, -16.52f }) g.Box(V(x, top + .003f, z), V(1.76f, .01f, .08f), Pal.White, 0);
+            g.Box(V(x + .86f, top + .003f, -11.4f), V(.08f, .01f, 10.3f), Pal.White, 0);
         }
 
         internal static void ClubCars(MeshKit k, float left)
         {
             float x = left - 1.55f;
             k.Push(V(x, Pave, -7.8f), 0); Built(k, "taxi_parked"); k.Pop();
-            k.Push(V(left - 1.65f, Pave, -9.45f), -90); Built(k, "taxistand"); k.Pop();
-            Parked(k, V(x, Pave, -11.15f), 0, CarKind.Compact, Pal.Teal);
-            Parked(k, V(x, Pave, -14.1f), 0, CarKind.Coupe, Pal.RedDark);
+            Parked(k, V(x, Pave, -10.7f), 0, CarKind.Compact, Pal.Teal);
+            k.Push(V(x, Pave, -13.2f), -90); Built(k, "taxistand"); k.Pop();
+            Parked(k, V(x, Pave, -15.1f), 0, CarKind.Coupe, Pal.RedDark);
         }
 
         internal static void Kiosk(MeshKit k)

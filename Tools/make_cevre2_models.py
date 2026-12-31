@@ -41,21 +41,21 @@ def add(name, bm, mat, smooth=40, at=None, turned=False):
     return obj
 
 
-def bevel(bm, width, segments=2, edges=None):
+def bevel(bm, width, segments=1, edges=None):
     bmesh.ops.bevel(bm, geom=list(edges or bm.edges), offset=width, segments=segments, profile=.5, affect="EDGES", clamp_overlap=True)
 
 
-def box(name, c, size, mat, r=.012, segments=2, at=None):
+def box(name, c, size, mat, r=.0, segments=1, at=None):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     bm.transform(Matrix.Diagonal((*size, 1)))
-    if r > 0:
+    if r > .018:
         bevel(bm, r, segments)
     bm.transform(Matrix.Translation(c))
     return add(name, bm, mat, at=at)
 
 
-def extrude(name, outline, axis, a, b, mat, r=.008, segments=2, smooth=40, at=None):
+def extrude(name, outline, axis, a, b, mat, r=.0, segments=1, smooth=40, at=None):
     bm = bmesh.new()
     def put(u, v, w):
         return (w, u, v) if axis == "x" else (u, w, v) if axis == "y" else (u, v, w)
@@ -70,7 +70,7 @@ def extrude(name, outline, axis, a, b, mat, r=.008, segments=2, smooth=40, at=No
     return add(name, bm, mat, smooth, at)
 
 
-def lathe(name, profile, at, mat, seg=16, smooth=45, turn=None):
+def lathe(name, profile, at, mat, seg=10, smooth=45, turn=None):
     bm = bmesh.new()
     rings = []
     for r, z in profile:
@@ -119,7 +119,7 @@ def ball(name, c, r, mat, seg=10, rings=7):
     return add(name, bm, mat, 180)
 
 
-def shell(name, secs, mat, k=16, ang=40):
+def shell(name, secs, mat, k=10, ang=40):
     """Boydan boya araba gövdesi: kesitler (y_pos, alt_yarim_en, ust_yarim_en, alt_z, ust_z, kose_e)."""
     bm = bmesh.new()
     v = []
@@ -147,10 +147,10 @@ def car_wheels(ys, x_half, r, rim="SteelBright", whitewall=True, w=.13):
     for idx, y in enumerate(ys):
         for sx in (-1, 1):
             turn = turn_l if sx < 0 else turn_r
-            lathe(f"lastik_{idx}_{sx}", [(0, -w / 2), (r * .58, -w / 2), (r, -w * .38), (r, w * .38), (r * .58, w / 2), (0, w / 2)], (sx * x_half, y, r), "Black", seg=18, smooth=45, turn=turn)
+            lathe(f"lastik_{idx}_{sx}", [(0, -w / 2), (r * .58, -w / 2), (r, -w * .38), (r, w * .38), (r * .58, w / 2), (0, w / 2)], (sx * x_half, y, r), "Black", seg=8, smooth=45, turn=turn)
             if whitewall:
-                lathe(f"yanak_{idx}_{sx}", [(r * .58, w / 2 - .002), (r * .78, w / 2 - .002), (r * .78, w / 2 + .008), (r * .58, w / 2 + .008)], (sx * x_half, y, r), "Cream", seg=18, smooth=45, turn=turn)
-            lathe(f"jant_{idx}_{sx}", [(0, w / 2 + .004), (r * .56, w / 2 + .004), (r * .52, w / 2 + .018), (0, w / 2 + .018)], (sx * x_half, y, r), rim, seg=14, smooth=45, turn=turn)
+                lathe(f"yanak_{idx}_{sx}", [(r * .58, w / 2 - .002), (r * .78, w / 2 - .002), (r * .78, w / 2 + .008), (r * .58, w / 2 + .008)], (sx * x_half, y, r), "Cream", seg=8, smooth=45, turn=turn)
+            lathe(f"jant_{idx}_{sx}", [(0, w / 2 + .004), (r * .56, w / 2 + .004), (r * .52, w / 2 + .018), (0, w / 2 + .018)], (sx * x_half, y, r), rim, seg=8, smooth=45, turn=turn)
 
 
 def reset():
@@ -212,26 +212,26 @@ def taxistand():
     # Üst pencere çerçeveleri ve sıcak ışıklı kulübe içi
     for sx in (-1, 1):
         for sy in (-1, 1):
-            box(f"direk_{sx}_{sy}", (sx * (w / 2 - .06), sy * (d / 2 - .06), 1.46), (.1, .1, 1.0), "Iron", .01)
-    box("ic_isik", (0, 0, 1.42), (w - .2, d - .2, .78), "GlowWarm", .01)
-    box("pencere_kayit_on", (0, d / 2 - .02, 1.42), (w - .18, .04, .035), "Iron", .005)
-    box("pencere_tezgah", (-w / 2 - .04, 0, .98), (.12, .56, .05), "WoodMid", .008)
+            box(f"direk_{sx}_{sy}", (sx * (w / 2 - .06), sy * (d / 2 - .06), 1.26), (.1, .1, .6), "Iron", .01)
+    box("ic_isik", (0, 0, 1.24), (w - .2, d - .2, .52), "GlowWarm", .01)
+    box("pencere_kayit_on", (0, d / 2 - .02, 1.24), (w - .18, .04, .035), "Iron", .005)
+    box("pencere_tezgah", (-w / 2 - .04, 0, .96), (.12, .56, .05), "WoodMid", .008)
     # Kulübe telefon kutusu (sol dış yan)
-    box("telefon_kutu", (-w / 2 - .05, .24, 1.28), (.09, .18, .26), "RedDark", .01)
-    box("ahize", (-w / 2 - .1, .24, 1.28), (.03, .05, .18), "Black", .006)
+    box("telefon_kutu", (-w / 2 - .05, .24, 1.18), (.09, .18, .24), "RedDark", .01)
+    box("ahize", (-w / 2 - .1, .24, 1.18), (.03, .05, .16), "Black", .006)
     # Eğimli saçaklı çatı + alınlık
-    extrude("cati", [(-d / 2 - .14, 1.94), (d / 2 + .14, 1.94), (d / 2 + .14, 2.02), (-d / 2 - .14, 2.12)], "x", -w / 2 - .14, w / 2 + .14, "Charcoal", .015)
-    box("cati_kenar", (0, 0, 1.97), (w + .26, d + .26, .06), "Yellow", .01)
-    # Çatıda ışıklı TAXI tabelası + telsiz anteni
-    box("tabela_direk_l", (-.24, 0, 2.14), (.04, .04, .22), "SteelDark", .006)
-    box("tabela_direk_r", (.24, 0, 2.14), (.04, .04, .22), "SteelDark", .006)
-    box("tabela_kasa", (0, 0, 2.34), (.74, .16, .28), "Yellow", .016)
-    box("tabela_yuz_on", (0, .082, 2.34), (.62, .02, .2), "GlowWarm", .006)
-    box("tabela_yuz_arka", (0, -.082, 2.34), (.62, .02, .2), "GlowWarm", .006)
-    box("tabela_yan_1", (-.372, 0, 2.34), (.02, .1, .2), "Black", .004)
-    box("tabela_yan_2", (.372, 0, 2.34), (.02, .1, .2), "Black", .004)
-    tube("anten", [(.34, -.28, 2.06), (.34, -.28, 2.75)], .012, "SteelBright", 6)
-    ball("anten_ucu", (.34, -.28, 2.76), .024, "GlowWarm", 8, 5)
+    extrude("cati", [(-d / 2 - .14, 1.56), (d / 2 + .14, 1.56), (d / 2 + .14, 1.64), (-d / 2 - .14, 1.72)], "x", -w / 2 - .14, w / 2 + .14, "Charcoal", .015)
+    box("cati_kenar", (0, 0, 1.59), (w + .26, d + .26, .06), "Yellow", .01)
+    # Çatıda ışıklı TAXI tabelası + kompakt telsiz anteni (toplam <= 2.00m)
+    box("tabela_direk_l", (-.24, 0, 1.74), (.04, .04, .12), "SteelDark", .006)
+    box("tabela_direk_r", (.24, 0, 1.74), (.04, .04, .12), "SteelDark", .006)
+    box("tabela_kasa", (0, 0, 1.88), (.72, .16, .22), "Yellow", .012)
+    box("tabela_yuz_on", (0, .082, 1.88), (.60, .02, .15), "GlowWarm", .006)
+    box("tabela_yuz_arka", (0, -.082, 1.88), (.60, .02, .15), "GlowWarm", .006)
+    box("tabela_yan_1", (-.362, 0, 1.88), (.02, .1, .15), "Black", .004)
+    box("tabela_yan_2", (.362, 0, 1.88), (.02, .1, .15), "Black", .004)
+    tube("anten", [(.34, -.28, 1.66), (.34, -.28, 1.98)], .012, "SteelBright", 5)
+    ball("anten_ucu", (.34, -.28, 1.99), .02, "GlowWarm", 4, 3)
 
 
 # 2) Taksi Durağındaki Detaylı 1980'ler Sarı Taksi (önü -y)
@@ -262,8 +262,8 @@ def taxi_parked():
         tube(f"direk_arka_{sx}", [(sx * .44, .80, .61), (sx * .39, .50, .93)], .026, "Yellow", 6)
         box(f"ayna_{sx}", (sx * .53, -.32, .64), (.08, .05, .05), "SteelBright", .008)
         # Yan damalı taksi şeridi
-        for i in range(6):
-            box(f"dama_{sx}_{i}", (sx * .535, -.38 + i * .15, .44), (.02, .075, .07), "Black" if i % 2 == 0 else "White", .002)
+        for i in range(2):
+            box(f"dama_{sx}_{i}", (sx * .535, -.25 + i * .35, .44), (.02, .16, .07), "Black" if i % 2 == 0 else "White", .002)
     # Tamponlar, ızgara, farlar, stoplar
     for y in (-1.30, 1.30):
         box(f"tampon_{y}", (0, y, .23), (1.06, .08, .09), "SteelBright", .025)
@@ -376,8 +376,8 @@ def laundromat():
     for i in range(3):
         mx = -1.04 + i * .58
         box(f"makine_{i}", (mx, d / 2 - .16, 1.14), (.46, .34, .68), "White", .015)
-        lathe(f"tambur_halka_{i}", [(.12, 0), (.16, 0), (.16, .03), (.12, .03)], (mx, d / 2 - .0, 1.16), "SteelBright", 14, 40, Matrix.Rotation(math.radians(-90), 4, "X"))
-        lathe(f"tambur_ic_{i}", [(0, 0), (.115, 0), (.115, .02), (0, .02)], (mx, d / 2 - .0, 1.16), "FeltBlue" if i != 1 else "GlowBlue", 12, 40, Matrix.Rotation(math.radians(-90), 4, "X"))
+        lathe(f"tambur_halka_{i}", [(.12, 0), (.16, 0), (.16, .03), (.12, .03)], (mx, d / 2 - .0, 1.16), "SteelBright", 8, 40, Matrix.Rotation(math.radians(-90), 4, "X"))
+        lathe(f"tambur_ic_{i}", [(0, 0), (.115, 0), (.115, .02), (0, .02)], (mx, d / 2 - .0, 1.16), "FeltBlue" if i != 1 else "GlowBlue", 8, 40, Matrix.Rotation(math.radians(-90), 4, "X"))
 
     # Sağ tarafta camlı giriş kapısı
     box("kapi_kasa", (.92, d / 2 - .01, 1.12), (.86, .1, 2.02), "WoodDark", .012)
@@ -387,7 +387,7 @@ def laundromat():
 
     # Çizgili 80'ler tentesi (Teal & Cream)
     ay0, az0, ay1, az1 = d / 2 + .02, 2.34, d / 2 + .78, 2.06
-    ribs = 9
+    ribs = 5
     rw = (w - .2) / ribs
     for i in range(ribs):
         rx = -w / 2 + .1 + (i + .5) * rw
@@ -404,10 +404,10 @@ def laundromat():
     # Çatı ve çamaşırhane buhar/havalandırma bacası
     box("cati", (0, 0, 2.56), (w + .22, d + .22, .16), "PlasterDark", .015)
     box("cati_parapet", (0, d / 2 + .08, 2.66), (w + .24, .08, .12), "Cream", .01)
-    lathe("baca", [(.12, 2.62), (.12, 3.22), (.18, 3.24), (.18, 3.30), (0, 3.34)], (-.85, -.35, 0), "Steel", 14, 40)
+    lathe("baca", [(.12, 2.62), (.12, 3.22), (.18, 3.24), (.18, 3.30), (0, 3.34)], (-.85, -.35, 0), "Steel", 8, 40)
     # Kaldırımda çamaşır sepeti
-    lathe("sepet", [(0, 0), (.18, 0), (.24, .34), (.22, .34), (0, .04)], (1.36, d / 2 + .35, .01), "WoodLight", 12, 40)
-    ball("camasir_yigini", (1.36, d / 2 + .35, .36), (.18, .18, .11), "White", 10, 6)
+    lathe("sepet", [(0, 0), (.18, 0), (.24, .34), (.22, .34), (0, .04)], (1.36, d / 2 + .35, .01), "WoodLight", 8, 40)
+    ball("camasir_yigini", (1.36, d / 2 + .35, .36), (.18, .18, .11), "White", 6, 4)
 
 
 for fn, name in [

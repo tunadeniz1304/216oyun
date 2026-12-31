@@ -18,6 +18,8 @@ namespace Casino.Tests
             Assert.AreEqual(20, g.Get(Stat.Heat), 0.01f);
             Assert.AreEqual(1500, g.Cash);
 
+            g.NextDay();
+            g.OpenMap();
             Assert.IsTrue(g.MoveIn(new VenueData { tier = 2, name = "Night club", hall = VenueDefs.Of(2).hall() }, 0));
             Assert.IsTrue(launderer.Available, "2. mekânda çamaşırcı aktif");
             g.Set(Stat.Heat, 20, "Test");
@@ -26,6 +28,8 @@ namespace Casino.Tests
             Assert.AreEqual(20 - Launderer.HeatDrop, g.Get(Stat.Heat), 0.01f);
             Assert.AreEqual(cashBefore - Launderer.NightlyFee, g.Cash);
 
+            g.NextDay();
+            g.OpenMap();
             Assert.IsTrue(g.MoveIn(new VenueData { tier = 3, name = "Casino", hall = VenueDefs.Of(3).hall() }, 0));
             Assert.IsFalse(launderer.Available, "3. mekânda çamaşırcı olmaz");
         }
