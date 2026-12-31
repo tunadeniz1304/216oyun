@@ -26,6 +26,12 @@ namespace Casino.Tycoon
         public readonly List<(int wall, Vector3 at, float yaw)> adverts = new();
         /// İtibar basamağına (1-3) göre açılan ek ışıklı pencere katmanları (duvar, basamak-1).
         public readonly MeshKit[,] windows = { { new(), new(), new() }, { new(), new(), new() }, { new(), new(), new() }, { new(), new(), new() } };
+        /// İtibar basamağına (1-3) göre açılan mekâna özel çevre canlılığı katmanları (#1265).
+        public readonly MeshKit[] steps = { new(), new(), new() };
+        /// 1. mekândaki Sabahçı İşkembeci konumu (#1265); diğer mekânlarda null.
+        public Vector3? iskembeci;
+        /// Kış/karlı havada kartopu oynayan gençlerin iki durma noktası (#1265).
+        public (Vector3 a, Vector3 b)? snowFight;
         internal int darkPane;
         /// Arkadaki mahalle (#1203): salondan uzaktır, önündeki sıra (tall) gizlenince de yerinde kalır. Yalnız çarşıda dolu.
         public readonly MeshKit town = new();
@@ -195,6 +201,33 @@ namespace Casino.Tycoon
             Docks(s, edge, east);
             Freight(s, road, west, quay, edge, basin, end, shore, east);
             Town(s, road, west, east, edge, end);
+            // 1. mekân Sabahçı İşkembeci (#1265): yolun karşısında, kaldırım ve yayaların hemen yanında
+            var iskembeAt = V(quay + .25f, Pave, -1.6f);
+            k.Push(iskembeAt, 90);
+            SurroundingModels.Built(k, "iskembeci");
+            k.Pop();
+            s.iskembeci = iskembeAt;
+            s.snowFight = (V(s.right + 3f, Pave, edge + 5f), V(s.right + 3f, Pave, edge + 9.2f));
+            HarborSteps(s, quay, edge);
+        }
+
+        static void HarborSteps(Site s, float quay, float edge)
+        {
+            // Basamak 1 (itibar 30+): rıhtım fenerleri ve yük sandıkları
+            var s0 = s.steps[0];
+            Crate(s0, V(s.right + 2.6f, Pave, edge + 2.6f), 12, .72f);
+            Barrel(s0, V(s.right + 3.4f, Pave, edge + 2.4f), Pal.WoodMid);
+            StepLantern(s0, V(quay + 1.4f, Pave, 6.2f));
+            StepLantern(s0, V(s.right + 3f, Pave, edge + 3.6f));
+            // Basamak 2 (itibar 55+): işkembeci çevresinde sokak masaları ve çiçeklikler
+            var s1 = s.steps[1];
+            CafeSet(s1, V(quay + 1.25f, Pave, -4.4f), Pal.Red);
+            CafeSet(s1, V(quay + 1.25f, Pave, 1.4f), Pal.Teal);
+            Planter(s1, V(quay + 1.3f, Pave, 8.5f), 0);
+            Planter(s1, V(s.right + 3f, Pave, edge + 11.5f), 1);
+            // Basamak 3 (itibar 80+): rıhtım boyunca sıcak ışıklı şenlik kemeri
+            var s2 = s.steps[2];
+            GarlandArch(s2, V(quay + 1.3f, Pave, -6.5f), V(quay + 1.3f, Pave, 3.5f), 2.75f, Pal.GlowWarm);
         }
 
         /// Durak direği (#925): iki yüzlü yuvarlak levha ve altında sefer çizelgesi. Yazı yok. Alçaktır: salonun önünü kapatmaz.
@@ -243,7 +276,10 @@ namespace Casino.Tycoon
             {
                 g.Box(V(quay - 3.2f, OverPave + .003f, z - 1.6f), V(5.6f, .01f, .08f), Pal.RoadLine, 0);
                 Stack(quay - 4.6f, z, 90); if (dice.Next(2) > 0) Stack(quay - 3.4f, z, 90);
-                Pallet(k, V(quay - 1.5f, Pave, z + 1.9f), 4); Boxed(k, V(quay - 1.5f, Pave + .13f, z + 1.9f), 7, .8f); Drum(k, V(quay - .8f, Pave, z + .6f), Pal.Navy);
+                if (Mathf.Abs(z - (-1.6f)) > 3.2f)
+                {
+                    Pallet(k, V(quay - 1.5f, Pave, z + 1.9f), 4); Boxed(k, V(quay - 1.5f, Pave + .13f, z + 1.9f), 7, .8f); Drum(k, V(quay - .8f, Pave, z + .6f), Pal.Navy);
+                }
             }
             Parked(k, V(quay - 1.5f, Pave, edge + 8.2f), 2, CarKind.Van, Pal.Cream);
             for (float z = edge + 6; z < end - 4; z += 7.2f) // sahanın arkasındaki depolar yola bakar
@@ -599,6 +635,32 @@ namespace Casino.Tycoon
             Lots(s, 5, 5, 4.4f, s.front, false);
             BladeSign(s, 1, SeamAt(r1, 90, NearestSeam(s1, s.back + 2 - s.Mid)), 90);
             BladeSign(s, 3, SeamAt(r3, 270, NearestSeam(s3, 3 - (s.front - 11))), 270);
+            s.snowFight = (V(other - 3.2f, Pave, -2f), V(other - 3.2f, Pave, 2.5f));
+            MarketSteps(s, curb, other);
+        }
+
+        static void MarketSteps(Site s, float curb, float other)
+        {
+            // Basamak 1 (itibar 30+): kulüp kaldırımında pirinç babalar ve kadife kordonlar
+            var s0 = s.steps[0];
+            for (int i = 0; i < 4; i++)
+            {
+                float z = -3f + i * 2f;
+                s0.Lathe2(curb + .48f, Pave, z);
+                s0.Rod(V(curb + .48f, Pave, z), V(curb + .48f, Pave + .86f, z), .032f, Pal.Gold, 8);
+                s0.Ellipsoid(V(curb + .48f, Pave + .9f, z), Vector3.one * .055f, Pal.Gold, 8, 6);
+                if (i < 3) s0.Rod(V(curb + .48f, Pave + .74f, z), V(curb + .48f, Pave + .74f, z + 2f), .022f, Pal.Red, 6);
+            }
+            // Basamak 2 (itibar 55+): karşı kaldırımda bistro masaları ve fenerler
+            var s1 = s.steps[1];
+            CafeSet(s1, V(other - 3.8f, Pave, -5.5f), Pal.Purple);
+            CafeSet(s1, V(other - 3.8f, Pave, 5.5f), Pal.Teal);
+            StepLantern(s1, V(other - 3.8f, Pave, -7.2f));
+            StepLantern(s1, V(other - 3.8f, Pave, 7.2f));
+            // Basamak 3 (itibar 80+): VIP kırmızı halı ve sıcak şenlik ışıkları
+            var s2 = s.steps[2];
+            Flat(s2, curb + .55f, s.left - .15f, -1.2f, 1.2f, Pave + .004f, Pal.Red);
+            GarlandArch(s2, V(other - 3.8f, Pave, -6.8f), V(other - 3.8f, Pave, 6.8f), 2.85f, Pal.GlowPink);
         }
 
         /// Taksinin ve arabaların durduğu cep: koyu zemin, bölme çizgileri.
@@ -946,6 +1008,71 @@ namespace Casino.Tycoon
             Flat(g, wing + .6f, x1 - .8f, inn + .6f, z1 - .8f, OverPave, Pal.Leaf);
             for (int i = 0; i < 4; i++) FarPalm(k, V(i % 2 == 0 ? wing + 2.2f : x1 - 2.4f, Pave, i < 2 ? inn + 2 : z1 - 2.2f), dice);
             Lots(s, 5, 6, 6, deck + .2f, true);
+            s.snowFight = (V(pm - 2.2f, Pave, 0f), V(pm + 2.2f, Pave, 0f));
+            CoastSteps(s, other, pm, sand);
+        }
+
+        static void CoastSteps(Site s, float other, float pm, float sand)
+        {
+            // Basamak 1 (itibar 30+): sahil yolunda pirinç babalar ve çiçeklikler
+            var s0 = s.steps[0];
+            foreach (float z in new[] { -6f, 6f })
+            {
+                Planter(s0, V(other - 3.8f, Pave, z), z < 0 ? 0 : 2);
+                s0.Rod(V(other - 3.4f, Pave, z + 1.2f), V(other - 3.4f, Pave + .88f, z + 1.2f), .04f, Pal.Gold, 8);
+            }
+            // Basamak 2 (itibar 55+): doğu kumsalında ek şemsiye ve şezlonglar
+            var s1 = s.steps[1];
+            foreach (var (x, z, c) in new[] { (s.right + 7.5f, sand - 2.8f, Pal.Gold), (s.right + 11.8f, sand - 3.2f, Pal.Purple) })
+            {
+                SurroundingModels.Umbrella(s1, V(x, -.12f, z), c);
+                SurroundingModels.Lounger(s1, V(x - .8f, -.12f, z - .2f), 178, c);
+            }
+            // Basamak 3 (itibar 80+): sahil parkında altın süslü ışıklı kemer
+            var s2 = s.steps[2];
+            GarlandArch(s2, V(pm - 3.2f, Pave, -2.1f), V(pm + 3.2f, Pave, 2.1f), 2.9f, Pal.GlowWarm);
+        }
+
+        static void StepLantern(MeshKit k, Vector3 at)
+        {
+            k.Rod(at, at + V(0, 2.3f, 0), .032f, Pal.Iron, 8);
+            k.Box(at + V(0, 2.38f, 0), V(.26f, .05f, .26f), Pal.Iron, .01f);
+            var old = k.S; k.S = Sub.Glow;
+            k.Box(at + V(0, 2.24f, 0), V(.18f, .22f, .18f), Pal.GlowWarm, .02f);
+            k.S = old;
+        }
+
+        static void CafeSet(MeshKit k, Vector3 at, Pal cloth)
+        {
+            k.Rod(at, at + V(0, .72f, 0), .03f, Pal.Iron, 8);
+            k.Cylinder(at + V(0, .74f, 0), .42f, .04f, Pal.WoodLight, 12, .008f);
+            k.Cylinder(at + V(0, .76f, 0), .28f, .015f, cloth, 12, .004f);
+            foreach (float dz in new[] { -.58f, .58f })
+            {
+                k.Rod(at + V(0, 0, dz), at + V(0, .44f, dz), .024f, Pal.Iron, 6);
+                k.Cylinder(at + V(0, .46f, dz), .16f, .04f, Pal.WoodMid, 10, .008f);
+            }
+        }
+
+        static void GarlandArch(MeshKit k, Vector3 a, Vector3 b, float h, Pal bulb)
+        {
+            foreach (var p in new[] { a, b })
+            {
+                k.Rod(p, p + V(0, h, 0), .04f, Pal.Iron, 8);
+                k.Ellipsoid(p + V(0, h + .05f, 0), Vector3.one * .07f, Pal.Gold, 8, 6);
+            }
+            const int n = 8;
+            for (int i = 0; i < n; i++)
+            {
+                float t0 = i / (float)n, t1 = (i + 1) / (float)n;
+                float s0 = Mathf.Sin(t0 * Mathf.PI) * .28f, s1 = Mathf.Sin(t1 * Mathf.PI) * .28f;
+                var p0 = Vector3.Lerp(a, b, t0) + V(0, h - s0, 0);
+                var p1 = Vector3.Lerp(a, b, t1) + V(0, h - s1, 0);
+                k.Rod(p0, p1, .014f, Pal.Iron, 5);
+                var old = k.S; k.S = Sub.Glow;
+                k.Ellipsoid((p0 + p1) * .5f - V(0, .05f, 0), Vector3.one * .065f, bulb, 8, 6);
+                k.S = old;
+            }
         }
 
         // ---------- sahilin arkasındaki semt (#1202) ----------

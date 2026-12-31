@@ -26,6 +26,8 @@ namespace Casino.Tycoon
 
         /// İtibara göre çevre canlılık basamağı (0-3): 30, 55, 80 eşikleri.
         public static int Step(float reputation) => reputation >= 80 ? 3 : reputation >= 55 ? 2 : reputation >= 30 ? 1 : 0;
+        /// F1 geliştirici menüsü ve testler için itibar basamağı önizlemesi (null: normal itibar).
+        public static int? ForceStep;
 
         GameObject root;
         /// Çevrenin yapıları her açıda yerinde mi kalır (Site.open)?
@@ -55,6 +57,7 @@ namespace Casino.Tycoon
         readonly GameObject[] tall = new GameObject[4];
         GameObject town;
         readonly GameObject[,] windows = new GameObject[4, 3];
+        readonly GameObject[] stepLayers = new GameObject[3];
         readonly List<Light> lamps = new();
         readonly List<(Material mat, float share, float night)> faded = new();
         /// Şafakta su göğün rengini alır; karaya bu toprak rengi düşer, yoksa bütün sokak pembeleşir (#831).
@@ -130,6 +133,7 @@ namespace Casino.Tycoon
             faded.Clear();
             lamps.Clear();
             System.Array.Clear(windows, 0, windows.Length);
+            System.Array.Clear(stepLayers, 0, stepLayers.Length);
             root = null;
             life = null;
             desk = null;
@@ -168,6 +172,12 @@ namespace Casino.Tycoon
                     w.SetActive(false);
                     windows[i, t] = w;
                 }
+            }
+            for (int t = 0; t < 3; t++)
+            {
+                if (site.steps[t].Empty) continue;
+                stepLayers[t] = Spawn("Step" + (t + 1), site.steps[t], props);
+                stepLayers[t].SetActive(false);
             }
             life = StreetLife.Of(root, site, crest = Faded(Ground), props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             FrontQueue.Of(root, r => life.Dress(r));
@@ -272,11 +282,11 @@ namespace Casino.Tycoon
                 m.SetColor(Emission, rest);
             }
             ShowCaps();
-            int step = Game.I != null ? Step(Game.I.Get(Stat.Reputation)) : 0;
+            int step = ForceStep ?? (Game.I != null ? Step(Game.I.Get(Stat.Reputation)) : 0);
             float lamp = night * (1 - dawn); // sokak lambaları şafakta söner
             var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, lamp));
             glow.SetColor(Base, lit);
-            if (life) life.Light(lit, lamp);
+            if (life) life.Light(lit, lamp, dawn);
             if (life && life.Kiosk) life.ShowPlaza(lamp, Rain.Active, Rain.Winter);
             float lampBoost = 1 + step * .14f;
             foreach (var l in lamps) l.intensity = 4 * lamp * lampBoost;
@@ -294,6 +304,7 @@ namespace Casino.Tycoon
                 if (tall[i]) tall[i].SetActive(open || W.room.IsHigh(i));
                 for (int t = 0; t < 3; t++) if (windows[i, t]) windows[i, t].SetActive(step == t + 1);
             }
+            for (int t = 0; t < 3; t++) if (stepLayers[t]) stepLayers[t].SetActive(step >= t + 1);
         }
 
         // ---------- biriken kar (#918, #1204) ----------

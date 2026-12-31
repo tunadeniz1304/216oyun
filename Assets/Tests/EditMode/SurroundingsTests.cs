@@ -25,7 +25,7 @@ namespace Casino.Tests
         [TestCaseSource(nameof(Halls))] public void It_never_enters_the_building(District d, float w, float depth)
         {
             var s = Make(d, w, depth);
-            foreach (var k in s.tall.Append(s.props).Append(s.ground).Append(s.town))
+            foreach (var k in s.tall.Append(s.props).Append(s.ground).Append(s.town).Concat(s.steps))
                 foreach (var p in Points(k))
                     if (p.y > -.02f && p.x > s.left && p.x < s.right && p.z > s.front && p.z < s.back) Assert.Fail($"{d} {w}x{depth}: {p}");
         }
@@ -34,13 +34,14 @@ namespace Casino.Tests
         [TestCaseSource(nameof(Halls))] public void Nothing_stands_between_the_camera_and_the_hall(District d, float w, float depth)
         {
             var s = Make(d, w, depth);
-            var points = s.tall.Append(s.props).Append(s.town).ToDictionary(k => k, Points);
+            var points = s.tall.Append(s.props).Append(s.town).Concat(s.steps).ToDictionary(k => k, Points);
             float slope = Mathf.Tan(IsoCamera.Pitch * Mathf.Deg2Rad);
             for (int turn = 0; turn < 4; turn++)
             {
                 float yaw = 45 + turn * 90;
                 var ahead = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
                 var seen = new List<MeshKit> { s.props, s.town };
+                seen.AddRange(s.steps);
                 for (int i = 0; i < 4; i++) if (s.open || Vector3.Dot(Quaternion.Euler(0, i * 90, 0) * Vector3.forward, ahead) > .15f) seen.Add(s.tall[i]);
                 foreach (var k in seen)
                     foreach (var p in points[k])
@@ -213,6 +214,18 @@ namespace Casino.Tests
         {
             var m = Resources.Load<Material>("Mats/Backdrop");
             Assert.IsNotNull(m); Assert.IsTrue(m.IsKeywordEnabled("_EMISSION")); Assert.IsNotNull(m.GetTexture("_BaseMap"));
+        }
+
+        [Test] public void Each_venue_has_three_reputation_steps_and_harbor_has_iskembeci()
+        {
+            foreach (var v in VenueDefs.All)
+            {
+                var r = v.hall().room;
+                var s = Make(v.district, r.w, r.d);
+                for (int i = 0; i < 3; i++) Assert.IsFalse(s.steps[i].Empty, $"{v.name} step {i + 1}");
+                Assert.AreEqual(v.district == District.Harbor, s.iskembeci.HasValue, v.name);
+                Assert.IsTrue(s.snowFight.HasValue, v.name);
+            }
         }
     }
 }

@@ -384,7 +384,16 @@ namespace Casino.Tycoon
             if (G != null)
             {
                 group = "Gauges"; foreach (Stat s in Enum.GetValues(typeof(Stat))) { var st = s; float step = s == Stat.Cash ? 500 : 10; Row(s.ToString(), () => s == Stat.Cash ? Lang.Money(G.Cash) : G.Get(st).ToString("0"), ("−", () => G.Add(st, -step, "Dev menu")), ("+", () => G.Add(st, step, "Dev menu"))); }
-                group = "Time"; Button("Skip this night", () => Skip(1)); Button("Skip 10 nights", () => Skip(10)); Button("Rain on/off", () => Rain.Force = Rain.Tonight == Sky.Rain ? Sky.Clear : Sky.Rain); Button("Snow on/off", () => Rain.Force = Rain.Tonight == Sky.Snow ? Sky.Clear : Sky.Snow); foreach (var s in G.Systems) { group = s.Id; s.Dev(this); }
+                group = "Time"; Button("Skip this night", () => Skip(1)); Button("Skip 10 nights", () => Skip(10)); Button("Rain on/off", () => Rain.Force = Rain.Tonight == Sky.Rain ? Sky.Clear : Sky.Rain); Button("Snow on/off", () => Rain.Force = Rain.Tonight == Sky.Snow ? Sky.Clear : Sky.Snow);
+                group = "Environment";
+                Row("Street liveliness", () => Surroundings.ForceStep is { } fs ? $"Step {fs}" : $"Auto ({Surroundings.Step(G.Get(Stat.Reputation))})",
+                    ("Auto", () => Surroundings.ForceStep = null), ("0", () => Surroundings.ForceStep = 0),
+                    ("1", () => Surroundings.ForceStep = 1), ("2", () => Surroundings.ForceStep = 2), ("3", () => Surroundings.ForceStep = 3));
+                Row("Snowball youths", () => (StreetLife.ForceSnowFight ?? Rain.Winter) ? "On" : "Off",
+                    ("Toggle", () => { StreetLife.ForceSnowFight = !(StreetLife.ForceSnowFight ?? Rain.Winter); if (StreetLife.ForceSnowFight == true && Rain.Force != Sky.Snow) Rain.Force = Sky.Snow; }),
+                    ("Auto", () => StreetLife.ForceSnowFight = null));
+                Button("Preview Harbor Iskembeci", () => { Move(VenueDefs.Of(1), false, false); G.Set(Stat.Reputation, 80, "Dev menu"); Close(); });
+                foreach (var s in G.Systems) { group = s.Id; s.Dev(this); }
             }
             if (G != null) { group = "River boat"; Button(RiverBoat.I ? "Back to my place" : "Look at the boat", () => { Close(); if (RiverBoat.I) RiverBoat.Hide(); else RiverBoat.Show(); }); Button("Take the boat out", () => { Close(); RiverBoat.Show(); RiverBoat.I.Sail(); }); }
             group = "Menus"; Row("Demo (back room only)", () => Demo.On ? "On" : "Off", ("Switch", () => Demo.On = !Demo.On)); if (G != null) Button("Pause menu", () => { Close(); PauseMenu.I.Open(); }); Button("Settings", () => { Close(); PauseMenu.I.OpenSettings(); }); Button("Look for Turkish on screen", FindTurkish);
