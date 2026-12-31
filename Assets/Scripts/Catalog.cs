@@ -133,6 +133,8 @@ namespace Casino
         public static ItemDef Get(string key) { WithPacks(); return map.TryGetValue(key, out var d) ? d : null; }
 
         static readonly Dictionary<string, Built> cache = new();
+        static readonly HashSet<Mesh> ownedMeshes = new();
+        public static bool Owns(Mesh m) => m && ownedMeshes.Contains(m);
         public static Built Build(ItemData d)
         {
             string key = d.ShapeKey + Shapes.Local(d);
@@ -141,13 +143,14 @@ namespace Casino
             var s = new Shape { k = b.kit, o = b, d = d, def = def, A = Pick(def.a, d.colA), B = Pick(def.b, d.colB) };
             def.build(s);
             b.mesh = b.kit.ToMesh(d.type, out b.subs);
-            foreach (var p in b.parts) { var m = p.kit.ToMesh(d.type + "_" + p.kind, out var subs); b.partMeshes.Add((p.kind, m, subs, p.pos)); }
+            if (b.mesh) ownedMeshes.Add(b.mesh);
+            foreach (var p in b.parts) { var m = p.kit.ToMesh(d.type + "_" + p.kind, out var subs); if (m) ownedMeshes.Add(m); b.partMeshes.Add((p.kind, m, subs, p.pos)); }
             b.kit = null; b.parts = null;
             return cache[key] = b;
         }
         static Pal Pick(Swatch s, int i) => s == null ? Pal.White : s.options[Mathf.Clamp(i, 0, s.options.Length - 1)];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetCache() { cache.Clear(); withPacks = null; packsVersion = -1; map = null; }
+        static void ResetCache() { cache.Clear(); ownedMeshes.Clear(); withPacks = null; packsVersion = -1; map = null; }
     }
 }

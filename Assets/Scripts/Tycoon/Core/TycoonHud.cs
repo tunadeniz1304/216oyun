@@ -27,10 +27,12 @@ namespace Casino.Tycoon
         Label night, nightState, cash, rep, heat, heatState, joy, trust, guests, openTitle, openSub;
         float cashShown;
         string windowOf, themeClass, lastOpenTitle, lastOpenSub;
-        int cachedCapacity, cachedInside, lastCashKey = int.MinValue, lastNight = -1, lastMinutes = -1;
-        bool lastCashTight, lastCashMillion, lastCashLow, lastDark, lastPastEnd;
+        int cachedCapacity, cachedInside, lastCashKey = int.MinValue, lastNight = -1, lastMinutes = -1, lastMenuChips = -1;
+        bool lastCashTight, lastCashMillion, lastCashLow, lastDark, lastPastEnd, lastHelpOpen = true, lastTopTight, lastMenuTight;
+        float lastRightPos = -1, lastPaddingRight = -1, lastActionsRight = -1, lastActionsBottom = -1;
         readonly List<(VisualElement e, When when, Func<bool> show)> timed = new();
         readonly Dictionary<string, Label> badges = new();
+        readonly Dictionary<string, (string text, string kind)> badgeCache = new();
         static Game G => Game.I;
 
         /// Göstergeler ne anlatıyor? Üzerine gelince ve "?" yardımında aynı cümle durur, kurallar değişince burası da değişir.
@@ -479,6 +481,8 @@ namespace Casino.Tycoon
             void SetBadge(string key, string text, string kind = null)
             {
                 if (!badges.TryGetValue(key, out var b) || b == null) return;
+                if (badgeCache.TryGetValue(key, out var prev) && prev.text == text && prev.kind == kind) return;
+                badgeCache[key] = (text, kind);
                 bool show = !string.IsNullOrEmpty(text);
                 Show(b, show);
                 b.parent?.EnableInClassList("has-warn", show && kind == "warn");
@@ -578,18 +582,24 @@ namespace Casino.Tycoon
             {
                 int chips = 0;
                 foreach (var b in menu.Children()) if (b.style.display != DisplayStyle.None) chips++;
-                menu.EnableInClassList("he-tight", (layer.layout.height - RailTop - RailBottom) / Mathf.Max(1, chips) < RailStep);
+                bool tightMenu = (layer.layout.height - RailTop - RailBottom) / Mathf.Max(1, chips) < RailStep;
+                if (chips != lastMenuChips || tightMenu != lastMenuTight)
+                {
+                    lastMenuChips = chips; lastMenuTight = tightMenu;
+                    menu.EnableInClassList("he-tight", tightMenu);
+                }
             }
             if (actions != null)
             {
-                actions.style.bottom = lift;
-                actions.style.right = large ? 382f : Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef ve borç kutularının yanında durur
+                float r = large ? 382f : Hud.I && Hud.I.SideOpen ? 366f : 20f;
+                if (!Mathf.Approximately(lift, lastActionsBottom)) { lastActionsBottom = lift; actions.style.bottom = lift; }
+                if (!Mathf.Approximately(r, lastActionsRight)) { lastActionsRight = r; actions.style.right = r; } // büyük yazıda hep hedef ve borç kutularının yanında durur
             }
         }
 
         void Update()
         {
-            if (G == null || top == null) return;
+            if (G == null || top == null || PhotoMode.On) return;
             ApplyVenueTheme(G.Venue?.tier ?? 1);
             float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime));
             bool tight = top.ClassListContains("he-tight");
@@ -615,16 +625,24 @@ namespace Casino.Tycoon
                 lastDark = dark; lastMinutes = mins; lastNight = nightNum; lastPastEnd = past;
             }
 
-            right.style.right = Hud.I.SideOpen ? 366 : 20;
-            Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
-            // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
-            StyleEnum<Visibility> sideVis = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
-            menu.style.visibility = sideVis;
-            actions.style.visibility = sideVis;
+            float rightPos = Hud.I.SideOpen ? 366 : 20;
+            if (!Mathf.Approximately(rightPos, lastRightPos)) { lastRightPos = rightPos; right.style.right = rightPos; }
+            bool helpOpen = Hud.I.HelpOpen;
+            if (helpOpen != lastHelpOpen)
+            {
+                lastHelpOpen = helpOpen;
+                Show(right, !helpOpen); // yardım penceresinin üstüne binmesin
+                // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
+                StyleEnum<Visibility> sideVis = helpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
+                menu.style.visibility = sideVis;
+                actions.style.visibility = sideVis;
+            }
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
-            top.EnableInClassList("he-tight", top.layout.width - corner < (dark ? NightBar : DayBar));
+            bool topTight = top.layout.width - corner < (dark ? NightBar : DayBar);
+            if (topTight != lastTopTight) { lastTopTight = topTight; top.EnableInClassList("he-tight", topTight); }
             float crowd = top[0].layout.width + 2 * corner - top.layout.width;
-            top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, corner) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
+            float padR = crowd > 0 ? Mathf.Min(crowd, corner) : 0;
+            if (!Mathf.Approximately(padR, lastPaddingRight)) { lastPaddingRight = padR; top.style.paddingRight = padR; } // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
 
             if (G.Phase == Phase.Day)
             {
@@ -637,7 +655,7 @@ namespace Casino.Tycoon
                 ShowSiren(); // baskın ısı değişmeden de başlar ve biter
             }
 
-            var kb = DevMenu.Keys; if (kb == null || PauseMenu.On || Narrator.Busy || PhotoMode.On) return;
+            var kb = DevMenu.Keys; if (kb == null || PauseMenu.On || Narrator.Busy) return;
             if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay();
             else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
         }

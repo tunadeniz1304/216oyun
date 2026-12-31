@@ -108,14 +108,16 @@ namespace Casino.Tycoon
                 }
         }
 
+        bool shown;
         void Update()
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             float heat = game.Get(Stat.Heat);
             bool show = !Settings.FewerFlashes && game.Phase is Phase.Day or Phase.Night or Phase.Closing && !VenueIntro.Playing;
             strength = Mathf.MoveTowards(strength, show ? HeatLight.Strength(heat) : 0, Time.unscaledDeltaTime * .8f);
-            layer.style.display = strength > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (strength <= 0) return;
+            bool on = strength > 0;
+            if (on != shown) { shown = on; layer.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
+            if (!on) return;
 
             turn = Mathf.Repeat(turn + Time.unscaledDeltaTime / HeatLight.Turn(Mathf.Max(heat, HeatLight.From)), 1);
             float wave = Mathf.Sin(turn * 2 * Mathf.PI), most = strength * HeatLight.Most;

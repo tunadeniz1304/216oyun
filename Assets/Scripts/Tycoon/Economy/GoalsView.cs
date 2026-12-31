@@ -76,7 +76,11 @@ namespace Casino.Tycoon
         }
 
         void OnGoalReached(Goal g) { waiting.Enqueue(g); dirty = true; }
-        void OnGameChanged(Stat s, float amount, string why) => dirty = true;
+        void OnGameChanged(Stat s, float amount, string why)
+        {
+            if (s == Stat.Cash && game.Phase is Phase.Night or Phase.Closing) return;
+            dirty = true;
+        }
         void MarkDirty() => dirty = true;
 
         void OnDestroy()
@@ -87,13 +91,19 @@ namespace Casino.Tycoon
             if (heardWorld) heardWorld.Changed -= MarkDirty;
         }
 
+        bool lastSideOpen, lastFree = true;
         void Update()
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); pins.RemoveFromHierarchy(); part.RemoveFromHierarchy(); Destroy(gameObject); return; }
             if (heardWorld != World.I) { if (heardWorld) heardWorld.Changed -= MarkDirty; heardWorld = World.I; if (heardWorld) { heardWorld.Changed += MarkDirty; dirty = true; } }
             if (lastTextSize != Settings.Text) { lastTextSize = Settings.Text; dirty = true; }
-            panel.EnableInClassList("slim", Hud.I.SideOpen); // yanda eşya paneli varken yalnız ad ve damgalar kalır
-            if (!Hud.I.SideOpen) Shorten();
+            bool sideOpen = Hud.I.SideOpen;
+            if (sideOpen != lastSideOpen)
+            {
+                lastSideOpen = sideOpen;
+                panel.EnableInClassList("slim", sideOpen); // yanda eşya paneli varken yalnız ad ve damgalar kalır
+                if (!sideOpen) Shorten();
+            }
             // Gece ilerlerken DailyOrder/LateGoals stat dışı da değişebilir; seyrek aralıkla kontrol et.
             if (!dirty && game.Phase is Phase.Night or Phase.Closing && Time.unscaledTime >= nextLook)
             {
@@ -104,6 +114,7 @@ namespace Casino.Tycoon
             {
                 dirty = false;
                 Draw();
+                if (!sideOpen) Shorten();
             }
             Pins();
             Celebrate();
@@ -129,16 +140,23 @@ namespace Casino.Tycoon
         VisualElement pins, part;
         readonly Peek peek = new();
         int shown = -1;
+        bool lastPinned, lastShowPins, lastPartShown, lastFullScreen;
 
         void Pins()
         {
-            bool pinned = Pinned(GameMode.HouseEdge, Hud.I.CardOpen), show = pinned && !Hud.I.HelpOpen;
-            panel.style.display = pinned ? DisplayStyle.None : DisplayStyle.Flex;
-            pins.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            bool full = GameMode.FullScreen;
+            bool pinned = !full && Pinned(GameMode.HouseEdge, Hud.I.CardOpen), show = pinned && !Hud.I.HelpOpen;
+            if (pinned != lastPinned || full != lastFullScreen)
+            {
+                lastPinned = pinned; lastFullScreen = full;
+                if (!full) panel.style.display = pinned ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+            if (show != lastShowPins) { lastShowPins = show; pins.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }
             if (!show) peek.Close();
             if (peek.Open != shown) { shown = peek.Open; FillPart(); }
-            part.style.display = shown >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (shown >= 0) part.style.maxHeight = Mathf.Max(160, Hud.I.DockTop - 116); // dükkâna binmesin, uzunsa içi kayar
+            bool showPart = shown >= 0;
+            if (showPart != lastPartShown) { lastPartShown = showPart; part.style.display = showPart ? DisplayStyle.Flex : DisplayStyle.None; }
+            if (showPart) part.style.maxHeight = Mathf.Max(160, Hud.I.DockTop - 116); // dükkâna binmesin, uzunsa içi kayar
         }
 
         /// Tik, yıldız, para: hedef kutusundaki üç damga, büyüğü. Son mekânda şart yoktur, yalnız hedeflerin tiki kalır.
@@ -470,11 +488,10 @@ namespace Casino.Tycoon
         {
             bool busy = GameMode.FullScreen || TycoonHud.I.WindowOpen || VenueIntro.Playing || Narrator.Busy || game.Find<Events>()?.Card != null;
             bool free = AdvanceCard(Hud.I.HelpOpen, PauseMenu.On, busy, Time.unscaledDeltaTime, ref remaining);
-            layer.style.display = free ? DisplayStyle.Flex : DisplayStyle.None;
+            if (free != lastFree) { lastFree = free; layer.style.display = free ? DisplayStyle.Flex : DisplayStyle.None; }
             if (!free) return;
             Trophies.Hang(game);
-            Place();
-            if (Celebrating) { if (remaining <= 0) { card.RemoveFromClassList("show"); remaining = Gap; } return; }
+            if (Celebrating) { Place(); if (remaining <= 0) { card.RemoveFromClassList("show"); remaining = Gap; } return; }
             if (waiting.Count == 0 || remaining > 0) return;
 
             var g = waiting.Dequeue();
@@ -483,6 +500,7 @@ namespace Casino.Tycoon
             layer.BringToFront(); // olay simgeleri de aynı belgenin katı
             card.AddToClassList("show");
             remaining = Shows;
+            Place();
             Sfx.Play("win");
         }
 

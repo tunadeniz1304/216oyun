@@ -75,10 +75,13 @@ namespace Casino.Tycoon
         static bool EscTaken => SaveUI.EscTaken || DevMenu.On || VenueIntro.Playing || Narrator.Busy || WhaleLuckyMoment.On || BossTributeScene.On || PatrolTutorial.On || FirstTimeHints.On || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected || BuildController.I.GroupActive || PhotoMode.On;
         internal static bool IsEscTaken => EscTaken;
 
+        float lastTextScale = -1f;
         void FitText()
         {
             var now = doc.panelSettings;
             float scale = Settings.TextScale(Lang.English); // eski modlar Türkçedir
+            if (Mathf.Abs(scale - lastTextScale) <= .002f) return;
+            lastTextScale = scale;
             if (Mathf.Abs(now.scale - scale) > .002f) now.scale = scale;
             doc.rootVisualElement?.EnableInClassList("he-large", scale > 1); // Large.uss sığmayanı daraltır
         }

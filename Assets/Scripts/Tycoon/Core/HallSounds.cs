@@ -308,6 +308,8 @@ namespace Casino.Tycoon
                 if (d == null) return null;
                 clips[i] = AudioClip.Create(clipNames[i], d.Length, 1, Synth.Hz, false);
                 clips[i].SetData(d, 0);
+                if (WebGLCompat.On) raw[i] = null;
+                else if (making != null) { making[i] = null; if (System.Array.TrueForAll(making, t => t == null)) making = null; }
             }
             return clips[i];
         }

@@ -6,6 +6,7 @@ namespace Casino
     public class Seat
     {
         public PlacedItem item; public SeatSpec spec; public Agent user;
+        internal int navVer = -1, navRegion; internal bool navReachable;
         /// Başka bir masanın gövdesinde ya da başka bir eşyanın koltuğuyla çakışan misafir yeri kapalıdır (World.CheckSeats).
         public bool blocked;
         /// item boşsa koltuk odanın parçasıdır (müdür koltuğu, #845): spec dünyadaki yeri ve yönü söyler.
@@ -26,7 +27,7 @@ namespace Casino
         internal bool CanDimLamp => !off && !held && !asleep && !rejectTinted;
         internal float LampDim { get; set; }
         Transform visual; MeshCollider col; string shape; float pop = 1, yawLag; Transform fan, wheel, hour, minute, flip, fortune; readonly Transform[] die = new Transform[2]; readonly Vector3[] dieAt = new Vector3[2]; float toss = 9, tossGap = 3, turn, spinV; Quaternion rollA, rollB; Vector3 flipAt; float wheelSpeed = 120, minutes = -1;
-        float popSpeed = 3.2f, popWeight, shake = 1; bool rejectTinted; static MaterialPropertyBlock rejectMpb;
+        float popSpeed = 3.2f, popWeight, shake = 1; bool rejectTinted, poseDirty = true; float lastCut = -1f; static MaterialPropertyBlock rejectMpb;
         const float ShakeSpeed = 4.2f;
         /// Rulet çarkı ve topu. Başka eşyada ve eski modlarda null.
         public Tycoon.RouletteBall Ball { get; private set; }
@@ -175,7 +176,7 @@ namespace Casino
             def = Catalog.Get(d.type);
             if (shape != Key(d)) Rebuild(d);
             if (animate && data != null && !def.wall && data.rot != d.rot) yawLag += Mathf.DeltaAngle(d.rot, data.rot);
-            data = d; transform.SetPositionAndRotation(pos, rot); transform.localScale = Vector3.one * d.scale;
+            data = d; transform.SetPositionAndRotation(pos, rot); transform.localScale = Vector3.one * d.scale; poseDirty = true;
         }
 
         /// House Edge'de çay ocağının başında kimse durmaz: barmen ilk boş yere gider (StaffFloor), o da bar tezgâhı olsun. Eski modlarda çaycı orada durur.
@@ -223,8 +224,8 @@ namespace Casino
             ringing -= dt;
             phone.localRotation = Quaternion.Euler(0, 0, ringing > 0 ? Mathf.Sin(ringing * 60) * (Tycoon.Settings.FewerFlashes ? 1 : 3) : 0);
         }
-        public void Pop() { pop = 0; popWeight = Weight; popSpeed = PopSpeedOf(popWeight); }
-        public void Reject() { shake = 0; if (visual) ApplyRejectTint(Tycoon.Settings.FewerFlashes ? .55f : .85f); }
+        public void Pop() { pop = 0; popWeight = Weight; popSpeed = PopSpeedOf(popWeight); poseDirty = true; }
+        public void Reject() { shake = 0; poseDirty = true; if (visual) ApplyRejectTint(Tycoon.Settings.FewerFlashes ? .55f : .85f); }
         public void Lamps(bool on) { on &= !off && !asleep; foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
         bool off, held, asleep; static MaterialPropertyBlock dim;
         /// Bozuk eşya sönüktür: lambası yanmaz, ışıyan parçaları ve ekranları kararır. Yalnız House Edge'de eşya bozulur.
@@ -296,21 +297,37 @@ namespace Casino
         {
             if (!visual) return; if (off != data.broken) Off(data.broken);
             float dt = Mathf.Min(Time.deltaTime, .05f);
-            pop = Mathf.MoveTowards(pop, 1, dt * popSpeed); shake = Mathf.MoveTowards(shake, 1, dt * ShakeSpeed);
-            yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
-            var (sc, lift) = SettlePose(pop, popWeight);
-            // Duvar kesme (Lower walls) açıkken sütunlar da alçalır (#733).
             float cut = GameMode.HouseEdge && data.type is "column" or "mirrorcolumn" && World.I && World.I.WallsDown ? .24f : 1f;
-            visual.localScale = new Vector3(sc.x, sc.y * cut, sc.z);
-            float sx = ShakeOffset(shake, Tycoon.Settings.FewerFlashes);
-            visual.localPosition = (def.wall ? new Vector3(0, 0, -lift) : new Vector3(0, lift, 0)) + new Vector3(sx, 0, 0);
-            if (shake < 1f) ApplyRejectTint((1f - shake) * (Tycoon.Settings.FewerFlashes ? .55f : .85f)); else if (rejectTinted) ApplyRejectTint(0f);
-            if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
+            if (poseDirty || pop < 1f || shake < 1f || Mathf.Abs(yawLag) > 1e-4f || cut != lastCut)
+            {
+                pop = Mathf.MoveTowards(pop, 1, dt * popSpeed); shake = Mathf.MoveTowards(shake, 1, dt * ShakeSpeed);
+                yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
+                if (Mathf.Abs(yawLag) <= 1e-4f) yawLag = 0;
+                var (sc, lift) = SettlePose(pop, popWeight);
+                // Duvar kesme (Lower walls) açıkken sütunlar da alçalır (#733).
+                visual.localScale = new Vector3(sc.x, sc.y * cut, sc.z);
+                float sx = ShakeOffset(shake, Tycoon.Settings.FewerFlashes);
+                visual.localPosition = (def.wall ? new Vector3(0, 0, -lift) : new Vector3(0, lift, 0)) + new Vector3(sx, 0, 0);
+                if (shake < 1f) ApplyRejectTint((1f - shake) * (Tycoon.Settings.FewerFlashes ? .55f : .85f)); else if (rejectTinted) ApplyRejectTint(0f);
+                if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
+                lastCut = cut;
+                poseDirty = pop < 1f || shake < 1f || yawLag != 0f;
+            }
             if (ringing > 0) Tremble(dt);
             if (data != null && data.type == Tycoon.Service.Door) Tycoon.RevolvingDoor.Turn(this, dt);
             if (fan && Sim.Dt > 0 && !off && !Tycoon.Effects.Fewer && Tycoon.Game.I?.OutOfUse(data) == null) fan.Rotate(0, 42 * Sim.Dt, 0);
             if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
-            if (Bets != null) { taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated); Bets.Step(Sim.Dt, taken); Hands(); }
+            if (Bets != null)
+            {
+                bool anyUser = false;
+                for (int i = 0; i < seats.Count; i++) if (seats[i].user) { anyUser = true; break; }
+                if (Sim.Dt > 0 || anyUser)
+                {
+                    taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated);
+                    Bets.Step(Sim.Dt, taken);
+                    if (anyUser) Hands();
+                }
+            }
             if (flip || die[0] || fortune) Play(); Swing(Sim.Dt);
             if (hour && GameMode.HouseEdge) { float now = Tycoon.Game.I.Minutes; minutes = Mathf.Abs(now - minutes) > 30 ? now : Mathf.MoveTowards(minutes, now, Time.deltaTime * 30); minute.localRotation = Quaternion.Euler(0, 0, -minutes % 60 * 6); hour.localRotation = Quaternion.Euler(0, 0, -minutes % 720 * .5f); }
             else if (hour) { var n = System.DateTime.Now; minute.localRotation = Quaternion.Euler(0, 0, -(n.Minute * 6 + n.Second * .1f)); hour.localRotation = Quaternion.Euler(0, 0, -(n.Hour % 12 * 30 + n.Minute * .5f)); }

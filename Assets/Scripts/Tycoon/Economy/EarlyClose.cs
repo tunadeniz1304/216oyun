@@ -54,7 +54,7 @@ namespace Casino.Tycoon
             text.Add(Hud.Text("Close early", "rig-name"));
             text.Add(sub = Hud.Text("", "rig-state"));
             button.RegisterCallback<ClickEvent>(_ => Press());
-            panel.schedule.Execute(Draw).Every(100);
+            panel.schedule.Execute(() => { if (G.Phase == Phase.Night) Draw(); }).Every(100);
             G.PhaseChanged += Draw;
             Draw();
         }

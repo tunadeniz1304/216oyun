@@ -9,7 +9,7 @@ namespace Casino
         static readonly string[] Names = { "Palette", "Prints", "Screens", "Glass", "Glow" };
         static Material[] mats;
         static Material Load(string n) => Resources.Load<Material>("Mats/" + n);
-        public static Material Of(Sub s) { if (mats == null || !mats[0]) { mats = new Material[Names.Length]; for (int i = 0; i < mats.Length; i++) mats[i] = Object.Instantiate(Load(Names[i])); Relabel(); } return mats[(int)s]; }
+        public static Material Of(Sub s) { if (mats == null || !mats[0]) { mats = new Material[Names.Length]; for (int i = 0; i < mats.Length; i++) { mats[i] = Object.Instantiate(Load(Names[i])); mats[i].enableInstancing = true; } Relabel(); } return mats[(int)s]; }
         /// Salondaki basılı yazılar (masa örtüsü, tabela, afiş) dile göre değişir: Prints.png Türkçe, aynı yerleşimli PrintsEN.png İngilizce.
         public static void Relabel()
         {
@@ -62,7 +62,8 @@ namespace Casino
         {
             var g = new GameObject(name); g.transform.SetParent(parent, false); g.transform.localPosition = pos;
             g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = For(subs);
-            r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            bool noShadow = !shadows || (subs.Length == 1 && (subs[0] == (int)Sub.Glow || subs[0] == (int)Sub.Screen));
+            r.shadowCastingMode = noShadow ? ShadowCastingMode.Off : ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             return g;
         }
         public static GameObject Spawn(string name, MeshKit kit, Transform parent, Vector3 pos = default, bool shadows = true) { var m = kit.ToMesh(name, out var subs); return Spawn(name, m, subs, parent, pos, shadows); }

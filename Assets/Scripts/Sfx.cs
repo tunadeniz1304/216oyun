@@ -10,17 +10,17 @@ namespace Casino
     /// Kısa sesler. Çoğu kodla üretilir: eskiler burada, House Edge'in yenileri SoundKit içinde. Resources/Audio içinde aynı adla kayıt varsa onun yerine o çalar (#695).
     public class Sfx : MonoBehaviour
     {
-        static Sfx I; AudioSource src, placeSrc; readonly Dictionary<string, AudioClip> clips = new(); public static bool Muted;
+        static Sfx I; AudioSource src, placeSrc; readonly Dictionary<string, AudioClip> clips = new(); readonly Dictionary<string, System.Func<float[]>> pendingSynth = new(); public static bool Muted;
         readonly List<(string sound, float at)> delayed = new();
         void Awake()
         {
             I = this; src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0; src.volume = .5f;
             placeSrc = gameObject.AddComponent<AudioSource>(); placeSrc.spatialBlend = 0; placeSrc.volume = .5f;
-            foreach (var (name, make) in SoundKit.All) { var d = make(); var c = clips[name] = AudioClip.Create(name, d.Length, 1, Synth.Hz, false); c.SetData(d, 0); }
+            foreach (var (name, make) in SoundKit.All) pendingSynth[name] = make;
             for (int i = 0; i < places.Length; i++) { places[i] = gameObject.AddComponent<AudioSource>(); places[i].spatialBlend = 0; }
             for (int i = 0; i < hands.Length; i++) { hands[i] = gameObject.AddComponent<AudioSource>(); hands[i].spatialBlend = 0; }
-            foreach (var g in Recorded()) { takes[g.Key] = g.ToArray(); foreach (var c in g) c.LoadAudioData(); } // ilk çalışta diskten beklenmesin
-            { var d = BuildPlaceSamples(); var c = clips["place"] = AudioClip.Create("place", d.Length, 1, 44100, false); c.SetData(d, 0); }
+            foreach (var g in Recorded()) takes[g.Key] = g.ToArray();
+            pendingSynth["place"] = BuildPlaceSamples;
             clips["turn"] = Make(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80)); clips["lift"] = Make(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24)); clips["remove"] = Make(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
             float Bell(float t, float f) => Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 7) * .3f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 14) * .12f;
             clips["bell"] = Make(1.1f, (t, _) => Bell(t, 784) + (t > .16f ? Bell(t - .16f, 1047) : 0)); clips["door"] = Make(.5f, (t, _) => Bell(t, 1318) * .5f); clips["win"] = Make(.8f, (t, _) => { float s = 0; for (int i = 0; i < 4; i++) if (t > i * .085f) s += Bell(t - i * .085f, new[] { 659f, 784f, 988f, 1318f }[i]) * .6f; return s; });
@@ -46,7 +46,25 @@ namespace Casino
         public const string Loops = "Audio/Loops";
         /// Resources/Audio içindeki kayıtlar, sesin adına göre: "flip_1" ve "flip_2" aynı sesin iki çekimidir, arka arkaya aynısı çalmasın diye. Kaynakları CREDITS.md içinde. LoadAll alt klasörlere de iner: şarkılar (HallMusic) ve döngüler (Loops) efekt sayılmaz, belleğe açılmaz.
         public static IEnumerable<IGrouping<string, AudioClip>> Recorded() => Resources.LoadAll<AudioClip>("Audio").Except(Resources.LoadAll<AudioClip>("Audio/Music")).Except(Resources.LoadAll<AudioClip>(Loops)).OrderBy(c => c.name).GroupBy(c => c.name.Split('_')[0]);
-        AudioClip Clip(string k) => takes.TryGetValue(k, out var t) ? t[Random.Range(0, t.Length)] : clips.GetValueOrDefault(k);
+        AudioClip Clip(string k)
+        {
+            if (takes.TryGetValue(k, out var t))
+            {
+                var picked = t[Random.Range(0, t.Length)];
+                if (picked && picked.loadState == AudioDataLoadState.Unloaded) picked.LoadAudioData();
+                return picked;
+            }
+            if (clips.TryGetValue(k, out var c)) return c;
+            if (pendingSynth.TryGetValue(k, out var make))
+            {
+                pendingSynth.Remove(k);
+                var d = make();
+                var created = clips[k] = AudioClip.Create(k, d.Length, 1, k == "place" ? 44100 : Synth.Hz, false);
+                created.SetData(d, 0);
+                return created;
+            }
+            return null;
+        }
 
         // ---------- ses bölümleri ----------
         static readonly Dictionary<string, SoundPart> parts = new(); static readonly float[] levels = { 1, 1, 1, 1, 1 };
@@ -71,7 +89,7 @@ namespace Casino
         static AudioClip Make(float len, System.Func<float, float, float> f) { const int hz = 44100; int n = (int)(len * hz); var d = new float[n]; var rnd = new System.Random(4); for (int i = 0; i < n; i++) d[i] = Mathf.Clamp(f(i / (float)hz, (float)rnd.NextDouble() * 2 - 1), -1, 1); var c = AudioClip.Create("sfx", n, 1, hz, false); c.SetData(d, 0); return c; }
         /// Çalan her sesin adı. Galeri ve testler dinler.
         public static event System.Action<string> Heard;
-        public static bool Knows(string k) => I && I.clips.ContainsKey(k);
+        public static bool Knows(string k) => I && (I.clips.ContainsKey(k) || I.pendingSynth.ContainsKey(k) || I.takes.ContainsKey(k));
         /// Kaç kere siren çaldı? Kanarya gibi sessiz uyarılar bunu sayarak susar (#975).
         public static int Sirens { get; private set; }
         public static void Play(string k) { if (k == "place") { PlayPlace(); return; } if (k == "siren") Sirens++; if (!I || I.Clip(k) is not { } c) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }

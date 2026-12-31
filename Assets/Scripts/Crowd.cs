@@ -7,7 +7,7 @@ namespace Casino
     public partial class Crowd : MonoBehaviour
     {
         public static Crowd I;
-        public readonly List<Agent> all = new(); readonly List<Seat> tmp = new(); readonly Dictionary<Role, int> count = new(); float spawnIn; bool warm;
+        public readonly List<Agent> all = new(); readonly List<Seat> tmp = new(); readonly List<(Seat seat, int weight)> weightedSeats = new(); readonly Dictionary<Role, int> count = new(); float spawnIn; bool warm;
         void Awake() => I = this;
         static World W => World.I;
         public Vector2 DoorInside => new(-W.data.room.w / 2 + .5f, 0); public Vector2 DoorOutside => new(HallPlan.DoorX(W.data) - 1.2f, 0);
@@ -19,7 +19,8 @@ namespace Casino
         void Update()
         {
             if (W == null || W.items == null) return; spawnIn -= Sim.Dt; if (spawnIn > 0 || Sim.Speed == 0 && warm) return; spawnIn = warm ? .45f : 0;
-            var p = W.data.people; count.Clear(); foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.IsStaff && Agent.Reachable(s)) { var r = RoleOf(s.spec.kind); count[r] = count.GetValueOrDefault(r) + 1; }
+            var p = W.data.people; count.Clear();
+            if (!GameMode.HouseEdge) foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.IsStaff && Agent.Reachable(s)) { var r = RoleOf(s.spec.kind); count[r] = count.GetValueOrDefault(r) + 1; }
             count[Role.Guest] = GameMode.GuestTarget(p.guests); count[Role.Waiter] = p.waiters; count[Role.Guard] = p.guards; bool spawned = false;
             for (var r = Role.Guest; r <= Role.Singer; r++)
             {
@@ -65,8 +66,24 @@ namespace Casino
 
         public Seat PickSeat(Agent a)
         {
-            tmp.Clear(); foreach (var it in W.items.Values) if (!Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && s.spec.kind != SeatKind.Stall && !(GameMode.Playing && s.spec.kind == SeatKind.Stand)) { int w = s.spec.kind switch { SeatKind.Table => 4, SeatKind.Slot => 3, SeatKind.Bar => 2, SeatKind.Stand => 1, _ => 1 }; for (int i = 0; i < w; i++) tmp.Add(s); }
-            for (int t = 0; t < 8 && tmp.Count > 0; t++) { var s = tmp[Random.Range(0, tmp.Count)]; if (Agent.Reachable(s)) return s; tmp.RemoveAll(x => x == s); } return null;
+            weightedSeats.Clear(); int total = 0;
+            foreach (var it in W.items.Values) if (!Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && s.spec.kind != SeatKind.Stall && !(GameMode.Playing && s.spec.kind == SeatKind.Stand))
+            {
+                int w = s.spec.kind switch { SeatKind.Table => 4, SeatKind.Slot => 3, SeatKind.Bar => 2, SeatKind.Stand => 1, _ => 1 };
+                weightedSeats.Add((s, w)); total += w;
+            }
+            for (int t = 0; t < 8 && weightedSeats.Count > 0 && total > 0; t++)
+            {
+                int pick = Random.Range(0, total), idx = 0;
+                for (int i = 0; i < weightedSeats.Count; i++) { pick -= weightedSeats[i].weight; if (pick < 0) { idx = i; break; } }
+                var (s, w) = weightedSeats[idx];
+                if (Agent.Reachable(s)) return s;
+                total -= w;
+                int last = weightedSeats.Count - 1;
+                weightedSeats[idx] = weightedSeats[last];
+                weightedSeats.RemoveAt(last);
+            }
+            return null;
         }
         public Seat PickPost(Role r) { foreach (var it in W.items.Values) foreach (var s in it.seats) if (!s.user && s.IsStaff && RoleOf(s.spec.kind) == r && Agent.Reachable(s)) return s; return null; }
         public Agent PickCustomer() { int n = 0; Agent r = null; foreach (var a in all) if (a.role == Role.Guest && a.Seated && Random.Range(0, ++n) == 0) r = a; return r; }

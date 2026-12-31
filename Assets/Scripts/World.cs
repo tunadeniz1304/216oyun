@@ -11,6 +11,7 @@ namespace Casino
         public static World I;
         public LayoutData data = new();
         public readonly Dictionary<int, PlacedItem> items = new();
+        readonly List<PlacedItem> stages = new();
         public readonly NavGrid nav = new();
         public RoomView room;
         public event Action Changed;
@@ -61,17 +62,22 @@ namespace Casino
             var gone = new List<int>(); foreach (var id in items.Keys) if (!keep.Contains(id)) gone.Add(id);
             foreach (var id in gone) DestroyItem(id);
             room.Build(d);
+            if (stages.Count > 0) stages.RemoveAll(s => !s || !items.ContainsKey(s.data.id));
             foreach (var i in d.items) if (!Catalog.Get(i.type).wall) Place(i, animate);
             foreach (var i in d.items) if (Catalog.Get(i.type).wall) Place(i, animate);
             Commit();
         }
 
-        void Commit()
+        void Commit(bool navDirty = true)
         {
             // sahne üstündekilerin yüksekliği ve bölmelere bağlı süsler tazelenir
             Repose();
-            CheckSeats();
-            nav.Rebuild(HallPlan.All(data), Blocks(), HallPlan.Shut(data)); if (data.rooms.Count > 0) PinSeats(); NavVersion++; dirtyAt = Time.unscaledTime; Changed?.Invoke();
+            if (navDirty)
+            {
+                CheckSeats();
+                nav.Rebuild(HallPlan.All(data), Blocks(), HallPlan.Shut(data)); if (data.rooms.Count > 0) PinSeats(); NavVersion++;
+            }
+            dirtyAt = Time.unscaledTime; Changed?.Invoke();
         }
         public void Repose() { foreach (var p in items.Values) { var (pos, rot) = Pose(p.data); p.Set(p.data, pos, rot, false); } RefreshWalls(); }
         IEnumerable<Obb> Blocks() { foreach (var p in items.Values) foreach (var b in p.NavBlocks()) yield return b; foreach (var b in HallPlan.Blocks(data)) yield return b; }
@@ -108,16 +114,19 @@ namespace Casino
         {
             bool fresh = !items.TryGetValue(i.id, out var p); var (pos, rot) = Pose(i);
             if (fresh) { p = new GameObject(i.type + "_" + i.id).AddComponent<PlacedItem>(); p.transform.SetParent(transform); items[i.id] = p; }
-            p.Set(i, pos, rot, animate); if (fresh && animate) p.Pop(); return p;
+            p.Set(i, pos, rot, animate); if (i.type == "stage" && !stages.Contains(p)) stages.Add(p); if (fresh && animate) p.Pop(); return p;
         }
-        void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; p.ReleaseSeats(); items.Remove(id); if (Application.isPlaying) Destroy(p.gameObject); else DestroyImmediate(p.gameObject); /* testler oyun açılmadan çalışır */ }
+        void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; stages.Remove(p); p.ReleaseSeats(); items.Remove(id); if (Application.isPlaying) Destroy(p.gameObject); else DestroyImmediate(p.gameObject); /* testler oyun açılmadan çalışır */ }
 
         public PlacedItem Add(ItemData d) { Remember(); d = d.Clone(); d.id = data.nextId++; d.book = d.basis = d.paid = 0; d.rig = false; d.wear = 0; d.broken = false; data.items.Add(d); var p = Place(d, true); Commit(); return p; }
 
         /// Eşyanın yeni hâli. Yıpranması ve bozukluğu salondakinden gelir: çevirmek, taşımak ya da boyamak ne tamir eder ne eskitir.
         public void Replace(ItemData d, bool remember = true)
         {
-            int k = data.items.FindIndex(i => i.id == d.id); if (k < 0) return; if (remember) Remember(); Swap(d, k); Commit();
+            int k = data.items.FindIndex(i => i.id == d.id); if (k < 0) return;
+            var old = data.items[k];
+            bool navDirty = old.type != d.type || old.x != d.x || old.z != d.z || old.rot != d.rot || old.scale != d.scale || old.len != d.len || old.host != d.host || old.u != d.u || old.h != d.h || old.side != d.side;
+            if (remember) Remember(); Swap(d, k); Commit(navDirty);
         }
         /// Birçok eşyanın yeni hâli birden: tek geri alma adımı, salon bir kez tazelenir.
         public void ReplaceAll(List<ItemData> all) { Remember(); foreach (var d in all) { int k = data.items.FindIndex(i => i.id == d.id); if (k >= 0) Swap(d, k); } Commit(); }
@@ -173,7 +182,7 @@ namespace Casino
             Commit();
         }
         /// Zemin karesi ya da duvar parçası değişir; geri alınabilir.
-        public void Decorate(Action<LayoutData> change) { Remember(); change(data); room.Build(data); Commit(); }
+        public void Decorate(Action<LayoutData> change) { Remember(); change(data); room.Build(data); Commit(false); }
         /// Bina elle değişti (F1 menüsü, galeriler): kabuk baştan kurulur, eşyalar yerinde kalır, geri alma listesi silinir.
         public void Rebuild() { undo.Clear(); redo.Clear(); if (room) room.Build(data); Commit(); }
         public void TouchPeople() { dirtyAt = Time.unscaledTime; }
@@ -222,7 +231,7 @@ namespace Casino
         public float Elevation(ItemData d)
         {
             if (d.type is "stage" or "wall" or "glass" or "arch") return 0; if (d.type == Tycoon.StaffHelp.Shuffler) return Tycoon.StaffHelp.Height(data, d); var p = new Vector2(d.x, d.z);
-            foreach (var s in items.Values) if (s.data.type == "stage" && s.data.id != d.id && s.Footprint.Contains(p, -.05f)) return .28f * s.data.scale; return 0;
+            for (int i = 0; i < stages.Count; i++) { var s = stages[i]; if (s && s.data.id != d.id && s.Footprint.Contains(p, -.05f)) return .28f * s.data.scale; } return 0;
         }
 
         // ---------- kurallar ----------

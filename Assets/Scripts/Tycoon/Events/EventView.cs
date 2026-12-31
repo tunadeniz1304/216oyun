@@ -26,6 +26,10 @@ namespace Casino.Tycoon
             public Icon icon;
             public Label name, time;
             public Live live;
+            public string lastTitle, lastTime;
+            public int lastPct = -1;
+            public FloorSigns.PinKind lastKind = (FloorSigns.PinKind)(-1);
+            public bool lastUrgent, lastBusy;
         }
 
         Events events;
@@ -47,6 +51,8 @@ namespace Casino.Tycoon
         readonly List<Vector2> taken = new(); // bu karede ikonların durduğu yerler
         readonly List<FloorSigns.PinEntry> entries = new();
         readonly List<Live> lives = new();
+        readonly List<Live> stripShown = new();
+        string lastMoreText;
 
         public static void Attach(TycoonHud hud, Events events, Game game)
         {
@@ -441,11 +447,18 @@ namespace Casino.Tycoon
                 foreach (var item in cluster.items) pin.group.Add(lives[item.index]);
                 pin.hint.text = cluster.HintText();
 
-                pin.timerRatio = FloorSigns.RemainingRatio(leadLive.left, leadLive.what.Seconds);
-                pin.urgent = leadLive.left <= 5f;
-                pin.hasTimer = FloorSigns.HasTimer(leadLive.what);
-                pin.busy = leadLive.helper;
-                pin.button.MarkDirtyRepaint();
+                float nextRatio = FloorSigns.RemainingRatio(leadLive.left, leadLive.what.Seconds);
+                bool nextUrgent = leadLive.left <= 5f;
+                bool nextHasTimer = FloorSigns.HasTimer(leadLive.what);
+                bool nextBusy = leadLive.helper;
+                if (Mathf.Abs(nextRatio - pin.timerRatio) > 0.005f || nextUrgent != pin.urgent || nextHasTimer != pin.hasTimer || nextBusy != pin.busy)
+                {
+                    pin.timerRatio = nextRatio;
+                    pin.urgent = nextUrgent;
+                    pin.hasTimer = nextHasTimer;
+                    pin.busy = nextBusy;
+                    pin.button.MarkDirtyRepaint();
+                }
 
                 // kenardaki ikonun ipucu da ekranda kalsın
                 pin.hint.style.left = Mathf.Clamp(-HintHalf, Edge - at.x, Mathf.Max(Edge - at.x, size.x - Edge - 2 * HintHalf - at.x));
@@ -495,59 +508,67 @@ namespace Casino.Tycoon
         {
             if (game.Phase != Phase.Night || events.Lives.Count == 0)
             {
-                strip.style.display = DisplayStyle.None;
+                if (strip.style.display != DisplayStyle.None) strip.style.display = DisplayStyle.None;
                 return;
             }
-            var picked = EventStrip.Pick(events.Lives);
-            if (picked.shown.Count == 0)
+            int overflow = EventStrip.PickInto(events.Lives, stripShown);
+            if (stripShown.Count == 0)
             {
-                strip.style.display = DisplayStyle.None;
+                if (strip.style.display != DisplayStyle.None) strip.style.display = DisplayStyle.None;
                 return;
             }
 
-            strip.style.display = DisplayStyle.Flex;
+            if (strip.style.display != DisplayStyle.Flex) strip.style.display = DisplayStyle.Flex;
             var slot = layer.parent?.Q(className: "he-slot");
             // gece düğmelerinin üstünde (#839)
-            strip.style.bottom = slot != null && slot.layout.height > 1f ? slot.parent.layout.height - slot.layout.yMin + 10f : 18f;
+            float bottom = slot != null && slot.layout.height > 1f ? slot.parent.layout.height - slot.layout.yMin + 10f : 18f;
+            strip.style.bottom = bottom;
 
             for (int i = 0; i < stripRows.Count; i++)
             {
                 var row = stripRows[i];
-                if (i >= picked.shown.Count)
+                if (i >= stripShown.Count)
                 {
-                    row.root.style.display = DisplayStyle.None;
+                    if (row.root.style.display != DisplayStyle.None) row.root.style.display = DisplayStyle.None;
                     row.live = null;
                     continue;
                 }
 
-                var e = picked.shown[i];
-                row.root.style.display = DisplayStyle.Flex;
+                var e = stripShown[i];
+                if (row.root.style.display != DisplayStyle.Flex) row.root.style.display = DisplayStyle.Flex;
                 row.live = e;
 
-                row.icon.Kind = e.what.Icon;
-                row.name.text = e.what.Text.title;
+                if (row.icon.Kind != e.what.Icon) row.icon.Kind = e.what.Icon;
+                string title = e.what.Text.title;
+                if (row.lastTitle != title) { row.lastTitle = title; row.name.text = title; }
 
-                float ratio = Mathf.Clamp01(FloorSigns.RemainingRatio(e.left, e.what.Seconds));
-                row.fill.style.width = Length.Percent(ratio * 100f);
-                row.time.text = EventStrip.TimeText(e);
+                int pct = Mathf.RoundToInt(Mathf.Clamp01(FloorSigns.RemainingRatio(e.left, e.what.Seconds)) * 100f);
+                if (row.lastPct != pct) { row.lastPct = pct; row.fill.style.width = Length.Percent(pct); }
+                string t = EventStrip.TimeText(e);
+                if (row.lastTime != t) { row.lastTime = t; row.time.text = t; }
 
                 var kind = FloorSigns.KindOf(e.what);
-                row.root.EnableInClassList("pin-work", kind == FloorSigns.PinKind.Work);
-                row.root.EnableInClassList("pin-danger", kind == FloorSigns.PinKind.Danger);
-                row.root.EnableInClassList("pin-vip", kind == FloorSigns.PinKind.Vip);
+                if (row.lastKind != kind)
+                {
+                    row.lastKind = kind;
+                    row.root.EnableInClassList("pin-work", kind == FloorSigns.PinKind.Work);
+                    row.root.EnableInClassList("pin-danger", kind == FloorSigns.PinKind.Danger);
+                    row.root.EnableInClassList("pin-vip", kind == FloorSigns.PinKind.Vip);
+                }
 
                 bool busy = e.helper != null;
                 bool urgent = !busy && FloorSigns.HasTimer(e.what) && e.left <= 5f;
-                row.root.EnableInClassList("urgent", urgent);
-                row.root.EnableInClassList("busy", busy);
+                if (row.lastUrgent != urgent) { row.lastUrgent = urgent; row.root.EnableInClassList("urgent", urgent); }
+                if (row.lastBusy != busy) { row.lastBusy = busy; row.root.EnableInClassList("busy", busy); }
             }
 
-            if (picked.overflow > 0)
+            if (overflow > 0)
             {
-                moreLabel.text = picked.overflow == 1 ? "+1 more open" : $"+{picked.overflow} more open";
-                moreLabel.style.display = DisplayStyle.Flex;
+                string mt = overflow == 1 ? "+1 more open" : $"+{overflow} more open";
+                if (lastMoreText != mt) { lastMoreText = mt; moreLabel.text = mt; }
+                if (moreLabel.style.display != DisplayStyle.Flex) moreLabel.style.display = DisplayStyle.Flex;
             }
-            else
+            else if (moreLabel.style.display != DisplayStyle.None)
             {
                 moreLabel.style.display = DisplayStyle.None;
             }
@@ -621,20 +642,29 @@ namespace Casino.Tycoon
     {
         public const int MaxRows = 3;
 
+        static readonly List<Live> pickScratch = new();
         public static (List<Live> shown, int overflow) Pick(IReadOnlyList<Live> lives, int max = MaxRows)
         {
-            var open = new List<Live>();
+            var shown = new List<Live>();
+            int overflow = PickInto(lives, shown, max);
+            return (shown, overflow);
+        }
+
+        public static int PickInto(IReadOnlyList<Live> lives, List<Live> shown, int max = MaxRows)
+        {
+            shown.Clear();
+            pickScratch.Clear();
             if (lives != null)
             {
                 for (int i = 0; i < lives.Count; i++)
                 {
                     var e = lives[i];
                     if (e == null || e.Quiet || e.what is OfficerEvent) continue;
-                    open.Add(e);
+                    pickScratch.Add(e);
                 }
             }
 
-            open.Sort((a, b) =>
+            pickScratch.Sort((a, b) =>
             {
                 int byKind = FloorSigns.Priority(FloorSigns.KindOf(b.what)).CompareTo(FloorSigns.Priority(FloorSigns.KindOf(a.what)));
                 if (byKind != 0) return byKind;
@@ -643,9 +673,9 @@ namespace Casino.Tycoon
                 return a.left.CompareTo(b.left);
             });
 
-            int take = Math.Min(Math.Max(0, max), open.Count);
-            var shown = open.GetRange(0, take);
-            return (shown, Math.Max(0, open.Count - shown.Count));
+            int take = Math.Min(Math.Max(0, max), pickScratch.Count);
+            for (int i = 0; i < take; i++) shown.Add(pickScratch[i]);
+            return Math.Max(0, pickScratch.Count - take);
         }
 
         public static string TimeText(Live e)

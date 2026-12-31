@@ -16,7 +16,8 @@ namespace Casino.Tycoon
         readonly HashSet<int> live = new();
         readonly List<int> goneItems = new();
         readonly List<Live> goneLives = new();
-        float nextText; // yazılar her karede değil, saniyede dört kere yenilenir: bedel teknisyenin yolunu sorar
+        float nextText, nextMarks; // yazılar her karede değil, saniyede dört kere yenilenir: bedel teknisyenin yolunu sorar
+        bool lastShow;
 
         public static void Attach(TycoonHud hud, Wear wear, Game game)
         {
@@ -51,7 +52,7 @@ namespace Casino.Tycoon
             if (home && !game.OnBoat) wear.Look.Apply(World.I, wear.Level);
             else wear.Look.Clear();
             bool show = home && !GameMode.FullScreen && !VenueIntro.Playing;
-            layer.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (show != lastShow) { lastShow = show; layer.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }
             if (!show) return;
             Tags();
             Marks();
@@ -108,29 +109,39 @@ namespace Casino.Tycoon
         void Marks()
         {
             bool day = game.Phase == Phase.Day;
-            goneItems.Clear();
-            foreach (int id in marks.Keys) goneItems.Add(id);
-            foreach (var d in game.Venue.hall.items)
+            if (Time.unscaledTime >= nextMarks)
             {
-                bool broken = Wear.IsBroken(d);
-                if (!broken && !(day && Wear.Durability(d) < WearNumbers.BreaksUnder) || live.Contains(d.id) || !World.I.items.TryGetValue(d.id, out var p) || !p) continue;
-                goneItems.Remove(d.id);
-                if (!marks.TryGetValue(d.id, out var mark)) marks[d.id] = mark = NewMark(d.id);
-                bool wasWorn = mark.ClassListContains("worn");
-                mark.EnableInClassList("worn", !broken);
-                mark.EnableInClassList("pin-danger", broken);
-                mark.EnableInClassList("pin-work", !broken);
-                if (wasWorn != !broken) mark.MarkDirtyRepaint();
-                float ortho = IsoCamera.I && IsoCamera.I.cam ? IsoCamera.I.cam.orthographicSize : 8.2f;
+                nextMarks = Time.unscaledTime + .2f;
+                goneItems.Clear();
+                foreach (int id in marks.Keys) goneItems.Add(id);
+                foreach (var d in game.Venue.hall.items)
+                {
+                    bool broken = Wear.IsBroken(d);
+                    if (!broken && !(day && Wear.Durability(d) < WearNumbers.BreaksUnder) || live.Contains(d.id) || !World.I.items.TryGetValue(d.id, out var p) || !p) continue;
+                    goneItems.Remove(d.id);
+                    if (!marks.TryGetValue(d.id, out var mark)) marks[d.id] = mark = NewMark(d.id);
+                    bool wasWorn = mark.ClassListContains("worn");
+                    mark.EnableInClassList("worn", !broken);
+                    mark.EnableInClassList("pin-danger", broken);
+                    mark.EnableInClassList("pin-work", !broken);
+                    if (wasWorn != !broken) mark.MarkDirtyRepaint();
+                    mark.pickingMode = day ? PickingMode.Position : PickingMode.Ignore; // gece tamir edilmez
+                }
+                foreach (int id in goneItems)
+                {
+                    marks[id].parent.RemoveFromHierarchy();
+                    marks.Remove(id);
+                }
+            }
+            if (marks.Count == 0) return;
+            float ortho = IsoCamera.I && IsoCamera.I.cam ? IsoCamera.I.cam.orthographicSize : 8.2f;
+            foreach (var (id, mark) in marks)
+            {
+                if (!World.I.items.TryGetValue(id, out var p) || !p) continue;
+                bool broken = !mark.ClassListContains("worn");
                 float sc = FloorSigns.WearScaleFor(broken, ortho);
                 mark.parent.style.scale = new Scale(new Vector2(sc, sc));
                 Put(mark.parent, Top(p));
-                mark.pickingMode = day ? PickingMode.Position : PickingMode.Ignore; // gece tamir edilmez
-            }
-            foreach (int id in goneItems)
-            {
-                marks[id].parent.RemoveFromHierarchy();
-                marks.Remove(id);
             }
         }
 

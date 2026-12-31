@@ -74,18 +74,43 @@ namespace Casino.Tycoon
         }
 
         /// Etiketler kapalı masaların üstünde durur.
+        bool lastDay, layerShown = true;
+        Vector3 lastCamPos; Quaternion lastCamRot; float lastCamOrtho; int lastMarkedVer = -1;
+        readonly List<Label> markLabels = new();
+
         void Place()
         {
             if (Game.I != G) { layer.RemoveFromHierarchy(); return; }
             var cam = IsoCamera.I ? IsoCamera.I.cam : null; var world = World.I;
             bool day = G.Phase == Phase.Day && cam && world && layer.panel != null;
-            if (day && seen != world.NavVersion) { seen = world.NavVersion; marked = Unreachable(); }
-            while (day && layer.childCount < marked.Count) TycoonHud.Box("tw-mark", layer).Add(Hud.Text("", "tw-text"));
+            if (!day)
+            {
+                if (layerShown) { layerShown = false; layer.style.display = DisplayStyle.None; }
+                lastDay = false;
+                return;
+            }
+            if (!layerShown) { layerShown = true; layer.style.display = DisplayStyle.Flex; }
+            if (seen != world.NavVersion) { seen = world.NavVersion; marked = Unreachable(); }
+            if (marked.Count == 0 && !lastDay && lastMarkedVer == seen) return;
+            var tr = cam.transform;
+            if (lastDay && lastMarkedVer == seen && tr.position == lastCamPos && tr.rotation == lastCamRot && cam.orthographicSize == lastCamOrtho) return;
+            lastDay = true; lastMarkedVer = seen; lastCamPos = tr.position; lastCamRot = tr.rotation; lastCamOrtho = cam.orthographicSize;
+
+            while (layer.childCount < marked.Count)
+            {
+                var lbl = Hud.Text("", "tw-text");
+                TycoonHud.Box("tw-mark", layer).Add(lbl);
+                markLabels.Add(lbl);
+            }
             for (int i = 0; i < layer.childCount; i++)
             {
-                var mark = layer[i]; bool on = day && i < marked.Count && world.items.ContainsKey(marked[i].id);
-                mark.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; if (!on) continue;
-                var item = world.items[marked[i].id]; mark.Q<Label>().text = Warning(marked[i]);
+                var mark = layer[i]; bool on = i < marked.Count && world.items.ContainsKey(marked[i].id);
+                var wantDisp = on ? DisplayStyle.Flex : DisplayStyle.None;
+                if (mark.style.display != wantDisp) mark.style.display = wantDisp;
+                if (!on) continue;
+                var item = world.items[marked[i].id];
+                string why = Warning(marked[i]);
+                if (markLabels[i].text != why) markLabels[i].text = why;
                 var screen = cam.WorldToScreenPoint(item.transform.position + Vector3.up * (item.built.height * item.data.scale + .35f));
                 var at = RuntimePanelUtils.ScreenToPanel(layer.panel, new Vector2(screen.x, Screen.height - screen.y)); mark.style.left = at.x; mark.style.top = at.y;
             }
