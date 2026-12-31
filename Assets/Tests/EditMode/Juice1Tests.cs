@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
@@ -17,7 +18,8 @@ namespace Casino.Tests
         {
             heard.Clear();
             sfxGo = new GameObject("SfxTest");
-            sfxGo.AddComponent<Sfx>();
+            var sfx = sfxGo.AddComponent<Sfx>();
+            typeof(Sfx).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(sfx, null);
             Sfx.Muted = true;
             Sfx.Heard += OnHeard;
         }
@@ -64,22 +66,29 @@ namespace Casino.Tests
         public void Repelled_robbery_plays_positive_sound()
         {
             ListenSfx();
-            for (int night = 4; night < 20; night++)
+            for (int seed = 0; seed < 50; seed++)
             {
                 heard.Clear();
                 var robbery = new RobberyEvent();
                 var events = new Events(robbery);
+                var police = new Police { TestVault = true };
                 var staff = new Staff();
-                var g = Make.Night(events, new Police(), staff, new SecurityNotes());
-                g.Core.night = night;
-                staff.ForceHire(Role.Guard);
-                staff.ForceHire(Role.Guard);
+                var g = Make.Day(events, police, staff, new SecurityNotes());
+                g.Core.seed = seed;
+                g.Core.night = 4;
+                g.Set(Stat.Cash, 2000, "test");
+                g.OpenNight();
                 staff.ForceHire(Role.Guard);
                 Assert.IsNull(events.Try("4.3"));
-                var live = events.Lives[0];
-                robbery.Solved(live);
-                if (heard.Contains("win")) return;
+                int before = g.Cash;
+                robbery.Solved(events.Lives[0]);
+                bool repelled = g.Cash == before;
                 Game.Close();
+                if (repelled)
+                {
+                    CollectionAssert.Contains(heard, "win");
+                    return;
+                }
             }
             Assert.Fail("soygun hiç önlenemedi");
         }
@@ -112,11 +121,16 @@ namespace Casino.Tests
         [Test]
         public void World_undo_and_redo_return_whether_state_changed()
         {
+            var oldWorld = World.I;
             var go = new GameObject("WorldTest");
-            var w = go.AddComponent<World>();
+            var w = World.I = go.AddComponent<World>();
+            w.room = new GameObject("RoomTest").AddComponent<RoomView>();
+            w.room.transform.SetParent(w.transform);
             try
             {
-                w.LoadFree();
+                var g = Make.Day();
+                w.Apply(g.Venue.hall, false);
+                w.ClearUndo();
                 Assert.IsFalse(w.Undo());
                 Assert.IsFalse(w.Redo());
 
@@ -128,6 +142,7 @@ namespace Casino.Tests
             }
             finally
             {
+                World.I = oldWorld;
                 Object.DestroyImmediate(go);
             }
         }
