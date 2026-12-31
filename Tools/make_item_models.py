@@ -86,6 +86,8 @@ CHOSEN = {
     # liman ve duvar süsleri (#975)
     "umbrella": {}, "dartboard": {"size": .85}, "birdcage": {}, "shipwheel": {"size": .72},
     "fishnet": {"size": .85}, "modelship": {"size": .9}, "boombox": {"A": ("plastic:#b9bcc0",), "size": .75}, "wallcal": {"size": .9},
+    # jeneratör (#1264)
+    "generator": {"A": ("gloss:#c47e20",)},
     # masa bekleyeni oyalayanlar (#995); bilardo masası yukarıda
     "foosball": {}, "airhockey": {}, "arcade": {}, "pinball": {}, "cocktailarcade": {}, "queuebench": {"A": ("velvet:#643e9c",)}, "borne": {"A": ("velvet:#8c1420",)},
 }
@@ -272,7 +274,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "machines", "g", "small", "small2", "cafe", "statues", "car", "casino80", "newgames_bingo", "newgames_coin", "newgames_derby", "newgames_tombala", "newgames"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "machines", "generator", "g", "small", "small2", "cafe", "statues", "car", "casino80", "newgames_bingo", "newgames_coin", "newgames_derby", "newgames_tombala", "newgames"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})

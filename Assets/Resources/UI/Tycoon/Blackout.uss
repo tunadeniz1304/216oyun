@@ -1,0 +1,43 @@
+.bo-title {
+    font-size: 18px;
+    color: var(--amber);
+    margin-bottom: 2px;
+}
+
+.bo-sub {
+    font-size: 18px;
+    color: var(--text-soft);
+    margin-bottom: 8px;
+}
+
+.bo-bar {
+    width: 100%;
+    height: 14px;
+    background-color: var(--slate-deep);
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: var(--slate-line);
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.bo-fill {
+    height: 100%;
+    background-color: var(--good);
+}
+
+.bo-low {
+    background-color: var(--alarm);
+}
+
+.bo-fuel {
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 8px;
+}
+
+.bo-btn {
+    min-height: 48px;
+    background-color: var(--ask);
+    border-color: var(--ask-line);
+}
