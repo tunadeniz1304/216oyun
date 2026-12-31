@@ -31,7 +31,23 @@ namespace Casino.Tests
         }
 
         [Test]
-        public void Winning_waives_tribute_for_current_venue_and_blocks_gang_event()
+        public void Bluff_move_loses_when_boss_is_not_bluffing()
+        {
+            var hand = new BossHandGame(new Random(7), forceBluff: false);
+            var res = hand.Play(BossMove.Bluff);
+            Assert.AreEqual(BossDuelResult.Lost, res);
+        }
+
+        [Test]
+        public void Call_move_compares_hand_scores_when_boss_is_not_bluffing()
+        {
+            var hand = new BossHandGame(new Random(7), forceBluff: false);
+            var expected = hand.PlayerScore >= hand.BossScore ? BossDuelResult.Won : BossDuelResult.Lost;
+            Assert.AreEqual(expected, hand.Play(BossMove.Call));
+        }
+
+        [Test]
+        public void Winning_halves_tribute_for_current_venue_without_blocking_gang_event()
         {
             var bt = new BossTribute();
             var gang = new GangEvent();
@@ -41,8 +57,31 @@ namespace Casino.Tests
             bt.ApplyResult(BossDuelResult.Won);
 
             Assert.IsTrue(BossTribute.IsWaived(g));
-            Assert.AreEqual(0, BossTribute.Multiplier(g));
-            Assert.IsFalse(gang.CanHappen());
+            Assert.AreEqual(0.5f, BossTribute.Factor(g), 0.001f);
+            Assert.IsTrue(gang.CanHappen());
+            Assert.IsTrue(events.Open("7.1"));
+            Assert.AreEqual(DebtNumbers.Protection[0] / 2, events.Card.what.Cost("pay"));
+        }
+
+        [Test]
+        public void DayStart_invites_from_night_five_and_manual_accept_starts_once()
+        {
+            var bt = new BossTribute();
+            var g = Make.Day(bt);
+            Assert.IsFalse(bt.CanAcceptDuel);
+
+            g.Core.night = 5;
+            bt.DayStart();
+            Assert.IsTrue(bt.CanAcceptDuel);
+
+            bt.DeclineDuelToday();
+            Assert.IsFalse(bt.CanAcceptDuel);
+
+            bt.DayStart();
+            Assert.IsTrue(bt.CanAcceptDuel);
+            Assert.IsTrue(bt.AcceptDuel());
+            Assert.IsFalse(bt.CanAcceptDuel);
+            Assert.IsFalse(bt.AcceptDuel());
         }
 
         [Test]
