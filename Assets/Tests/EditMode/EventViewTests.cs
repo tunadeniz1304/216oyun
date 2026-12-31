@@ -14,7 +14,7 @@ namespace Casino.Tests
         {
             var events = new Events();
             var g = Make.Day(events);
-            Assert.AreEqual(52, EventTexts.All.Count);
+            Assert.AreEqual(54, EventTexts.All.Count);
 
             foreach (var night in new[] { false, true })
             {
@@ -49,6 +49,13 @@ namespace Casino.Tests
             foreach (Speaker s in Enum.GetValues(typeof(Speaker)))
                 Assert.AreEqual(EventFaces.Of(s).Key, EventFaces.Of(s).Key, s.ToString());
             Assert.AreEqual(before, Random.state);
+        }
+
+        [Test] public void Event_strip_returns_empty_when_no_events()
+        {
+            var (shown, overflow) = EventStrip.Pick(Array.Empty<Live>());
+            Assert.IsEmpty(shown);
+            Assert.AreEqual(0, overflow);
         }
     }
 }

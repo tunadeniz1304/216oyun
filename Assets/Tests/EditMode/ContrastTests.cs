@@ -149,6 +149,14 @@ namespace Casino.Tests
         /// Harita kartı alçak ekranda taşmaz, içi kayar (#1158).
         [Test] public void The_map_card_stays_on_the_screen() => Assert.AreEqual("96%", Value("Tycoon/CityMap.uss|.map-card", "max-height"));
 
+        /// Yanda eşya paneli açıkken hedef damgaları en az 32x32 piksel kalır ve gala bölümü liste dışında sabitlenir (#1281).
+        [Test] public void Slim_goal_stamps_stay_at_least_32px_and_gala_has_fixed_section()
+        {
+            Assert.GreaterOrEqual(Pixels(Value("Tycoon/Goals.uss|.slim .goals-stamp", "width")), 32);
+            Assert.GreaterOrEqual(Pixels(Value("Tycoon/Goals.uss|.slim .goals-stamp", "height")), 32);
+            StringAssert.Contains("border-top-width", Rule("Tycoon/Goals.uss|.goals-gala-section"));
+        }
+
         /// Hiçbir ekran kendi düğmesini ortak en az boyun altına indiremez. Deneme menüsünü oyuncu görmez.
         [Test] public void No_screen_makes_its_buttons_smaller()
         {

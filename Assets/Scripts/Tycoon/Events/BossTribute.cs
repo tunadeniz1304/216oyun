@@ -154,10 +154,9 @@ namespace Casino.Tycoon
                     Summary = "The Boss flinched and folded. You called his bluff.";
                     return Result;
                 }
-                Result = PlayerScore >= BossScore ? BossDuelResult.Won : BossDuelResult.Lost;
-                Summary = Result == BossDuelResult.Won
-                    ? "He met your raise, but your hand took the pot."
-                    : "He was not bluffing. His hand beat yours.";
+                // Baba blof yapmiyorsa guclu eliyle blofunu yakalar
+                Result = BossDuelResult.Lost;
+                Summary = "He was not bluffing. He snapped your raise and took the ledger.";
                 return Result;
             }
 
@@ -182,39 +181,70 @@ namespace Casino.Tycoon
             public int lostCount;
             public int lastOutcome; // 0: yok/fold, 1: kazandi, -1: kaybetti
             public int lastVenuePlayed;
+            public int invitedTier;
         }
 
         public const string WonCounter = "boss_duel_won";
         public const string LostCounter = "boss_duel_lost";
 
+        bool dismissedToday;
+        UnityEngine.UIElements.VisualElement offerPanel;
+        UnityEngine.UIElements.Label offerSub;
+
         int Tier => Math.Clamp(G?.Venue?.tier ?? 1, 1, DebtNumbers.Protection.Length);
         public int BaseProtection => DebtNumbers.Protection[Tier - 1];
 
-        /// Bu donemde (mekanda) harac muafiyeti kazanildi mi?
+        /// Bu donemde (mekanda) harac indirimi kazanildi mi?
         public bool WaivedThisVenue => G?.Venue != null && Data.waivedTier == Tier;
 
         /// Bu donemde (mekanda) harac uc katina cikti mi?
         public bool TripledThisVenue => G?.Venue != null && Data.tripledTier == Tier;
 
+        /// Oyuncu su an babanin davetini kabul edip masaya oturabilir mi?
+        public bool CanAcceptDuel => G?.Venue != null && Data.invitedTier == Tier && Data.lastVenuePlayed < Tier && !dismissedToday;
+
         /// Dis sistemlerin (orn. GangEvent) harac carpanini okumasi icin.
         public static bool IsWaived(Game g) => g?.Find<BossTribute>()?.WaivedThisVenue == true;
         public static bool IsTripled(Game g) => g?.Find<BossTribute>()?.TripledThisVenue == true;
-        public static int Multiplier(Game g) => IsWaived(g) ? 0 : IsTripled(g) ? 3 : 1;
+        public static float Factor(Game g) => IsWaived(g) ? 0.5f : IsTripled(g) ? 3f : 1f;
+        public static int Multiplier(Game g) => IsWaived(g) ? 1 : IsTripled(g) ? 3 : 1;
 
         public override void MovedIn()
         {
             Data.waivedTier = 0;
             Data.tripledTier = 0;
+            Data.invitedTier = 0;
+            dismissedToday = false;
+            RefreshOfferUI();
         }
 
         public override void DayStart()
         {
-            // Sahne hazirsa ve bu mekanda en az 5. geceye ulasildiysa bir kez otomatik tetiklenir
-            if (BossTributeScene.I != null && !BossTributeScene.On && G.Venue != null && Data.lastVenuePlayed < Tier && G.Night >= 5 && G.Phase == Phase.Day)
+            dismissedToday = false;
+            // DayStart icinde faz henuz Day'e gecmedigi icin Phase.Day aranmaz; davet acilir, oyuncu elle kabul eder
+            if (G.Venue != null && Data.lastVenuePlayed < Tier && G.Night >= 5 && !G.Skipping && !G.OnBoat && GameMode.HouseEdge)
             {
-                Data.lastVenuePlayed = Tier;
-                BossTributeScene.I.Begin(this);
+                Data.invitedTier = Tier;
             }
+            RefreshOfferUI();
+        }
+
+        /// Oyuncu gunduz panelinden daveti kabul edip duelloyu baslatir.
+        public bool AcceptDuel()
+        {
+            if (G.Phase != Phase.Day || BossTributeScene.On || Data.lastVenuePlayed >= Tier) return false;
+            Data.lastVenuePlayed = Tier;
+            Data.invitedTier = 0;
+            RefreshOfferUI();
+            if (BossTributeScene.I != null) BossTributeScene.I.Begin(this);
+            return true;
+        }
+
+        /// Oyuncu bugunluk daveti erteler; ertesi sabah tekrar sorulabilir.
+        public void DeclineDuelToday()
+        {
+            dismissedToday = true;
+            RefreshOfferUI();
         }
 
         /// Duello sonucunu dogrudan ekonomiye ve donem haracina isler.
@@ -230,7 +260,7 @@ namespace Casino.Tycoon
                 Data.wonCount++;
                 Data.lastOutcome = 1;
                 G.Count(WonCounter);
-                Hud.I?.Toast("You won! No tribute for this venue.", true);
+                Hud.I?.Toast("You won! Tribute halved for this venue.", true);
             }
             else if (result == BossDuelResult.Lost)
             {
@@ -258,11 +288,40 @@ namespace Casino.Tycoon
             Data.tripledTier = 0;
             Data.lastOutcome = 0;
             Data.lastVenuePlayed = 0;
+            Data.invitedTier = 0;
+            dismissedToday = false;
+            RefreshOfferUI();
+        }
+
+        public override void BuildUI(TycoonHud hud)
+        {
+            offerPanel = hud.Panel("BossTributeOffer", Slot.Right, When.Day, "BossTribute");
+            offerPanel.AddToClassList("bt-offer");
+            offerPanel.Add(Hud.Text("THE BOSS'S LEDGER", "bt-offer-title"));
+            offerSub = Hud.Text("", "bt-offer-sub");
+            offerPanel.Add(offerSub);
+            var row = TycoonHud.Box("bt-offer-row", offerPanel);
+            row.Add(Hud.Btn(null, "Sit down", () =>
+            {
+                if (!AcceptDuel()) Hud.I?.Toast("Only available by day");
+            }, null, "bt-offer-btn bt-offer-main"));
+            row.Add(Hud.Btn(null, "Later", DeclineDuelToday, null, "bt-offer-btn"));
+            RefreshOfferUI();
+        }
+
+        void RefreshOfferUI()
+        {
+            if (offerPanel == null) return;
+            bool show = CanAcceptDuel && !BossTributeScene.On;
+            offerPanel.style.display = show ? UnityEngine.UIElements.DisplayStyle.Flex : UnityEngine.UIElements.DisplayStyle.None;
+            if (show && offerSub != null)
+                offerSub.text = $"One hand: win 50% off tribute, lose 3x ({Lang.Money(BaseProtection * 3)}).";
         }
 
         public override void Dev(DevMenu m)
         {
-            m.Row("Venue tribute", () => WaivedThisVenue ? "Waived (0x)" : TripledThisVenue ? "Tripled (3x)" : $"Normal ({Lang.Money(BaseProtection)})");
+            m.Row("Venue tribute", () => WaivedThisVenue ? "Halved (50%)" : TripledThisVenue ? "Tripled (3x)" : $"Normal ({Lang.Money(BaseProtection)})");
+            m.Button("Show Boss Ledger Invite", () => { Data.lastVenuePlayed = 0; Data.invitedTier = Tier; dismissedToday = false; RefreshOfferUI(); CloseDev(); });
             m.Button("Play Boss Tribute (FPS)", () => { CloseDev(); BossTributeScene.StartFromDev(this); });
             m.Button("Boss Tribute: Force Bluff", () => { CloseDev(); BossTributeScene.StartFromDev(this, forceBluff: true); });
             m.Button("Boss Tribute: Force Strong", () => { CloseDev(); BossTributeScene.StartFromDev(this, forceBluff: false); });

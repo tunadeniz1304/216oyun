@@ -4,6 +4,7 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace Casino.Tests
@@ -875,6 +876,27 @@ namespace Casino.Tests
             Assert.AreEqual(cash - ShortLived.FreshPrice, g.Cash);
             Assert.IsNull(g.OutOfUse(d));
             Assert.IsFalse(s.Refresh(d));
+        }
+
+        [Test] public void The_flower_tower_refresh_button_requires_two_clicks()
+        {
+            var (g, s, d) = With("flowertower");
+            d.wear = ShortLived.FreshNights;
+            var panel = new VisualElement();
+            s.ItemPanel(d, panel);
+            var btn = panel.Q(className: "wear-repair");
+            Assert.IsNotNull(btn);
+            int cash = g.Cash;
+
+            ((System.Action)btn.userData)();
+            Assert.AreEqual(cash, g.Cash);
+            Assert.AreEqual(ShortLived.Dry, g.OutOfUse(d));
+            Assert.IsTrue(btn.ClassListContains("ask"));
+            Assert.AreEqual($"Sure? {Lang.Money(ShortLived.FreshPrice)}", btn.Q<Label>().text);
+
+            ((System.Action)btn.userData)();
+            Assert.AreEqual(cash - ShortLived.FreshPrice, g.Cash);
+            Assert.IsNull(g.OutOfUse(d));
         }
 
         [Test] public void The_ice_swan_melts_by_morning_and_pays_nothing_back()

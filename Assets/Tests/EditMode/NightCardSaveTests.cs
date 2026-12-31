@@ -152,5 +152,13 @@ namespace Casino.Tests
             g.SkipNight();
             Assert.AreEqual(0, g.Report.Profit);
         }
+
+        [Test] public void Failed_evening_write_on_night_card_pick_sets_last_save_error()
+        {
+            GangNight();
+            g.OnSaveCheck = _ => "Simulated disk write failure";
+            events.Pick("haggle");
+            Assert.AreEqual("Simulated disk write failure", g.LastSaveError);
+        }
     }
 }

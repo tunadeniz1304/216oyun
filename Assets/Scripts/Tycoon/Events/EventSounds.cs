@@ -47,6 +47,10 @@ namespace Casino.Tycoon
         /// Necmi defterini açıp okur.
         internal static void Notebook() => Sfx.Play("page");
 
+        /// Kart seçimi sonrası sonuç sesi: başarı ve başarısızlık için ayrı, net geri bildirim (#1280).
+        public static string ResultSound(Outcome outcome) => outcome is Outcome.Failed or Outcome.Again ? "no" : "win";
+        internal static void Result(Outcome outcome) => Sfx.Play(ResultSound(outcome));
+
         internal static void Play(GameEvent e)
         {
             if (Of(e) is not { } sound) return;
