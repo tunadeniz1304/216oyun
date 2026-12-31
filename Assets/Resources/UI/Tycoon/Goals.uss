@@ -8,7 +8,7 @@
 
 .goals-stamp { width: 32px; height: 32px; margin-left: 5px; flex-shrink: 0; overflow: hidden; border-radius: 16px; border-width: 2px; border-color: var(--amber); background-color: var(--amber-soft); color: var(--text); align-items: center; justify-content: center; }
 .goals-fill { position: absolute; bottom: 0; left: 0; right: 0; background-color: var(--amber-deep); }
-.goals-stamp.done { border-color: var(--buy-line); color: #FFFFFF; }
+.goals-stamp.done { border-color: var(--buy-line); color: var(--white); }
 .goals-stamp.done .goals-fill { background-color: var(--buy); }
 .goals-today { margin-top: 6px; }
 .goals-today .goals-row { justify-content: space-between; }
@@ -16,7 +16,7 @@
 .goals-now { font-size: 18px; margin: 0; padding: 0; color: var(--text); flex-shrink: 0; }
 
 .goals-ready { font-size: 18px; margin: 10px 0 0 0; padding: 0; color: var(--good); }
-.btn.goals-buy { margin: 12px 0 0 0; background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: #FFFFFF; }
+.btn.goals-buy { margin: 12px 0 0 0; background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: var(--white); }
 .goals-list .goals-buy .hint-text { white-space: normal; -unity-text-align: middle-center; }
 .btn.goals-buy:hover { background-color: var(--buy-light); border-color: var(--buy-line); }
 .btn.goals-buy.off, .btn.goals-buy.off:hover { opacity: 1; background-color: var(--card-shut); border-color: var(--card-line); border-bottom-color: var(--card-edge); }

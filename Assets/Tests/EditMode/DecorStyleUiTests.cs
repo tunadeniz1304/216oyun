@@ -256,5 +256,46 @@ namespace Casino.Tests
                 Thread.CurrentThread.CurrentUICulture = prevUi;
             }
         }
+
+        // ---------- 4. Oda ve dekor etkisinin UI görünürlüğü (#1286) ----------
+        [Test] public void Room_behavior_tags_show_comfort_stay_mood_and_bets()
+        {
+            var toilet = Rooms.BehaviorTags(RoomKind.Toilet, 2, false).Select(t => t.text).ToList();
+            CollectionAssert.Contains(toilet, "Comfort +8");
+            CollectionAssert.Contains(toilet, "Mood +");
+
+            var vip = Rooms.BehaviorTags(RoomKind.Vip, 2, false).Select(t => t.text).ToList();
+            CollectionAssert.Contains(vip, "Big VIP bets");
+            CollectionAssert.Contains(vip, "VIP guests");
+
+            var terrace = Rooms.BehaviorTags(RoomKind.Terrace, 2, false).Select(t => t.text).ToList();
+            CollectionAssert.Contains(terrace, $"Mood +{Terrace.Mood:0}");
+            CollectionAssert.Contains(terrace, $"Stay +{Terrace.Stay:0}s");
+
+            var kitchen = Rooms.BehaviorTags(RoomKind.Kitchen, 3, false).Select(t => t.text).ToList();
+            CollectionAssert.Contains(kitchen, $"Stay +{Kitchen.Stay:0}s");
+        }
+
+        [Test] public void Decor_and_zone_lines_show_exact_mood_and_stay_effects()
+        {
+            SetupVenue(2, 500000);
+            var sofa = Catalog.Get("sofa").NewData();
+            Assert.AreEqual("Mood +3, Stay +10%", ItemShop.BehaviorLine(sofa));
+            StringAssert.Contains("Mood +3, Stay +10%", Zones.Note(g, sofa));
+
+            var aircon = Catalog.Get("aircon").NewData();
+            StringAssert.Contains("Mood +4", ItemShop.BehaviorLine(aircon));
+            StringAssert.Contains("Mood +4", Zones.Note(g, aircon));
+
+            var painting = Catalog.Get("painting").NewData();
+            StringAssert.Contains("Mood +", ItemShop.BehaviorLine(painting));
+            StringAssert.Contains("Mood +", Zones.Note(g, painting));
+
+            var placedSofa = Put(g, "sofa", 0, 0);
+            var placedTable = Put(g, "hilo", 0.5f, 0.5f);
+            string tableNote = Zones.Note(g, placedTable);
+            StringAssert.Contains("Mood +3, Stay +10%", tableNote);
+            StringAssert.Contains("Mood +3, Stay +10%", Zones.Note(g, placedSofa));
+        }
     }
 }

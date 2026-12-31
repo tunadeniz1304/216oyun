@@ -81,6 +81,7 @@ namespace Casino.Tycoon
             var head = TycoonHud.Box("rooms-head", text);
             head.Add(Hud.Text(r.name, "rooms-name"));
             text.Add(Hud.Text(Short(r), "rooms-about"));
+            AddBehaviorTags(text, r.kind, false);
             var side = TycoonHud.Box("rooms-side", text);
             BuySide(card, head, text, side, r, Sizes(r.kind).Where(w => w <= here.width + .01f).ToArray(), null, here);
         }

@@ -143,6 +143,17 @@ namespace Casino.Tycoon
         static string Meters(string type) => Zones.Radius(type).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " m";
         static string Likes(string type) => EdgePanel.WhoLikes(type, Game.I?.Venue?.tier ?? 1);
 
+        /// Dükkân kartında ilk bakışta müşteri davranışı etkisi (#1286): kalış süresi, keyif ya da stil.
+        public static string BehaviorLine(ItemData d)
+        {
+            if (d == null) return "";
+            if (d.type == "sofa") return $"Mood +{Zones.Mood(d.type):0.#}, Stay +{Mathf.RoundToInt((Zones.SofaStay - 1) * 100)}%";
+            if (Zones.Mood(d.type) > 0) return $"Mood +{Zones.Mood(d.type):0.#} ({Meters(d.type)})";
+            if (ItemStats.Enjoyed(d.type) is { } enjoy) return $"Mood +{enjoy}";
+            if (VenueStats.IsDecor(d)) return "Style + (VIPs)";
+            return "";
+        }
+
         /// Karttaki birinci satır: oyunda koltuk ve kasa payı, alanı olan eşyada kaç metreye yettiği. Yoksa boş.
         public static string Gist(ItemData d)
         {

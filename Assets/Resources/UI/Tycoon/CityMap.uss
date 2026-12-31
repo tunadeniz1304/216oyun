@@ -29,11 +29,11 @@
 .map-tail { position: absolute; left: 50%; bottom: 7px; width: 16px; height: 16px; margin-left: -8px; rotate: 45deg; }
 .map-sign { flex-direction: row; align-items: center; padding: 7px 14px 8px 10px; border-radius: 11px; border-width: 2px; }
 .map-sign .map-words { margin-left: 9px; }
-.map-name { font-size: 20px; margin: 0; padding: 0; color: #FFFFFF; }
-.map-state { font-size: 18px; margin: 0; padding: 0; color: #FFFFFF; }
-.map-pin.on .map-sign { border-color: #FFFFFF; border-width: 3px; }
+.map-name { font-size: 20px; margin: 0; padding: 0; color: var(--white); }
+.map-state { font-size: 18px; margin: 0; padding: 0; color: var(--white); }
+.map-pin.on .map-sign { border-color: var(--white); border-width: 3px; }
 
-.sale .map-sign, .sale .map-tail { background-color: var(--buy); color: #FFFFFF; }
+.sale .map-sign, .sale .map-tail { background-color: var(--buy); color: var(--white); }
 .sale .map-sign { border-color: var(--buy-line); }
 .locked .map-sign, .locked .map-tail { background-color: var(--card-shut); color: var(--text-soft); }
 .locked .map-sign { border-color: var(--card-over); }
@@ -45,7 +45,7 @@
 .map-pin.mine.on .map-sign { border-color: var(--amber); }
 .past .map-sign, .past .map-tail { background-color: #6E634D; color: var(--text); }
 .past .map-sign { border-color: var(--card-over); }
-.rival .map-sign, .rival .map-tail { background-color: #8C2F3E; color: #FFFFFF; }
+.rival .map-sign, .rival .map-tail { background-color: #8C2F3E; color: var(--white); }
 .rival .map-sign { border-color: #C97A85; padding: 5px 12px 6px 9px; }
 .rival .map-name { font-size: 18px; }
 .rival .map-state { color: #F6DDE0; }
@@ -53,7 +53,7 @@
 /* sağdaki kart */
 .map-card { position: absolute; right: 20px; top: 18px; width: 420px; max-height: 96%; padding: 18px 22px 20px 22px; }
 .map-row { flex-direction: row; align-items: center; justify-content: space-between; }
-.map-tag { font-size: 18px; margin: 0; padding: 3px 11px; border-radius: 8px; color: #FFFFFF; }
+.map-tag { font-size: 18px; margin: 0; padding: 3px 11px; border-radius: 8px; color: var(--white); }
 .map-tag.sale { background-color: var(--buy); }
 .map-tag.locked { background-color: var(--card-shut); }
 .map-tag.mine { background-color: var(--amber); color: var(--ink); }
@@ -88,7 +88,7 @@
 
 .btn.map-go { height: 58px; margin: 14px 0 0 0; }
 .map-go .btn-text { font-size: 22px; }
-.btn.map-buy { background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); border-bottom-width: 5px; color: #FFFFFF; }
+.btn.map-buy { background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); border-bottom-width: 5px; color: var(--white); }
 .btn.map-buy:hover { background-color: var(--buy-light); border-color: var(--buy-line); }
-.btn.map-buy.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: #FFFFFF; }
+.btn.map-buy.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: var(--white); }
 .btn.map-buy.ask:hover { background-color: var(--ask-light); border-color: var(--ask-line); }
