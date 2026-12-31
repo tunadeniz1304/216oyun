@@ -10,15 +10,15 @@ namespace Casino.Tests
     public class EventTextsTests
     {
         static readonly string[] Instant = "1.1 1.2 1.4 1.5 1.6 2.1 2.2 2.5 4.1 4.3 5.2 6.2 6.3 7.5".Split(' ');
-        static readonly string[] Cards = "1.3 1.7 2.6 2.8 3.1 3.2 3.3 3.4 3.5 5.1 5.3 5.4 5.5 6.1 6.4 6.5 6.6 6.7 6.8 7.1 7.2 7.3 7.4 8.1 8.2 8.3 8.4 8.5 8.6 8.7 8.8 8.9 9.1 9.2 9.3 9.4 9.6 9.8 9.9 9.10 9.11 9.12 10.1 10.2 10.3 11.1 11.2 11.3 12.1 12.2".Split(' ');
+        static readonly string[] Cards = "1.3 1.7 2.6 2.8 3.1 3.2 3.3 3.4 3.5 5.1 5.3 5.4 5.5 6.1 6.4 6.5 6.6 6.7 6.8 7.1 7.2 7.3 7.4 8.1 8.2 8.3 8.4 8.5 8.6 8.7 8.8 8.9 9.1 9.2 9.3 9.4 9.6 9.8 9.9 9.10 9.11 9.12 10.1 10.2 10.3 11.1 11.2 11.3 12.1 12.2 13.1 13.2 13.3 13.4".Split(' ');
 
         static IEnumerable<EventText> AllCards => EventTexts.All.Where(e => !e.instant);
 
         // OLAYLAR.md sırası numara sırasıyla aynı
-        [Test] public void All_64_events_and_nothing_else()
+        [Test] public void All_68_events_and_nothing_else()
         {
             var want = Instant.Concat(Cards).OrderBy(x => int.Parse(x.Split('.')[0])).ThenBy(x => int.Parse(x.Split('.')[1])).ToArray();
-            Assert.AreEqual(64, want.Length);
+            Assert.AreEqual(68, want.Length);
             CollectionAssert.AreEqual(want, EventTexts.All.Select(e => e.id).ToArray());
             foreach (var e in EventTexts.All) { Assert.AreEqual(Instant.Contains(e.id), e.instant, e.id); Assert.AreSame(e, EventTexts.Get(e.id)); Assert.IsNotEmpty(e.title, e.id); }
         }
@@ -32,6 +32,7 @@ namespace Casino.Tests
         [TestCase("9.1", 4)] [TestCase("9.2", 3)] [TestCase("9.3", 2)] [TestCase("9.4", 2)] [TestCase("9.6", 2)] [TestCase("9.8", 3)] [TestCase("9.9", 4)] [TestCase("9.10", 2)] [TestCase("9.11", 3)] [TestCase("9.12", 3)]
         [TestCase("10.1", 3)] [TestCase("10.2", 3)] [TestCase("10.3", 3)]
         [TestCase("11.1", 3)] [TestCase("11.2", 3)] [TestCase("11.3", 3)] [TestCase("12.1", 2)] [TestCase("12.2", 2)]
+        [TestCase("13.1", 2)] [TestCase("13.2", 2)] [TestCase("13.3", 2)] [TestCase("13.4", 2)]
         public void Cards_have_2_to_4_complete_options(string id, int count)
         {
             var e = EventTexts.Get(id);
