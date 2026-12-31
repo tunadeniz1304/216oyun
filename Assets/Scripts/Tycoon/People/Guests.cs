@@ -61,6 +61,7 @@ namespace Casino.Tycoon
             m.Times(PullOf(GuestType.Local), Data.locals, "House edge");
             m.Times(PullOf(GuestType.Local), 1 + Data.friends, "Friends");
             m.Times(PullOf(GuestType.Tourist), Data.tourists, "House edge");
+            ApplySeason(m, Rain.CurrentSeason(G));
             if (G.Venue == null) return;
             foreach (var t in NightNumbers.Types) if (Call(t) is var call and > 0) m.Times(PullOf(t.kind), 1 + call, "Open games");
             // Karışım yalnız oranı değiştirir; gelmeyenin yeri başka tiple dolmasın diye toplam da değişir.
@@ -72,6 +73,33 @@ namespace Casino.Tycoon
                 now += share * Own(t.kind);
             }
             if (usual > 0) m.Times(Mod.Demand, now / usual, "Word of mouth");
+        }
+
+        /// Mevsimlerin müşteri karışımı, talep ve içki gelirine hafif etkisi.
+        static void ApplySeason(ModSheet m, Season season)
+        {
+            switch (season)
+            {
+                case Season.Autumn:
+                    m.Times(PullOf(GuestType.Local), 1.08f, "Autumn regulars");
+                    break;
+                case Season.Winter:
+                    m.Times(Mod.Demand, .94f, "Winter chill");
+                    m.Times(PullOf(GuestType.Tourist), .85f, "Winter season");
+                    m.Times(PullOf(GuestType.Gambler), 1.15f, "Winter season");
+                    m.Times(Mod.DrinkIncome, 1.10f, "Winter warmers");
+                    break;
+                case Season.Spring:
+                    m.Times(Mod.Demand, 1.06f, "Spring breeze");
+                    m.Times(PullOf(GuestType.Local), 1.08f, "Spring season");
+                    m.Times(PullOf(GuestType.Tourist), 1.08f, "Spring season");
+                    break;
+                case Season.Summer:
+                    m.Times(Mod.Demand, 1.08f, "Summer crowd");
+                    m.Times(PullOf(GuestType.Tourist), 1.25f, "Summer tourists");
+                    m.Times(Mod.DrinkIncome, 1.12f, "Summer drinks");
+                    break;
+            }
         }
 
         float Own(GuestType t) => t switch { GuestType.Local => Data.locals * (1 + Data.friends), GuestType.Tourist => Data.tourists, _ => 1 };
