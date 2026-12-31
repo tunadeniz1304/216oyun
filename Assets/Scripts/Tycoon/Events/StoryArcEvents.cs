@@ -179,7 +179,9 @@ namespace Casino.Tycoon
             if (guest != null)
             {
                 int tier = G.Venue?.tier ?? 1;
-                guest.pocket = Mathf.Max(guest.pocket, StaffEventTuning.ByTier(StoryArcTuning.LastChancePocket, tier));
+                int bankroll = Mathf.Max(guest.wallet, StaffEventTuning.ByTier(StoryArcTuning.LastChancePocket, tier));
+                guest.budget = bankroll;
+                guest.wallet = bankroll;
                 guest.bet = Mathf.Max(guest.bet, StaffEventTuning.ByTier(StoryArcTuning.LastChanceBet, tier));
             }
             return Outcome.Done;

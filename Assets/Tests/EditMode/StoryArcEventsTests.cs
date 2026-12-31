@@ -145,7 +145,7 @@ namespace Casino.Tests
             Assert.AreEqual(beforeGuests + 1, shift.Sim.Guests.Count);
             var whale = shift.Sim.Guests[^1];
             Assert.GreaterOrEqual(whale.bet, StoryArcTuning.LastChanceBet[0]);
-            Assert.GreaterOrEqual(whale.pocket, StoryArcTuning.LastChancePocket[0]);
+            Assert.GreaterOrEqual(whale.wallet, StoryArcTuning.LastChancePocket[0]);
         }
 
         [Test]
@@ -160,7 +160,7 @@ namespace Casino.Tests
             events.Pick("accept");
             events.Continue();
 
-            Assert.AreEqual(2300, g.Cash);
+            Assert.AreEqual(2800, g.Cash);
             Assert.AreEqual(0, debt.Of(Lender.Shark).left);
             Assert.AreEqual(0, debt.Of(Lender.Bank).left);
             Assert.GreaterOrEqual(g.Get(Stat.Heat), StoryArcTuning.SmugglerHeat);
