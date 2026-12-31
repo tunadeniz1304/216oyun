@@ -269,11 +269,11 @@ namespace Casino.Tests
             CollectionAssert.Contains(vip, "VIP guests");
 
             var terrace = Rooms.BehaviorTags(RoomKind.Terrace, 2, false).Select(t => t.text).ToList();
-            CollectionAssert.Contains(terrace, $"Mood +{Terrace.Mood:0}");
-            CollectionAssert.Contains(terrace, $"Stay +{Terrace.Stay:0}s");
+            CollectionAssert.Contains(terrace, $"Mood +{TerraceNumbers.Mood:0}");
+            CollectionAssert.Contains(terrace, $"Stay +{TerraceNumbers.Stay:0}s");
 
             var kitchen = Rooms.BehaviorTags(RoomKind.Kitchen, 3, false).Select(t => t.text).ToList();
-            CollectionAssert.Contains(kitchen, $"Stay +{Kitchen.Stay:0}s");
+            CollectionAssert.Contains(kitchen, $"Stay +{KitchenNumbers.Stay:0}s");
         }
 
         [Test] public void Decor_and_zone_lines_show_exact_mood_and_stay_effects()

@@ -185,13 +185,13 @@ namespace Casino.Tycoon
                     tags.Add(("Mood +", "good"));
                     break;
                 case RoomKind.Terrace:
-                    tags.Add(($"Mood +{Terrace.Mood:0}", "good"));
-                    tags.Add(($"Stay +{Terrace.Stay:0}s", "amber"));
+                    tags.Add(($"Mood +{TerraceNumbers.Mood:0}", "good"));
+                    tags.Add(($"Stay +{TerraceNumbers.Stay:0}s", "amber"));
                     if (owned && Terrace.Closed) tags.Add(("Closed in rain", "bad"));
                     break;
                 case RoomKind.Kitchen:
-                    tags.Add(($"Stay +{Kitchen.Stay:0}s", "amber"));
-                    tags.Add(($"All stay +{Mathf.RoundToInt((Kitchen.FoodStay - 1) * 100)}%", "amber"));
+                    tags.Add(($"Stay +{KitchenNumbers.Stay:0}s", "amber"));
+                    tags.Add(($"All stay +{Mathf.RoundToInt((KitchenNumbers.FoodStay - 1) * 100)}%", "amber"));
                     break;
                 case RoomKind.RaceBook:
                     tags.Add(("Race bets", "amber"));
