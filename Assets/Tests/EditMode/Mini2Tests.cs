@@ -92,9 +92,82 @@ namespace Casino.Tests
             Assert.Greater(blackout.Fuel, beforeRefuel);
             Assert.AreEqual(5000 - blackout.RefuelCost, g.Cash);
 
-            // Yakıt tükenirse salon da kararır.
+            // Yakıt tükenirse salon da kararır ve gece sonunda itibar/güven cezası kesilir.
             blackout.Tick(BlackoutTuning.TankSeconds * 2f);
             Assert.IsTrue(blackout.OutOfFuel);
+        }
+
+        [Test]
+        public void Whales_lucky_number_has_positive_house_ev_and_clear_odds_note()
+        {
+            float ev = WhaleLuckyTuning.HouseWinChance * 1f - (1f - WhaleLuckyTuning.HouseWinChance) * WhaleLuckyTuning.PayoutRatio;
+            Assert.Greater(ev, 0f, "Kasa beklenen değeri pozitif olmalı");
+
+            var lucky = new WhaleLuckyNumber();
+            var evCard = new WhaleLuckyEvent();
+            var g = Make.Day(lucky, new Events(evCard));
+            lucky.PrepareBet(500);
+
+            string note = evCard.Note("accept");
+            Assert.IsNotNull(note);
+            StringAssert.Contains("70%", note);
+            StringAssert.Contains("30%", note);
+        }
+
+        [Test]
+        public void Blackout_refuel_requires_confirmation_and_blocks_full_tank_and_double_click()
+        {
+            var blackout = new CityBlackout();
+            var g = Make.Day(blackout, new NightShift());
+            g.Set(Stat.Cash, 5000, "test");
+            g.Venue.hall.items.Add(Catalog.Get(GeneratorPack.KeyName).NewData());
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            blackout.BeginBlackout();
+
+            int cost = blackout.RefuelCost;
+            // İlk tık onay ister, para kesmez.
+            Assert.IsFalse(blackout.PressRefuel(1f));
+            Assert.IsTrue(blackout.IsSure(1.5f));
+            Assert.AreEqual(5000, g.Cash);
+
+            // İkinci tık yakıtı doldurur ve onayı sıfırlar.
+            Assert.IsTrue(blackout.PressRefuel(2f));
+            Assert.AreEqual(5000 - cost, g.Cash);
+            Assert.AreEqual(1, blackout.RefillsTonight);
+            Assert.IsFalse(blackout.IsSure(2.05f));
+
+            // Hemen ardından gelen çift tık ikinci kez para kesmez.
+            Assert.IsFalse(blackout.PressRefuel(2.05f));
+            Assert.AreEqual(5000 - cost, g.Cash);
+
+            // Depo tam dolduğunda Refuel reddedilir ve para kesmez.
+            Assert.IsTrue(blackout.PressRefuel(2.2f)); // şimdi 0.35 + 0.45 + 0.45 -> 1.0 (dolu)
+            Assert.IsTrue(blackout.IsTankFull);
+            int cashAtFull = g.Cash;
+            Assert.IsFalse(blackout.Refuel());
+            Assert.IsFalse(blackout.PressRefuel(3f));
+            Assert.AreEqual(cashAtFull, g.Cash);
+        }
+
+        [Test]
+        public void Blackout_out_of_fuel_applies_rep_and_trust_penalties()
+        {
+            var blackout = new CityBlackout();
+            var g = Make.Day(blackout, new NightShift());
+            g.Set(Stat.Reputation, 30, "test");
+            g.Set(Stat.Trust, 50, "test");
+            g.Venue.hall.items.Add(Catalog.Get(GeneratorPack.KeyName).NewData());
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            blackout.BeginBlackout();
+
+            blackout.Tick(BlackoutTuning.TankSeconds * 2f);
+            Assert.IsTrue(blackout.OutOfFuel);
+
+            var report = new NightReport();
+            blackout.NightEnd(report);
+            Assert.AreEqual(30 - BlackoutTuning.OutOfFuelRepPenalty, g.Get(Stat.Reputation));
+            Assert.AreEqual(50 - BlackoutTuning.OutOfFuelTrustPenalty, g.Get(Stat.Trust));
+            Assert.IsTrue(report.notes.Any(n => n.Contains("generator")));
         }
     }
 }

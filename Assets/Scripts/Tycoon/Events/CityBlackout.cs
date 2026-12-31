@@ -4,21 +4,23 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Şehir Karanlıkta Kalır, Tek Işık Sende (#1264): sayılar.
+    /// Şehir Karanlıkta Kalır, Tek Işık Sende (#1264, #1276): sayılar.
     public static class BlackoutTuning
     {
         public const int MinNight = 4, Cooldown = 12;
         public const float Chance = .06f;
-        public const float DemandMultiplier = 1.85f;
-        /// Jeneratörün başlangıç mazotu (gecenin ~%65'ine yeter) ve tam depo süresi (saniye).
-        public const float StartFuel = .65f, TankSeconds = 72f, RefuelAmount = .5f;
+        public const float DemandMultiplier = 1.55f;
+        /// Jeneratörün başlangıç mazotu (gecenin bir kısmına yeter, tam gece için yakıt gerekir) ve tam depo süresi (saniye).
+        public const float StartFuel = .35f, TankSeconds = 60f, RefuelAmount = .45f;
+        /// İlk tıktan sonra düğmenin onay beklediği gerçek saniye süresi.
+        public const float SureSeconds = 5f;
         public static readonly int[] RefuelCost = { 150, 350, 700 };
-        public const int SurvivedRep = 2;
+        public const int SurvivedRep = 1, OutOfFuelRepPenalty = 2, OutOfFuelTrustPenalty = 2, OutOfFuelMoodPenalty = 10;
     }
 
     /// Şehir elektrik kesintisi (#1264): yalnız çalışan bir jeneratör varken tetiklenebilir.
     /// Cadde ve çevre kararır, yalnız oyuncunun tabelası ve salonu yanar; karanlık sokaktan kalabalık salona akar,
-    /// jeneratör mazotu tükenmeden yakıt eklenmezse salon da kararır.
+    /// jeneratör mazotu tükenmeden yakıt eklenmezse salon da kararır ve ceza kesilir.
     public class CityBlackout : GameSystem<CityBlackout.Save>
     {
         [Serializable] public class Save { public int lastNight; }
@@ -32,8 +34,10 @@ namespace Casino.Tycoon
         public bool OutOfFuel { get; private set; }
         public float Fuel { get; private set; }
         public int RefillsTonight { get; private set; }
+        public bool IsTankFull => Fuel >= .999f;
 
         bool forced;
+        float sureUntil = -1f;
         VisualElement panel, fuelFill, refuelBtn;
         Label fuelText, stateText;
 
@@ -67,6 +71,7 @@ namespace Casino.Tycoon
             Active = OutOfFuel = false;
             Fuel = 0;
             RefillsTonight = 0;
+            sureUntil = -1f;
             if (WillTriggerTonight()) BeginBlackout();
             forced = false;
             RefreshUI();
@@ -79,6 +84,7 @@ namespace Casino.Tycoon
             OutOfFuel = false;
             Fuel = BlackoutTuning.StartFuel;
             RefillsTonight = 0;
+            sureUntil = -1f;
             Data.lastNight = G.Night;
             if (!G.Skipping && Hud.I) Hud.I.Toast("City blackout! Only your sign is lit — watch the generator fuel!");
             RefreshUI();
@@ -93,35 +99,83 @@ namespace Casino.Tycoon
                 if (Fuel <= 0)
                 {
                     OutOfFuel = true;
+                    sureUntil = -1f;
+                    if (G.Find<NightShift>()?.Sim is { } sim)
+                    {
+                        foreach (var g in sim.Inside)
+                            g.mood = Mathf.Max(0, g.mood - BlackoutTuning.OutOfFuelMoodPenalty);
+                    }
                     if (!G.Skipping && Hud.I) Hud.I.Toast("The generator ran dry! The hall goes dark.");
                 }
             }
             RefreshUI();
         }
 
+        public string WhyNotRefuel()
+        {
+            if (!Active || OutOfFuel) return "Generator offline";
+            if (IsTankFull) return "Tank full";
+            if (G.Cash < RefuelCost) return "Not enough cash";
+            return null;
+        }
+
+        /// İki adımlı onay: ilk tık onay ister, ikinci tık yakıtı ekler ve onayı sıfırlar (çift tıkla iki kez kesmez).
+        public bool IsSure(float now) => now < sureUntil && WhyNotRefuel() == null;
+
+        public bool PressRefuel(float now)
+        {
+            if (WhyNotRefuel() != null)
+            {
+                sureUntil = -1f;
+                RefreshUI();
+                return false;
+            }
+            if (!IsSure(now))
+            {
+                sureUntil = now + BlackoutTuning.SureSeconds;
+                RefreshUI();
+                return false;
+            }
+            sureUntil = -1f;
+            return Refuel();
+        }
+
         public bool Refuel()
         {
-            if (!Active || OutOfFuel) return false;
+            if (WhyNotRefuel() != null) return false;
             int cost = RefuelCost;
-            if (G.Cash < cost) return false;
             G.Add(Stat.Cash, -cost, FuelWhy);
             Fuel = Mathf.Min(1f, Fuel + BlackoutTuning.RefuelAmount);
             RefillsTonight++;
+            sureUntil = -1f;
             RefreshUI();
             return true;
         }
 
         public override void NightEnd(NightReport report)
         {
-            if (Active && !OutOfFuel)
-                G.Add(Stat.Reputation, BlackoutTuning.SurvivedRep, Why);
+            if (Active)
+            {
+                if (!OutOfFuel)
+                {
+                    G.Add(Stat.Reputation, BlackoutTuning.SurvivedRep, Why);
+                }
+                else
+                {
+                    G.Add(Stat.Reputation, -BlackoutTuning.OutOfFuelRepPenalty, Why);
+                    G.Add(Stat.Trust, -BlackoutTuning.OutOfFuelTrustPenalty, Why);
+                    report?.notes.Add("The generator ran dry during the blackout.");
+                }
+            }
             Active = OutOfFuel = forced = false;
+            sureUntil = -1f;
             RefreshUI();
         }
 
         public override void MovedIn()
         {
             Active = OutOfFuel = forced = false;
+            sureUntil = -1f;
             RefreshUI();
         }
 
@@ -132,10 +186,16 @@ namespace Casino.Tycoon
             panel.Add(stateText = Hud.Text("Only your sign is lit", "bo-sub"));
             var bar = TycoonHud.Box("bo-bar", panel);
             fuelFill = TycoonHud.Box("bo-fill", bar);
-            panel.Add(fuelText = Hud.Text("Fuel 65%", "bo-fuel"));
+            panel.Add(fuelText = Hud.Text("Fuel 35%", "bo-fuel"));
             refuelBtn = Hud.Btn(null, $"Refuel ({Lang.Money(RefuelCost)})", () =>
             {
-                if (!Refuel() && Hud.I) Hud.I.Toast("Not enough cash for fuel");
+                string why = WhyNotRefuel();
+                if (why != null)
+                {
+                    if (Hud.I) Hud.I.Toast(why);
+                    return;
+                }
+                if (PressRefuel(Time.unscaledTime)) Sfx.Play("click");
                 else Sfx.Play("click");
             }, null, "btn bo-btn");
             panel.Add(refuelBtn);
@@ -149,14 +209,23 @@ namespace Casino.Tycoon
             if (!Active) return;
             int pct = Mathf.RoundToInt(Fuel * 100f);
             fuelText.text = OutOfFuel ? "Generator empty!" : $"Generator fuel: {pct}%";
-            stateText.text = OutOfFuel ? "Hall is dark" : "Street crowd flowing in";
+            stateText.text = OutOfFuel ? "Hall is dark (-Rep / -Trust)" : "Keep fuel above 0%";
             fuelFill.style.width = Length.Percent(pct);
             fuelFill.EnableInClassList("bo-low", Fuel < .28f);
             if (refuelBtn != null)
             {
-                refuelBtn.SetEnabled(!OutOfFuel && G.Cash >= RefuelCost);
+                bool can = WhyNotRefuel() == null;
+                bool sure = can && IsSure(Time.unscaledTime);
+                refuelBtn.SetEnabled(can);
+                refuelBtn.EnableInClassList("bo-sure", sure);
                 var lbl = refuelBtn.Q<Label>();
-                if (lbl != null) lbl.text = $"Refuel ({Lang.Money(RefuelCost)})";
+                if (lbl != null)
+                {
+                    lbl.text = OutOfFuel ? "Empty"
+                        : IsTankFull ? "Tank full"
+                        : sure ? $"Sure? {Lang.Money(RefuelCost)}"
+                        : $"Refuel ({Lang.Money(RefuelCost)})";
+                }
             }
         }
 
@@ -178,6 +247,14 @@ namespace Casino.Tycoon
                 }
                 if (G.Phase == Phase.Night) BeginBlackout();
                 else { forced = true; Hud.I?.Toast("City blackout queued for tonight."); }
+            });
+            m.Button("Blackout: low fuel (10%)", () =>
+            {
+                if (!Active) { Hud.I?.Toast("Start a blackout first."); return; }
+                Fuel = .10f;
+                OutOfFuel = false;
+                sureUntil = -1f;
+                RefreshUI();
             });
         }
     }
