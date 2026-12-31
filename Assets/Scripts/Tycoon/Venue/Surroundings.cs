@@ -160,7 +160,7 @@ namespace Casino.Tycoon
             landing = null;
             replay = -1;
             glow = null;
-            key = null;
+            keyTier = -1;
         }
 
         void Build(District d, RoomData r, float deep, float? dock)

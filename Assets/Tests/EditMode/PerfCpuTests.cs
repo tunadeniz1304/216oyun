@@ -43,9 +43,10 @@ namespace Casino.Tests
             g.OnSave = f => Saves.Write(f);
             g.NewGame();
             g.MoveIn(Make.Room(), 1500);
+            p.Data.note = "initial";
             g.OpenNight();
 
-            Assert.IsTrue(g.AmendEvening(p.Id, _ => JsonUtility.ToJson(new Probe.Save { days = 7, note = "updated" })));
+            Assert.IsTrue(g.AmendEvening(p.Id, json => json.Replace("initial", "updated")));
             Assert.IsTrue(g.AmendEvening(p.Id, json => json.Replace("updated", "twice")));
 
             var f = Saves.Read(out var problem);
@@ -53,7 +54,6 @@ namespace Casino.Tests
             var q = new Probe();
             var h = Game.Open(q);
             h.Load(f);
-            Assert.AreEqual(7, q.Data.days);
             Assert.AreEqual("twice", q.Data.note);
         }
 

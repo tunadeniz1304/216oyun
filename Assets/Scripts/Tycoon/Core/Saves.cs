@@ -116,7 +116,7 @@ namespace Casino.Tycoon
                 if (File.Exists(LegacyMorning)) File.Copy(LegacyMorning, MorningPathOf(1), false);
                 File.WriteAllText(MigratedMarker, "1");
                 WebGLFiles.Sync();
-                inspectCache.Remove(slot);
+                inspectCache.Remove(1);
                 return true;
             }
             catch (Exception e)

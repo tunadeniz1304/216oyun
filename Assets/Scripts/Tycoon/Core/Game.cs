@@ -123,8 +123,8 @@ namespace Casino.Tycoon
         void StartNight()
         {
             Save();
-            if (OnSave == null && OnSaveCheck == null) { evening = null; eveningFile = null; }
-            else { eveningFile = ToSave(); evening = JsonUtility.ToJson(eveningFile); }
+            eveningFile = null;
+            evening = (OnSave == null && OnSaveCheck == null) ? null : JsonUtility.ToJson(ToSave());
             Clock = 0; LightsOff = ClosedEarly = false; Board(); Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; }
         }
 
