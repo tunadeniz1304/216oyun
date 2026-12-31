@@ -24,8 +24,12 @@
     /* yazı: asıl ve ikinci. ink: kehribarın ve açık zeminin üstünde */
     --text: #F1F5F9;
     --text-soft: #CBD5E1;
+    --white: #FFFFFF;
     --ink: #151A23;
     --ink-alarm: #7A0F1C;
+    --clear: rgba(0, 0, 0, 0);
+    --scrim: rgba(10, 16, 24, 0.72);
+    --tip-bg: rgba(16, 24, 34, 0.92);
 
     /* %10 vurgu: kehribar. soft: seçili satırın zemini */
     --amber: #E0A83E;
@@ -61,6 +65,20 @@
 
     /* mekânın ince kenarı: sıcak pirinç. Kulüp ve kumarhane aşağıda yalnız bunu değiştirir */
     --edge: #C79A56;
+
+    /* mekân değer rozetleri */
+    --badge-appeal: #9A5A10;
+    --badge-comfort: #1D6B40;
+    --badge-capacity: #2A5885;
+    --badge-security: #2E4257;
+    --badge-privacy: #5B3875;
+    --badge-style: #8C5A0B;
+
+    /* ortak boşluklar */
+    --gap-xs: 4px;
+    --gap-sm: 8px;
+    --gap-md: 12px;
+    --gap-lg: 16px;
 
     --radius-small: 8px;
     --radius: 10px;

@@ -34,6 +34,7 @@
 .he-large .help .group { margin: 2px 0; }
 .he-large .help-row { margin-top: 4px; }
 .he-large .help-col { width: 612px; }
+.he-large .help.wide .help-risks { margin-top: 6px; padding: 6px 10px 8px 10px; }
 
 /* eşya paneli açıkken hedef özeti üstteki ipucu çubuğuyla çakışır: panel kapanınca geri gelir */
 .he-large .goals.slim { visibility: hidden; }

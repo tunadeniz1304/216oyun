@@ -137,12 +137,15 @@ namespace Casino.Tycoon
             {
                 StarRow(head, r.kind);
                 if (Unfinished(r.kind)) text.Add(Hud.Text(OpensLater, "rooms-near"));
+                AddBehaviorTags(text, r.kind, true);
+                if (PlaceHint(r.kind, 0) is { } place) { var line = Hud.Text(place, "rooms-near good"); text.Add(line); }
                 StepRow(text, r);
                 Tonight(text, r);
             }
             else
             {
                 text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
+                AddBehaviorTags(text, r.kind, false);
                 Tonight(text, r);
                 var (near, good) = Neighbour(r.kind);
                 if (near != null) { var line = Hud.Text(near, "rooms-near"); if (good != null) line.AddToClassList(good.Value ? "good" : "bad"); text.Add(line); }
@@ -151,6 +154,91 @@ namespace Casino.Tycoon
             var side = TycoonHud.Box("rooms-side", text);
             if (mine) { Mine(side, r); return; }
             BuySide(card, head, text, side, r, sizes, Show);
+        }
+
+        /// Odanın müşteri davranışına ve mekâna etkisini ilk bakışta gösteren kısa etiketler (#1286).
+        public static List<(string text, string tone)> BehaviorTags(RoomKind kind, int tier, bool owned)
+        {
+            var tags = new List<(string, string)>();
+            int at = Mathf.Clamp(tier, 1, 3) - 1;
+            switch (kind)
+            {
+                case RoomKind.Toilet:
+                    int comfort = new[] { 4, 8, 12 }[at];
+                    tags.Add(($"Comfort +{comfort}", "good"));
+                    tags.Add(("Mood +", "good"));
+                    if (owned && PlaceActive(RoomKind.Toilet)) tags.Add(("Placed +6%", "good"));
+                    break;
+                case RoomKind.Bar:
+                    tags.Add(("Drinks & comfort", "good"));
+                    tags.Add(("Mood +", "good"));
+                    if (owned && PlaceActive(RoomKind.Bar)) tags.Add(("Drinks +6% faster", "good"));
+                    if (owned && Beside(Hall, RoomKind.Bar, RoomKind.Stage)) tags.Add(("Stage +10% drinks", "good"));
+                    break;
+                case RoomKind.Vip:
+                    tags.Add(("Big VIP bets", "amber"));
+                    tags.Add(("VIP guests", "amber"));
+                    break;
+                case RoomKind.Stage:
+                    tags.Add(("Appeal +10", "good"));
+                    tags.Add(("More guests", "good"));
+                    tags.Add(("Mood +", "good"));
+                    break;
+                case RoomKind.Terrace:
+                    tags.Add(($"Mood +{TerraceNumbers.Mood:0}", "good"));
+                    tags.Add(($"Stay +{TerraceNumbers.Stay:0}s", "amber"));
+                    if (owned && Terrace.Closed) tags.Add(("Closed in rain", "bad"));
+                    break;
+                case RoomKind.Kitchen:
+                    tags.Add(($"Stay +{KitchenNumbers.Stay:0}s", "amber"));
+                    tags.Add(($"All stay +{Mathf.RoundToInt((KitchenNumbers.FoodStay - 1) * 100)}%", "amber"));
+                    break;
+                case RoomKind.RaceBook:
+                    tags.Add(("Race bets", "amber"));
+                    tags.Add(("Extra wagers", "amber"));
+                    break;
+                case RoomKind.Restaurant:
+                    tags.Add(("VIP bets", "amber"));
+                    tags.Add(("Dine & play", "amber"));
+                    break;
+                case RoomKind.SlotHall:
+                    tags.Add(($"Appeal +{new[] { 3, 5, 10 }[at]}", "good"));
+                    break;
+                case RoomKind.Front:
+                    tags.Add(($"Privacy +{VenueNumbers.FrontPrivacy[at]}", "good"));
+                    if (tier >= 2) tags.Add(("Bigger loans", "amber"));
+                    break;
+                case RoomKind.Vault:
+                    tags.Add(("Security +5", "good"));
+                    tags.Add((owned && PlaceActive(RoomKind.Vault) ? "Robbery -16%" : "Robbery -10%", "good"));
+                    break;
+                case RoomKind.SecretEntrance:
+                    tags.Add(("Privacy +8", "good"));
+                    tags.Add(("Raid escape", "amber"));
+                    break;
+                case RoomKind.Office:
+                    tags.Add(($"Events +{RoomDefs.OfficeSeconds}s", "amber"));
+                    break;
+                case RoomKind.Security:
+                    tags.Add(("Enables cameras", "good"));
+                    break;
+                case RoomKind.CountRoom:
+                    tags.Add(("Half theft", "good"));
+                    break;
+                case RoomKind.LoadingDoor:
+                    tags.Add(("Privacy +3", "good"));
+                    break;
+            }
+            return tags;
+        }
+
+        internal static void AddBehaviorTags(VisualElement parent, RoomKind kind, bool owned)
+        {
+            var tags = BehaviorTags(kind, Tier, owned);
+            if (tags.Count == 0) return;
+            var row = TycoonHud.Box("he-chips", parent);
+            foreach (var (label, tone) in tags)
+                row.Add(Hud.Text(label, "he-chip " + tone));
         }
 
         /// Lokantanın bu akşamki tahmini (#935).

@@ -8,7 +8,7 @@ namespace Casino.Tycoon
     public class NightShift : GameSystem
     {
         /// Bu gecenin hesabı. İlk gece açılana kadar null.
-        public NightSim Sim { get; private set; } float look, joyBefore;
+        public NightSim Sim { get; private set; } float look, joyBefore, trustBefore;
         /// Gece sürerken göstergeyi oynatan satırın adı; gece bitince asıl nedeni yazılır.
         const string Tonight = "Guests tonight";
 
@@ -77,7 +77,7 @@ namespace Casino.Tycoon
         // ---------- gece ----------
         public override void NightStart()
         {
-            look = 0; joyBefore = G.Get(Stat.Satisfaction); Sim = new NightSim(Plan()) { Till = () => G.Cash, BetMultiplier = G.Value(NightPoster.Bets) };
+            look = 0; joyBefore = G.Get(Stat.Satisfaction); trustBefore = G.Get(Stat.Trust); Sim = new NightSim(Plan()) { Till = () => G.Cash, BetMultiplier = G.Value(NightPoster.Bets) };
             Sim.OrderDrink = (g, pay) => !G.Skipping && StaffFloor.OrderDrink(g, pay, () => Sim.ServeDrink(g, pay));
             Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
             Sim.OrderFood = (g, pay) => !G.Skipping && StaffFloor.OrderFood(g, pay, () => Sim.ServeFood(g, pay));
@@ -86,7 +86,11 @@ namespace Casino.Tycoon
         }
         public override void Tick(float dt)
         {
-            if (Sim == null || G.LightsOff || G.Find<SecretExit>()?.Running == true) return; if ((look -= dt) <= 0) { look = 1; Look(); Feel(); }
+            if (Sim == null || G.LightsOff || G.Find<SecretExit>()?.Running == true) return;
+            float nowTrust = G.Get(Stat.Trust);
+            if (nowTrust < trustBefore - NightNumbers.TrustDropMin) { Sim.ReactToTrustDrop(trustBefore - nowTrust, G.Trust == TrustLevel.Low); trustBefore = nowTrust; }
+            else if (nowTrust > trustBefore) trustBefore = nowTrust;
+            if ((look -= dt) <= 0) { look = 1; Look(); Feel(); }
             if (G.Find<NightMoves>() is { Remaining: > 0 } moves && moves.Remaining < dt)
             {
                 Sim.Run(moves.Remaining);
@@ -123,8 +127,15 @@ namespace Casino.Tycoon
 
             Feel(true); if (report.lines.Find(l => l.stat == Stat.Satisfaction && l.why == Tonight) is { } line) line.why = MoodWhy(line.amount, mood, edge, noSeat * 4 > n, Sim.Unpaid);
             float joy = G.Get(Stat.Satisfaction); G.Add(Stat.Reputation, Tenth((joy - 50) / NightNumbers.ReputationStep), joy >= 50 ? "Happy guests" : "Unhappy guests");
-            if (hands > 0) G.Add(Stat.Trust, Tenth(Math.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost)), room >= 0 ? "Fair tables" : "High house edge");
-            if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
+            float trustDamp = G.Get(Stat.Trust) >= Tuning.TrustHigh ? NightNumbers.TrustHighDamp : 1f;
+            if (hands > 0)
+            {
+                float fair = Mathf.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost);
+                if (fair > 0) fair *= trustDamp;
+                G.Add(Stat.Trust, Tenth(fair), room >= 0 ? "Fair tables" : "High house edge");
+            }
+            if (Sim.BigWins > 0) G.Add(Stat.Trust, Tenth(Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost) * trustDamp), "Big wins paid");
+            if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
             float shame = Tenth(NightNumbers.DistrustReputation[Math.Clamp(G.Venue.tier, 1, 3) - 1] * NightNumbers.Distrust(G.Get(Stat.Trust)));
             if (shame > 0) G.Add(Stat.Reputation, -shame, "Low customer trust");
             SplitToke(report);
@@ -154,6 +165,7 @@ namespace Casino.Tycoon
             m.Row("Seen from the door", () => { int Count(DoorView.Place p) => G.Venue.hall.items.FindAll(d => DoorView.Of(G.Venue.hall, d) == p).Count; return $"{DoorView.Anchor(G.Venue.hall)?.room ?? "no room"}: {Count(DoorView.Place.OnTheWay)} on the way, {Count(DoorView.Place.HiddenCorner)} hidden"; });
             m.Button("Night shift comes now", () => Sim?.Hurry(GuestType.NightShift));
             m.Button("Upset the hall", () => { if (Sim != null) foreach (var g in Sim.Inside) g.mood = Mathf.Max(0, g.mood - 30); });
+            m.Row("Customer trust", () => $"{G.Get(Stat.Trust):0} ({G.Trust})", ("Drop trust -15", () => G.Add(Stat.Trust, -15, "Test")));
         }
     }
 }

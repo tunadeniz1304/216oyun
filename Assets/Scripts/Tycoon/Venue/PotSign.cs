@@ -105,7 +105,7 @@ namespace Casino.Tycoon
                 }
             if (slots.Count == 0) return false;
             center /= slots.Count;
-            float best = float.MaxValue, y = World.WallH - Gap - Height / 2;
+            float best = float.MaxValue, y = WallY;
             for (int wall = 0; wall < 4; wall++)
             {
                 if ((walls & (1 << wall)) == 0) continue;
@@ -116,7 +116,7 @@ namespace Casino.Tycoon
                 {
                     if (!p.def.wall || p.data.host != -wall - 1) continue;
                     var half = World.WallHalf(p.data);
-                    if (p.data.h + half.y >= y - Height / 2 - BadgeHeight - Gap) Cut(p.data.u, half.x);
+                    if (p.data.h + half.y >= y - Height / 2 - BadgeHeight - Gap && p.data.h - half.y <= y + Height / 2 + Gap) Cut(p.data.u, half.x);
                 }
 
                 var (plane, yaw) = w.WallFrame(wall);
@@ -129,7 +129,7 @@ namespace Casino.Tycoon
                     {
                         float u = Mathf.Clamp((Quaternion.Inverse(yaw) * (slot - origin)).x, a + edge, b - edge);
                         if (HallPlan.Hides(hall, wall, u, 1) || HallPlan.Hides(hall, wall, u, -1)) continue; // dönünce alçalan duvarda tabela havada kalırdı
-                        var point = origin + yaw * new Vector3(u, y, -Gap);
+                        var point = origin + yaw * new Vector3(u, y, -WallOut);
                         int below = 0;
                         foreach (var s in slots) if (new Vector2(s.x - point.x, s.z - point.z).sqrMagnitude < Under * Under) below++;
                         float score = (point - center).magnitude - below * World.WallH * 100; // önce slot sayısı
@@ -168,13 +168,12 @@ namespace Casino.Tycoon
 
         internal static MeshKit MakeNumber(int amount)
         {
-            var k = new MeshKit();
+            var k = new MeshKit { S = Sub.Glow };
             string money = Lang.Money(amount);
             float step = Shapes.Letters(k, money.Replace('$', 'S'), new Vector3(0, 0, -Depth),
                 Width - 4 * Gap, Digit, 0, Pal.Yellow) / money.Length;
 
             // Neon alfabesinde dolar çizgisi ve virgül yok.
-            k.S = Sub.Glow;
             float x = -(money.Length - 1) * step / 2;
             float bar = DollarHeight * step;
             k.Rod(new Vector3(x, -bar, -Depth), new Vector3(x, bar, -Depth), step * DollarStroke, Pal.Yellow);

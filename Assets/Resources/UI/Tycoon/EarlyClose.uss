@@ -1,6 +1,6 @@
 /* Gece düğmeleri (#839): hamleler ve Close early alt ortada, ana ekranın dilinde. Panelin kutusu görünmez, düğmeler kendi kutusunu taşır. */
 
-.panel.he-panel.early { padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.panel.he-panel.early { padding: 0; background-color: var(--clear); border-width: 0; }
 .early .rig { margin: 0; padding: 5px 14px 5px 12px; border-radius: 16px; background-color: var(--slate); border-color: var(--edge); border-bottom-color: var(--card-edge); color: var(--text); }
 .early .rig:hover { background-color: var(--slate-light); border-color: var(--card-over); }
 .early .rig-state { opacity: 1; color: var(--text-soft); }
@@ -16,4 +16,4 @@
 .night-moves .night-move-row { margin: 0 4px; overflow: hidden; }
 .night-moves .move-used, .night-moves .move-off, .night-moves .move-used:hover, .night-moves .move-off:hover { background-color: var(--slate-deep); border-color: var(--slate-line); }
 .night-moves .move-used .rig-name, .night-moves .move-off .rig-name { color: var(--text-soft); }
-.night-moves .move-time { position: absolute; left: 0; bottom: 0; height: 5px; background-color: #5FC487; }
+.night-moves .move-time { position: absolute; left: 0; bottom: 0; height: 5px; background-color: var(--heat-cool); }

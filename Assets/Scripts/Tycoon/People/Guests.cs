@@ -17,8 +17,8 @@ namespace Casino.Tycoon
         /// Keyfi en az bu olan esnaf arkadaş getirir.
         public const float FriendMood = 60;
         /// Gelişinden sonra bu kadar saniye içinde bütçesinin bu kadarını kaybeden turist kötü söz yayar.
-        public const float FastSeconds = 30, FastLoss = .4f;
-        public const int HurtReputation = 1, HurtMost = 2;
+        public const float FastSeconds = 36, FastLoss = .4f;
+        public const int HurtReputation = 1, HurtTrust = 1, HurtMost = 3;
         /// Açık duran her sevilen oyun türü o tipi bu kadar çeker (#893). Tip başına tavan vardır, aynı türden ikinci masa saymaz.
         public const float CallPerGame = .04f, CallMost = .2f;
         /// Raporda oyunun kısa adı: "Tourists came for the wheel."
@@ -61,6 +61,7 @@ namespace Casino.Tycoon
             m.Times(PullOf(GuestType.Local), Data.locals, "House edge");
             m.Times(PullOf(GuestType.Local), 1 + Data.friends, "Friends");
             m.Times(PullOf(GuestType.Tourist), Data.tourists, "House edge");
+            ApplySeason(m, Rain.CurrentSeason(G));
             if (G.Venue == null) return;
             foreach (var t in NightNumbers.Types) if (Call(t) is var call and > 0) m.Times(PullOf(t.kind), 1 + call, "Open games");
             // Karışım yalnız oranı değiştirir; gelmeyenin yeri başka tiple dolmasın diye toplam da değişir.
@@ -72,6 +73,33 @@ namespace Casino.Tycoon
                 now += share * Own(t.kind);
             }
             if (usual > 0) m.Times(Mod.Demand, now / usual, "Word of mouth");
+        }
+
+        /// Mevsimlerin müşteri karışımı, talep ve içki gelirine hafif etkisi.
+        static void ApplySeason(ModSheet m, Season season)
+        {
+            switch (season)
+            {
+                case Season.Autumn:
+                    m.Times(PullOf(GuestType.Local), 1.08f, "Autumn regulars");
+                    break;
+                case Season.Winter:
+                    m.Times(Mod.Demand, .94f, "Winter chill");
+                    m.Times(PullOf(GuestType.Tourist), .85f, "Winter season");
+                    m.Times(PullOf(GuestType.Gambler), 1.15f, "Winter season");
+                    m.Times(Mod.DrinkIncome, 1.10f, "Winter warmers");
+                    break;
+                case Season.Spring:
+                    m.Times(Mod.Demand, 1.06f, "Spring breeze");
+                    m.Times(PullOf(GuestType.Local), 1.08f, "Spring season");
+                    m.Times(PullOf(GuestType.Tourist), 1.08f, "Spring season");
+                    break;
+                case Season.Summer:
+                    m.Times(Mod.Demand, 1.08f, "Summer crowd");
+                    m.Times(PullOf(GuestType.Tourist), 1.25f, "Summer tourists");
+                    m.Times(Mod.DrinkIncome, 1.12f, "Summer drinks");
+                    break;
+            }
         }
 
         float Own(GuestType t) => t switch { GuestType.Local => Data.locals * (1 + Data.friends), GuestType.Tourist => Data.tourists, _ => 1 };
@@ -122,6 +150,7 @@ namespace Casino.Tycoon
             if (sim.Time - g.arrive > GuestTuning.FastSeconds || -g.Net < g.budget * GuestTuning.FastLoss) return;
             hurt++;
             G.Add(Stat.Reputation, -GuestTuning.HurtReputation, "Tourist lost too fast");
+            G.Add(Stat.Trust, -GuestTuning.HurtTrust, "Tourists felt burned");
         }
 
         // ---------- rakip patron (#833) ----------
@@ -205,6 +234,7 @@ namespace Casino.Tycoon
             string Show(GuestType t) => G.Value(PullOf(t)).ToString("0.00", CultureInfo.InvariantCulture);
             m.Row("Locals pull", () => Show(GuestType.Local));
             m.Row("Tourists pull", () => Show(GuestType.Tourist));
+            m.Row("Tourist penalties tonight", () => $"{hurt} / {GuestTuning.HurtMost}");
             m.Button("Scare off tourists", () => Data.tourists = GuestTuning.PullFloor);
             m.Button("Happy shopkeepers", () => Data.friends = 1);
             m.Button("Reset guest mix", MovedIn);

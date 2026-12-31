@@ -111,6 +111,12 @@ namespace Casino.Tycoon
 
         void Call(bool skipped)
         {
+            if (G.Find<StoryArcs>()?.TrySailorDelayRaid() == true)
+            {
+                Coming = Announcing = announced = false;
+                raidAt = -1;
+                return;
+            }
             if (!skipped && G.Find<Events>() is { Card: null } && Stage != null && Stage(this))
             {
                 Announcing = announced = true;
@@ -227,7 +233,7 @@ namespace Casino.Tycoon
         public override float? Chance(string key) => key switch
         {
             "bribe" => PoliceNumbers.BribeChance(G.Get(Stat.Heat)),
-            "backdoor" => PoliceNumbers.DoorChance,
+            "backdoor" => G.Find<StoryArcs>()?.SailorRescueReady == true ? 1f : PoliceNumbers.DoorChance,
             _ => null
         };
         public override string FailNote(string key) => key switch
@@ -268,7 +274,7 @@ namespace Casino.Tycoon
         /// Rüşvetin ve gizli çıkışın şansı seçmeden önce yazar. Çıkış tutmazsa geriye yalnız paralı yollar kalır, onlar da yoksa oyun biter.
         public override string Fill(string text) => EventTexts.At(G.Venue.tier, text);
 
-        public override string WhyNot(string key) => key == "backdoor" && !Police.HasDoor ? "" : null;
+        public override string WhyNot(string key) => key == "backdoor" && !Police.HasDoor && G.Find<StoryArcs>()?.SailorRescueReady != true ? "" : null;
 
         public override Outcome Choose(string key)
         {
@@ -283,7 +289,8 @@ namespace Casino.Tycoon
             }
             else if (key == "backdoor")
             {
-                if (!Police.Lucky("raid door", PoliceNumbers.DoorChance)) { Police.Fail(); return Outcome.Again; }
+                bool sailorHelped = G.Find<StoryArcs>()?.ConsumeSailorBackdoor() == true;
+                if (!sailorHelped && !Police.Lucky("raid door", PoliceNumbers.DoorChance)) { Police.Fail(); return Outcome.Again; }
                 G.Add(Stat.Reputation, -PoliceNumbers.DoorReputation, "Guests ran from the police");
                 G.Find<SecretExit>()?.Flee();
             }
@@ -416,9 +423,17 @@ namespace Casino.Tycoon
         public override void Solved(Live e)
         {
             if (!G.Find<Police>().Lucky("robbery", Block(G))) Rob(true);
-            else G.Find<SecurityNotes>()?.Repelled();
+            else { G.Find<SecurityNotes>()?.Repelled(); RepelledEffect(e); }
             G.Find<Memories>()?.Remember(Memories.Robbery);
             Leave();
+        }
+
+        /// Soygun önlenince olumlu ses ve kısa görsel parıltı (#1280).
+        void RepelledEffect(Live e)
+        {
+            Sfx.Play("win");
+            var at = robber ? robber.transform.position : e != null ? e.At : Vector3.zero;
+            Effects.Show(Spark.Star, at + Vector3.up * 1.4f, 1.3f);
         }
         public override void Missed(Live e)
         {
