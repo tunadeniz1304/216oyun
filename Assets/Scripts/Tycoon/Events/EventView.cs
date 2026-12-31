@@ -34,7 +34,9 @@ namespace Casino.Tycoon
         Label moreLabel, seconds;
         VisualElement timerFill;
         readonly List<StripRow> stripRows = new();
-        bool dirty = true;
+        bool dirty = true, resultPlayed;
+        OpenCard lastCard;
+        string lastLine;
         Choice firstChoice;
         float shownAt;
         public static bool MayAnswer(float shownAt, float now) => now >= shownAt + .5f;
@@ -121,7 +123,10 @@ namespace Casino.Tycoon
             dim = null;
 
             var open = events.Card;
-            if (open == null) return;
+            if (open == null) { lastCard = null; lastLine = null; resultPlayed = false; return; }
+            if (open != lastCard) { lastCard = open; lastLine = open.line; resultPlayed = false; }
+            if (open.result != null && !resultPlayed) { resultPlayed = true; EventSounds.Result(open.outcome); }
+            else if (open.result == null && open.outcome == Outcome.Again && open.line != lastLine) { lastLine = open.line; EventSounds.Result(Outcome.Again); }
             // Kişi listesine geçince de seçenekler yeniden kurulur.
             var first = open.choices.Count > 0 ? open.choices[0] : null;
             if (!wasOpen || first != firstChoice) shownAt = Time.unscaledTime;
