@@ -44,9 +44,19 @@ namespace Casino.EditorTools
         public bool grows;
     }
 
+    /// Tek oyunun gecelik eğri noktası (#1288).
+    public readonly struct NightPoint
+    {
+        public readonly int night, tier, cash;
+        public readonly float reputation, heat, trust;
+        public NightPoint(int night, int tier, int cash, float reputation, float heat, float trust) =>
+            (this.night, this.tier, this.cash, this.reputation, this.heat, this.trust) = (night, tier, cash, reputation, heat, trust);
+    }
+
     /// Tek oyunun sonucu.
     public class BotResult
     {
+        public readonly List<NightPoint> curve = new();
         public int seed, nights, raids, cash, best; public string ending;
         /// Mekâna girilen gece, 0: girilmedi. Sıra basamaktır.
         public int[] entered = new int[4];
@@ -423,6 +433,7 @@ namespace Casino.EditorTools
                 result.lastWait = string.Join("+", missing);
             }
             diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} (hedef {sim.Plan.guests}/kap {sim.Plan.capacity}, vip {sim.Plan.vips}, grup {sim.Plan.Groups}, appeal {g.Value(Mod.Appeal):0}, talep {DemandWhy()}) ödenmeyen {sim.Unpaid}{NightFlags(late)}{ClosedTables()}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
+            result.curve.Add(new NightPoint(g.Night, t, g.Cash, g.Get(Stat.Reputation), g.Get(Stat.Heat), g.Get(Stat.Trust)));
             result.at[t]++; result.profit[t] += profit; result.guests[t] += sim.Guests.Count; result.appeal[t] += g.Value(Mod.Appeal); result.best = Mathf.Max(result.best, profit);
             if (StageRoom.On) result.shows++;
             if (result.king == 0 && g.Find<Goals>().IsDone(Tycoon.Goals.NumberOne)) result.king = g.Night;
