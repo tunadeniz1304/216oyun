@@ -92,5 +92,85 @@ namespace Casino.Tests
         }
 
         [Test] public void Portraits_are_sharp_enough_for_the_event_card() => Assert.AreEqual(256, Portraits.N);
+
+        [Test] public void FloorShade_Reset_clears_previous_shadow()
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var mesh = box.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(box);
+            var s = new ThumbStudio.FloorShade();
+            s.Reset(new Bounds(new Vector3(0, .5f, 0), Vector3.one));
+            s.Add(mesh, new Vector3(0, .5f, 0));
+            s.Soften();
+            Assert.Greater(s.At(0, 0), .6f);
+
+            s.Reset(new Bounds(new Vector3(0, .5f, 0), Vector3.one));
+            s.Soften();
+            Assert.AreEqual(0f, s.At(0, 0), 1e-5f);
+        }
+
+        [Test] public void Studio_lights_reuse_restores_ambient_and_sun()
+        {
+            var beforeMode = RenderSettings.ambientMode;
+            var beforeSky = RenderSettings.ambientSkyColor;
+            using (var lights = new ThumbStudio.Lights(0, keepReusable: true))
+            {
+                Assert.AreEqual(beforeMode, RenderSettings.ambientMode);
+                lights.Begin(32);
+                Assert.AreEqual(UnityEngine.Rendering.AmbientMode.Trilight, RenderSettings.ambientMode);
+                lights.End();
+                Assert.AreEqual(beforeMode, RenderSettings.ambientMode);
+                Assert.AreEqual(beforeSky, RenderSettings.ambientSkyColor);
+            }
+            Assert.AreEqual(beforeMode, RenderSettings.ambientMode);
+        }
+
+        [Test] public void AsyncGPUReadback_matches_ReadPixels_orientation()
+        {
+            if (!SystemInfo.supportsAsyncGPUReadback) Assert.Ignore("AsyncGPUReadback not supported in this environment");
+            var (cam, rt) = ThumbStudio.Rig(home.transform);
+            var def = Catalog.Get("piano");
+            var d = Tycoon.VenueColours.Dress(def.NewData());
+            var b = Catalog.Build(d);
+            var root = new GameObject("Thumb"); root.transform.SetParent(home.transform); root.transform.position = ThumbStudio.At;
+            Mats.Spawn("m", b.mesh, b.subs, root.transform);
+            foreach (var (kind, mesh, subs, p) in b.partMeshes)
+                if (!Tycoon.TableBets.IsLive(kind)) Mats.Spawn("p", mesh, subs, root.transform, p);
+
+            var rot = Quaternion.Euler(30, 32, 0);
+            Vector2 lo = Vector2.one * 99, hi = -lo; var inv = Quaternion.Inverse(rot);
+            for (int i = 0; i < 8; i++)
+            {
+                var c = inv * (b.mesh.bounds.center + Vector3.Scale(b.mesh.bounds.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                lo = Vector2.Min(lo, c); hi = Vector2.Max(hi, c);
+            }
+            var eye = rot * new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0) - rot * Vector3.forward * 25;
+            cam.transform.SetPositionAndRotation(ThumbStudio.At + eye, rot);
+            cam.orthographicSize = Mathf.Max((hi.y - lo.y) / 2, (hi.x - lo.x) / 2 * ThumbStudio.H / ThumbStudio.W) * 1.1f;
+
+            using (new ThumbStudio.Lights(rot.eulerAngles.y)) cam.Render();
+
+            var syncTex = new Texture2D(ThumbStudio.W, ThumbStudio.H, TextureFormat.RGBA32, false);
+            var old = RenderTexture.active; RenderTexture.active = rt;
+            syncTex.ReadPixels(new Rect(0, 0, ThumbStudio.W, ThumbStudio.H), 0, 0, false);
+            RenderTexture.active = old;
+
+            var req = UnityEngine.Rendering.AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32);
+            req.WaitForCompletion();
+            Assert.IsFalse(req.hasError);
+
+            var asyncTex = new Texture2D(ThumbStudio.W, ThumbStudio.H, TextureFormat.RGBA32, false);
+            ThumbStudio.CopyReadback(req.GetData<Color32>(), asyncTex.GetPixelData<Color32>(0));
+
+            var a = syncTex.GetPixelData<Color32>(0);
+            var r = asyncTex.GetPixelData<Color32>(0);
+            int diff = 0;
+            for (int i = 0; i < a.Length; i++)
+                if (Mathf.Abs(a[i].a - r[i].a) > 2) diff++;
+
+            cam.targetTexture = null; rt.Release(); Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(syncTex); Object.DestroyImmediate(asyncTex); Object.DestroyImmediate(root);
+            Assert.Less(diff, 50, $"AsyncGPUReadback yönü ReadPixels ile uyuşmuyor ({diff} piksel fark)");
+        }
     }
 }

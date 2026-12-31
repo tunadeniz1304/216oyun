@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -12,35 +13,155 @@ namespace Casino
     public class ThumbStudio : MonoBehaviour
     {
         public const int W = 512, H = 384;
+        const float FrameBudgetSec = .004f;
         public static readonly Dictionary<string, Texture2D> Pics = new();
         public static event Action<string> Ready;
         /// Eşya galerilerinin açık zemini. Katalog resminin zemini yoktur, onu kart verir.
         public static readonly Color Back = new(.905f, .925f, .945f);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ClearStatics() { Pics.Clear(); Ready = null; }
+        static readonly List<string> priorityQueue = new();
 
-        bool done, english;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ClearStatics() { Pics.Clear(); Ready = null; priorityQueue.Clear(); }
+
+        /// Dükkân veya kutu açıldığında görünür eşyaların önce çekilmesini sağlar.
+        public static void Prioritize(string key)
+        {
+            if (string.IsNullOrEmpty(key) || Pics.ContainsKey(key) || priorityQueue.Contains(key)) return;
+            priorityQueue.Add(key);
+        }
+
+        bool english;
         int look;
+        Coroutine job;
+        Camera studioCam;
+        RenderTexture studioRt;
+        Lights studioLights;
+
+        void Start() => Restart();
 
         /// Örtü ve tabelalardaki yazı dille, eşyaların rengi mekânla değişir (#555): biri değişince resimler yeniden çekilir.
-        void Update() { if (done && (english != Lang.English || look != Tycoon.VenueColours.Look)) StartCoroutine(Start()); }
-
-        IEnumerator Start()
+        void Update()
         {
-            done = false; english = Lang.English; look = Tycoon.VenueColours.Look;
-            var (cam, rt) = Rig(transform);
+            if (english != Lang.English || look != Tycoon.VenueColours.Look) Restart();
+        }
+
+        void OnDestroy() => CleanupStudio();
+
+        void Restart()
+        {
+            if (job != null) StopCoroutine(job);
+            CleanupStudio();
+            english = Lang.English;
+            look = Tycoon.VenueColours.Look;
+            job = StartCoroutine(RenderAll());
+        }
+
+        void CleanupStudio()
+        {
+            if (studioLights != null) { studioLights.Dispose(); studioLights = null; }
+            if (studioCam) { studioCam.targetTexture = null; Destroy(studioCam.gameObject); studioCam = null; }
+            if (studioRt) { studioRt.Release(); Destroy(studioRt); studioRt = null; }
+        }
+
+        IEnumerator RenderAll()
+        {
+            (studioCam, studioRt) = Rig(transform);
+            studioLights = new Lights(0, keepReusable: true);
+            var shade = new FloorShade();
+            var pending = new List<ItemDef>(Catalog.All);
             yield return null; yield return null;
-            foreach (var def in Catalog.All)
+
+            bool useAsync = SystemInfo.supportsAsyncGPUReadback;
+            while (pending.Count > 0)
             {
+                var def = PopNext(pending);
+                float frameStart = Time.realtimeSinceStartup;
+
+                var activeShade = BuildItem(def, transform, shade, out var root, out var box);
+                var rot = def.wall ? Quaternion.Euler(8, 24, 0) : Quaternion.Euler(30, 32, 0);
+                FrameCamera(studioCam, box, rot, out var eye);
+
+                studioLights.Begin(rot.eulerAngles.y);
+                studioCam.Render();
+                studioLights.End();
+                DestroyImmediate(root);
+
+                var t = NewThumbTexture(def.key);
+                bool waited = false;
+                bool readbackOk = false;
+
+                if (useAsync)
+                {
+                    var req = AsyncGPUReadback.Request(studioRt, 0, TextureFormat.RGBA32);
+                    while (!req.done) { waited = true; yield return null; }
+                    if (!req.hasError)
+                    {
+                        var src = req.GetData<Color32>();
+                        var dst = t.GetPixelData<Color32>(0);
+                        CopyReadback(src, dst);
+                        Finish(dst, activeShade, eye, rot, studioCam.orthographicSize);
+                        readbackOk = true;
+                    }
+                }
+
+                if (!readbackOk)
+                {
+                    ReadPixelsInto(t, studioRt);
+                    var pixels = t.GetPixels32();
+                    Finish(pixels, activeShade, eye, rot, studioCam.orthographicSize);
+                    t.SetPixels32(pixels);
+                }
+
+                t.Apply(true); // kart resmi küçük gösterir, ara boylar olmazsa kenar titrer
+                t.Compress(true); // yüzü aşkın resim: sıkışınca dörtte bir yer tutar
+                t.Apply(false, !Application.isEditor);
+
                 Pics.TryGetValue(def.key, out var before);
-                Pics[def.key] = Take(def, cam, transform);
+                Pics[def.key] = t;
                 Ready?.Invoke(def.key);
                 if (before) Destroy(before);
-                yield return null;
+
+                if (!waited || (!Application.isBatchMode && Time.realtimeSinceStartup - frameStart > FrameBudgetSec))
+                    yield return null;
             }
-            cam.targetTexture = null; rt.Release(); Destroy(rt); Destroy(cam.gameObject);
-            done = true;
+
+            CleanupStudio();
+            job = null;
+        }
+
+        static ItemDef PopNext(List<ItemDef> pending)
+        {
+            while (priorityQueue.Count > 0)
+            {
+                string key = priorityQueue[0];
+                priorityQueue.RemoveAt(0);
+                int idx = pending.FindIndex(d => d.key == key);
+                if (idx >= 0)
+                {
+                    var found = pending[idx];
+                    pending.RemoveAt(idx);
+                    return found;
+                }
+            }
+            var next = pending[0];
+            pending.RemoveAt(0);
+            return next;
+        }
+
+        static Texture2D NewThumbTexture(string key) =>
+            new(W, H, TextureFormat.RGBA32, true) { name = key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+
+        internal static void CopyReadback(NativeArray<Color32> src, NativeArray<Color32> dst)
+        {
+            src.CopyTo(dst);
+        }
+
+        static void ReadPixelsInto(Texture2D into, RenderTexture rt)
+        {
+            var old = RenderTexture.active; RenderTexture.active = rt;
+            into.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
+            RenderTexture.active = old;
         }
 
         public static (Camera cam, RenderTexture rt) Rig(Transform parent)
@@ -57,17 +178,21 @@ namespace Casino
 
         internal static readonly Vector3 At = new(0, -300, 0);
 
-        /// Eşyayı kurar, çeker ve kaldırır.
-        public static Texture2D Take(ItemDef def, Camera cam, Transform parent)
+        static FloorShade BuildItem(ItemDef def, Transform parent, FloorShade reusableShade, out GameObject root, out Bounds box)
         {
             var d = Tycoon.VenueColours.Dress(def.NewData());
             if (def.key == "slot") d.len = 2;
             var b = Catalog.Build(d);
-            var root = new GameObject("Thumb"); root.transform.SetParent(parent); root.transform.position = At;
+            root = new GameObject("Thumb"); root.transform.SetParent(parent); root.transform.position = At;
             Mats.Spawn("m", b.mesh, b.subs, root.transform);
-            var shade = def.wall ? null : new FloorShade(b.mesh.bounds);
-            shade?.Add(b.mesh, Vector3.zero);
-            var box = b.mesh.bounds;
+            FloorShade shade = null;
+            if (!def.wall)
+            {
+                shade = reusableShade ?? new FloorShade();
+                shade.Reset(b.mesh.bounds);
+                shade.Add(b.mesh, Vector3.zero);
+            }
+            box = b.mesh.bounds;
             foreach (var (kind, mesh, subs, p) in b.partMeshes)
             {
                 if (kind == "fan") box.Encapsulate(new Bounds(p + mesh.bounds.center, mesh.bounds.size));
@@ -75,8 +200,27 @@ namespace Casino
                 Mats.Spawn("p", mesh, subs, root.transform, p);
                 shade?.Add(mesh, p);
             }
+            return shade;
+        }
 
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = def.key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+        static void FrameCamera(Camera cam, Bounds box, Quaternion rot, out Vector3 eye)
+        {
+            Vector2 lo = Vector2.one * 99, hi = -lo; var inv = Quaternion.Inverse(rot);
+            for (int i = 0; i < 8; i++)
+            {
+                var c = inv * (box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                lo = Vector2.Min(lo, c); hi = Vector2.Max(hi, c);
+            }
+            eye = rot * new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0) - rot * Vector3.forward * 25;
+            cam.transform.SetPositionAndRotation(At + eye, rot);
+            cam.orthographicSize = Mathf.Max((hi.y - lo.y) / 2, (hi.x - lo.x) / 2 * H / W) * 1.1f;
+        }
+
+        /// Eşyayı kurar, çeker ve kaldırır.
+        public static Texture2D Take(ItemDef def, Camera cam, Transform parent)
+        {
+            var shade = BuildItem(def, parent, null, out var root, out var box);
+            var t = NewThumbTexture(def.key);
             Shoot(t, cam, box, def.wall ? Quaternion.Euler(8, 24, 0) : Quaternion.Euler(30, 32, 0), shade);
             t.Compress(true); // yüzü aşkın resim: sıkışınca dörtte bir yer tutar
             t.Apply(false, !Application.isEditor);
@@ -87,20 +231,10 @@ namespace Casino
         /// At noktasındaki modeli stüdyo ışığında çekip resme yazar. box: modelin kendi yerine göre kutusu.
         internal static void Shoot(Texture2D into, Camera cam, Bounds box, Quaternion rot, FloorShade shade)
         {
-            Vector2 lo = Vector2.one * 99, hi = -lo; var inv = Quaternion.Inverse(rot);
-            for (int i = 0; i < 8; i++)
-            {
-                var c = inv * (box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
-                lo = Vector2.Min(lo, c); hi = Vector2.Max(hi, c);
-            }
-            var eye = rot * new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0) - rot * Vector3.forward * 25;
-            cam.transform.SetPositionAndRotation(At + eye, rot);
-            cam.orthographicSize = Mathf.Max((hi.y - lo.y) / 2, (hi.x - lo.x) / 2 * H / W) * 1.1f;
+            FrameCamera(cam, box, rot, out var eye);
             using (new Lights(rot.eulerAngles.y)) cam.Render();
 
-            var old = RenderTexture.active; RenderTexture.active = cam.targetTexture;
-            into.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
-            RenderTexture.active = old;
+            ReadPixelsInto(into, cam.targetTexture);
             var pixels = into.GetPixels32();
             Finish(pixels, shade, eye, rot, cam.orthographicSize);
             into.SetPixels32(pixels);
@@ -114,13 +248,18 @@ namespace Casino
 
         /// Kamera boş zemine çeker, o yüzden kenar pikselinin rengi saydamlığıyla çarpılmıştır: karartı ya da hale olmasın diye geri bölünür.
         /// Eşyanın altına gölge eklenir. Boş yerin rengi eşyanın ortalamasıdır, resim küçülürken kenara başka renk karışmaz.
-        static void Finish(Color32[] pixels, FloorShade shade, Vector3 eye, Quaternion rot, float size)
+        static void Finish(Span<Color32> pixels, FloorShade shade, Vector3 eye, Quaternion rot, float size)
         {
             float step = 2 * size / H; // bir piksel kaç metre
             Vector3 up = rot * Vector3.up * step, ahead = rot * Vector3.forward, across = rot * Vector3.right * step; // kamera yana yatmaz: across yere paraleldir
             shade?.Soften();
             int r = 0, g = 0, b = 0, solid = 0;
-            foreach (var c in pixels) if (c.a == 255) { r += c.r; g += c.g; b += c.b; solid++; }
+            int count = pixels.Length;
+            for (int i = 0; i < count; i++)
+            {
+                var c = pixels[i];
+                if (c.a == 255) { r += c.r; g += c.g; b += c.b; solid++; }
+            }
             var plain = solid > 0 ? new Color32((byte)(r / solid), (byte)(g / solid), (byte)(b / solid), 0) : new Color32(0, 0, 0, 0);
             for (int y = 0, i = 0; y < H; y++)
             {
@@ -150,18 +289,36 @@ namespace Casino
             const int N = 72;
             const float Near = .1f, Far = .9f, NearDark = .7f, FarDark = .55f;
             readonly float[] near = new float[N * N], far = new float[N * N], blur = new float[N * N];
-            readonly float x0, z0, cell;
+            float x0, z0, cell;
 
-            public FloorShade(Bounds box)
+            public FloorShade() { }
+
+            public FloorShade(Bounds box) => Reset(box);
+
+            public void Reset(Bounds box)
             {
+                Array.Clear(near, 0, near.Length);
+                Array.Clear(far, 0, far.Length);
+                Array.Clear(blur, 0, blur.Length);
                 float side = Mathf.Max(box.size.x, box.size.z) * 1.5f + .3f;
                 cell = side / N; x0 = box.center.x - side / 2; z0 = box.center.z - side / 2;
             }
 
+            static readonly List<Vector3> sharedVerts = new();
+            static readonly List<int> sharedTris = new();
+
             public void Add(Mesh mesh, Vector3 move)
             {
-                var v = mesh.vertices; var t = mesh.triangles;
-                for (int i = 0; i < t.Length; i += 3) Fill(v[t[i]] + move, v[t[i + 1]] + move, v[t[i + 2]] + move);
+                mesh.GetVertices(sharedVerts);
+                if (sharedVerts.Count == 0) return;
+                int subCount = mesh.subMeshCount;
+                for (int s = 0; s < subCount; s++)
+                {
+                    if (mesh.GetTopology(s) != MeshTopology.Triangles) continue;
+                    mesh.GetTriangles(sharedTris, s);
+                    for (int i = 0; i < sharedTris.Count; i += 3)
+                        Fill(sharedVerts[sharedTris[i]] + move, sharedVerts[sharedTris[i + 1]] + move, sharedVerts[sharedTris[i + 2]] + move);
+                }
             }
 
             void Fill(Vector3 a, Vector3 b, Vector3 c)
@@ -220,39 +377,63 @@ namespace Casino
         }
 
         /// Üç noktalı stüdyo ışığı: ana ışık sol üstten sıcak, dolgu sağdan serin, kontur arkadan. Salonun güneşi çekim süresince kapalıdır.
-        sealed class Lights : IDisposable
+        internal sealed class Lights : IDisposable
         {
             static readonly Color Warm = new(1, .955f, .88f), Cool = new(.78f, .86f, 1), White = new(1, .98f, .94f);
             static readonly Color Sky = new(.50f, .53f, .60f), Middle = new(.40f, .40f, .43f), Low = new(.26f, .24f, .24f);
-            readonly Light hall;
-            readonly bool lit;
             readonly GameObject set;
-            readonly (AmbientMode mode, Color sky, Color middle, Color low) before;
+            readonly Light[] lamps = new Light[3];
+            Light hall;
+            bool lit, active;
+            (AmbientMode mode, Color sky, Color middle, Color low) before;
 
-            public Lights(float yaw)
+            public Lights(float yaw, bool keepReusable = false)
             {
-                hall = RenderSettings.sun; lit = hall && hall.enabled; if (lit) hall.enabled = false;
-                before = (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor);
-                (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = (AmbientMode.Trilight, Sky, Middle, Low);
+                if (!keepReusable) Begin(yaw);
                 set = new GameObject("ThumbLights");
-                Lamp(Warm, 1.35f, 48, yaw + 42, true);
-                Lamp(Cool, .4f, 18, yaw - 58, false);
-                Lamp(White, .9f, 34, yaw + 158, false);
+                lamps[0] = Lamp(Warm, 1.35f, 48, yaw + 42, true);
+                lamps[1] = Lamp(Cool, .4f, 18, yaw - 58, false);
+                lamps[2] = Lamp(White, .9f, 34, yaw + 158, false);
+                if (keepReusable) set.SetActive(false);
             }
 
-            void Lamp(Color colour, float power, float down, float turn, bool shadow)
+            public void Begin(float yaw)
+            {
+                if (!active)
+                {
+                    hall = RenderSettings.sun; lit = hall && hall.enabled; if (lit) hall.enabled = false;
+                    before = (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor);
+                    (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = (AmbientMode.Trilight, Sky, Middle, Low);
+                    if (set) set.SetActive(true);
+                    active = true;
+                }
+                if (lamps[0]) lamps[0].transform.rotation = Quaternion.Euler(48, yaw + 42, 0);
+                if (lamps[1]) lamps[1].transform.rotation = Quaternion.Euler(18, yaw - 58, 0);
+                if (lamps[2]) lamps[2].transform.rotation = Quaternion.Euler(34, yaw + 158, 0);
+            }
+
+            public void End()
+            {
+                if (!active) return;
+                set.SetActive(false);
+                if (lit) hall.enabled = true;
+                (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = before;
+                active = false;
+            }
+
+            Light Lamp(Color colour, float power, float down, float turn, bool shadow)
             {
                 var l = new GameObject("Lamp").AddComponent<Light>(); l.transform.SetParent(set.transform);
                 l.transform.rotation = Quaternion.Euler(down, turn, 0);
                 l.type = LightType.Directional; l.color = colour; l.intensity = power;
                 l.shadows = shadow ? LightShadows.Soft : LightShadows.None; l.shadowStrength = .55f;
+                return l;
             }
 
             public void Dispose()
             {
-                DestroyImmediate(set); // hemen: bu karede salona vurmasın
-                if (lit) hall.enabled = true;
-                (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = before;
+                End();
+                if (set) DestroyImmediate(set); // hemen: bu karede salona vurmasın
             }
         }
     }
