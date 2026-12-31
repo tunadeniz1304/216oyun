@@ -17,6 +17,8 @@ namespace Casino
         static World W => World.I; static Camera Cam => IsoCamera.I.cam;
         static readonly Color Ok = new(.35f, .85f, .5f), Bad = new(.95f, .3f, .3f), Sel = new(1f, .84f, .42f), Hover = new(1, 1, 1);
         readonly List<TileFlash> flashes = new(); readonly List<Vector2> flashCells = new(); static readonly int FlashCol = Shader.PropertyToID("_BaseColor");
+        PlacedItem rayOver; Vector2 rayMp; Vector3 rayCamPos; Quaternion rayCamRot; float rayCamOrtho; bool rayValid; World rayWorld;
+        void InvalidateRay() => rayValid = false;
 
         void Awake() { I = this; mark = new GameObject("Marker").AddComponent<Marker>(); hoverMark = new GameObject("HoverMarker").AddComponent<Marker>(); mark.transform.SetParent(transform); hoverMark.transform.SetParent(transform); }
 
@@ -163,7 +165,9 @@ namespace Casino
         {
             UpdateFlashes(Time.deltaTime);
             if (Tycoon.VenueIntro.Playing || Tycoon.Narrator.ScenePlaying) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
-            var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
+            var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return;
+            if (rayWorld != W) { if (rayWorld) rayWorld.Changed -= InvalidateRay; rayWorld = W; if (rayWorld) rayWorld.Changed += InvalidateRay; rayValid = false; }
+            if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
             if (GroupActive && (!CanGroup || group.Exists(p => !p || !W.items.ContainsKey(p.data.id)))) ClearGroup(); if (copy != null && !CopyAsked) DropCopy();
             // tek eşyada çöp düğmesinin ikinci basışı da onaydır: arayüze tıklamak soruyu silmez
             if (asking && (m.leftButton.wasPressedThisFrame && !(GroupCount == 0 && Hud.I.PointerOverUI) || m.rightButton.wasPressedThisFrame || m.middleButton.wasPressedThisFrame ||
@@ -179,8 +183,24 @@ namespace Casino
 
         void Idle(Mouse m, bool ui, Vector2 mp, Ray ray)
         {
-            if (!GameMode.Building) { hoverMark.Hide(); mark.Hide(); if (GameMode.InNight) Night(m, ui, ray); return; }
-            PlacedItem over = null; if (!ui && !IsoCamera.I.Dragging && Physics.Raycast(ray, out var hit, 200)) over = hit.collider.GetComponent<PlacedItem>();
+            if (!GameMode.Building) { hoverMark.Hide(); mark.Hide(); rayValid = false; if (GameMode.InNight) Night(m, ui, ray); return; }
+            PlacedItem over = null;
+            if (!ui && !IsoCamera.I.Dragging)
+            {
+                var cam = Cam;
+                var tr = cam.transform;
+                if (!rayValid || (mp - rayMp).sqrMagnitude > .01f || tr.position != rayCamPos || tr.rotation != rayCamRot || cam.orthographicSize != rayCamOrtho)
+                {
+                    rayValid = true;
+                    rayMp = mp;
+                    rayCamPos = tr.position;
+                    rayCamRot = tr.rotation;
+                    rayCamOrtho = cam.orthographicSize;
+                    rayOver = Physics.Raycast(ray, out var hit, 200) ? hit.collider.GetComponent<PlacedItem>() : null;
+                }
+                over = rayOver;
+            }
+            else rayValid = false;
             if (GameMode.HouseEdge && Tycoon.TycoonHud.I && Tycoon.TycoonHud.I.Blocks) { if (GroupActive) Select(null); return; }
             if (CopyAsked) { hoverMark.Hide(); mark.Hide(); CopyInput(m, ui, mp); return; }
             if (CanGroup && GroupInput(m, ui, mp, ray, over)) return;
@@ -242,10 +262,13 @@ namespace Casino
         public const float SnapStep = .25f;
         public static float GridStep => GameMode.HouseEdge ? SnapStep : .5f;
         float gridStep;
+        internal bool GridVisible => grid && grid.activeSelf;
+        internal void StepGrid(bool on) => ShowGrid(on);
         void ShowGrid(bool on)
         {
             if (GameMode.HouseEdge && !snap) on = false;
-            var all = HallPlan.All(W.data); if (on && (!grid || gridFor != all || gridStep != GridStep))
+            if (!on) { if (grid && grid.activeSelf) grid.SetActive(false); return; }
+            var all = HallPlan.All(W.data); if (!grid || gridFor != all || gridStep != GridStep)
             {
                 if (grid) { Destroy(grid.GetComponent<MeshFilter>().sharedMesh); Destroy(grid); } gridStep = GridStep; gridFor = all; var v = new List<Vector3>(); var t = new List<int>(); void Line(float x0, float z0, float x1, float z1) { int o = v.Count; v.Add(new(x0, 0, z0)); v.Add(new(x0, 0, z1)); v.Add(new(x1, 0, z1)); v.Add(new(x1, 0, z0)); t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 }); }
                 float Half(int i) => GameMode.HouseEdge && i % 2 != 0 ? .0035f : .006f;
@@ -253,7 +276,7 @@ namespace Casino
                 for (int i = Mathf.CeilToInt(all.yMin / gridStep); i * gridStep <= all.yMax; i++) Line(all.xMin, i * gridStep - Half(i), all.xMax, i * gridStep + Half(i));
                 var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); grid = new GameObject("Grid"); grid.transform.SetParent(transform); grid.transform.position = Vector3.up * .015f; grid.AddComponent<MeshFilter>().sharedMesh = m; var mr = grid.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mats.Overlay; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var b = new MaterialPropertyBlock(); b.SetColor("_BaseColor", new Color(1, 1, 1, .13f)); mr.SetPropertyBlock(b);
             }
-            if (grid) grid.SetActive(on);
+            if (grid && !grid.activeSelf) grid.SetActive(true);
         }
 
         // ---------- eşya altındaki karelerin anlık parlaması (#821) ----------
@@ -360,6 +383,7 @@ namespace Casino
 
         void OnDestroy()
         {
+            if (rayWorld) rayWorld.Changed -= InvalidateRay;
             for (int i = 0; i < flashes.Count; i++)
             {
                 var m = flashes[i].mesh; if (!m) continue;

@@ -43,6 +43,8 @@ namespace Casino.Tycoon
         readonly Dictionary<Live, Pin> pins = new();
         readonly List<Live> gone = new();
         readonly List<Vector2> taken = new(); // bu karede ikonların durduğu yerler
+        readonly List<FloorSigns.PinEntry> entries = new();
+        readonly List<Live> lives = new();
 
         public static void Attach(TycoonHud hud, Events events, Game game)
         {
@@ -346,6 +348,8 @@ namespace Casino.Tycoon
 
         void DrawPins()
         {
+            if (events.Lives.Count == 0 && pins.Count == 0) return;
+
             gone.Clear();
             foreach (var e in pins.Keys)
                 if (!Contains(e)) gone.Add(e);
@@ -354,6 +358,7 @@ namespace Casino.Tycoon
                 pins[e].root.RemoveFromHierarchy();
                 pins.Remove(e);
             }
+            if (events.Lives.Count == 0) return;
 
             var cam = IsoCamera.I.cam;
             var size = layer.layout.size;
@@ -364,8 +369,8 @@ namespace Casino.Tycoon
             foreach (var pin in pins.Values)
                 pin.root.style.display = DisplayStyle.None;
 
-            var entries = new List<FloorSigns.PinEntry>();
-            var lives = new List<Live>();
+            entries.Clear();
+            lives.Clear();
             foreach (var e in events.Lives)
             {
                 if (e.Quiet) continue; // görevlisi hallediyor
@@ -396,6 +401,7 @@ namespace Casino.Tycoon
                 });
             }
 
+            if (entries.Count == 0) return;
             var clusters = FloorSigns.Cluster(entries);
             float ortho = IsoCamera.I && IsoCamera.I.cam ? IsoCamera.I.cam.orthographicSize : 8.2f;
             foreach (var cluster in clusters)
@@ -482,8 +488,13 @@ namespace Casino.Tycoon
 
         void DrawStrip()
         {
+            if (game.Phase != Phase.Night || events.Lives.Count == 0)
+            {
+                strip.style.display = DisplayStyle.None;
+                return;
+            }
             var picked = EventStrip.Pick(events.Lives);
-            if (game.Phase != Phase.Night || picked.shown.Count == 0)
+            if (picked.shown.Count == 0)
             {
                 strip.style.display = DisplayStyle.None;
                 return;
