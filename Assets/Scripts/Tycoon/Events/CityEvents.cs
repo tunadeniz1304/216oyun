@@ -48,7 +48,7 @@ namespace Casino.Tycoon
         public class Save
         {
             /// Etkinin geçerli olduğu gece, 0: yok.
-            public int slow, derby, holiday, screen, book, pressFrom, pressUntil;
+            public int slow, derby, holiday, screen, book, pressFrom, pressUntil, gala, spotlight;
             /// Deal, Shuttle ya da boş.
             public string hotel;
         }
@@ -66,7 +66,7 @@ namespace Casino.Tycoon
 
         public override void MovedIn()
         {
-            Data.slow = Data.derby = Data.holiday = Data.screen = Data.book = Data.pressFrom = Data.pressUntil = 0;
+            Data.slow = Data.derby = Data.holiday = Data.screen = Data.book = Data.pressFrom = Data.pressUntil = Data.gala = Data.spotlight = 0;
             Data.hotel = null;
         }
 
@@ -82,6 +82,8 @@ namespace Casino.Tycoon
             if (Data.holiday == G.Night) m.Times(Mod.Demand, CityTuning.HolidayDemandOn(G.Night), "Holiday");
             if (Data.slow == G.Night) m.Times(Mod.DrinkIncome, CityTuning.RefusedDrinks, "Tired staff");
             if (Data.pressFrom <= G.Night && G.Night <= Data.pressUntil) m.Times(Mod.Demand, CityTuning.InterviewDemand, "Interview");
+            if (Data.gala == G.Night) m.Times(Mod.Demand, 1.35f, "High-roller gala");
+            if (Data.spotlight == G.Night) m.Times(Mod.Demand, 1.25f, "Final spotlight");
             if (HotelTourists is var times && times > 1 && G.Venue != null)
             {
                 // otelden gelen, başkasının yerine değil onların üstüne gelir: karışımla birlikte toplam da büyür (Guests ile aynı kural)
@@ -363,6 +365,86 @@ namespace Casino.Tycoon
         public override Outcome Choose(string key)
         {
             City.Data.hotel = key;
+            return Outcome.Done;
+        }
+    }
+
+    /// 9.11 Yüksek bahisli gala (#1282): son 10 gecede sabit gelir, büyük gece düzenler ya da müdavimleri ağırlar.
+    public class LateGalaEvent : CardEvent
+    {
+        const int GalaCost = 2400;
+
+        public override string Id => "9.11";
+        public override string Default => "pass";
+        public override int MinTier => 3;
+        public override float Weight => 0;
+        public override bool Morning => true;
+
+        CityNights City => G.Find<CityNights>();
+        public override bool Prepare() => City != null;
+        public override int Cost(string key) => key == "host" ? GalaCost : 0;
+
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "host" => new[] { Change(Stat.Reputation, 3) },
+            "vip" => new[] { Change(Stat.Reputation, 2), Change(Stat.Trust, 1) },
+            _ => None
+        };
+
+        public override string Note(string key) => key == "host"
+            ? Forecast(ref City.Data.gala, 0, G.Night, 1.35f) : null;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "host")
+            {
+                City.Data.gala = G.Night;
+                G.Add(Stat.Reputation, 3, Text.title);
+            }
+            else if (key == "vip")
+            {
+                G.Add(Stat.Reputation, 2, Text.title);
+                G.Add(Stat.Trust, 1, Text.title);
+            }
+            return Outcome.Done;
+        }
+    }
+
+    /// 9.12 Final spot ışığı (#1282): son 10 gecede basın ilgisi.
+    public class FinalSpotlightEvent : CardEvent
+    {
+        const int PrivacyCost = 1800, SpotlightHeat = 8;
+
+        public override string Id => "9.12";
+        public override string Default => "decline";
+        public override int MinTier => 3;
+        public override float Weight => 0;
+        public override bool Morning => true;
+
+        CityNights City => G.Find<CityNights>();
+        public override bool Prepare() => City != null;
+        public override int Cost(string key) => key == "quiet" ? PrivacyCost : 0;
+
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "open" => new[] { Change(Stat.Heat, SpotlightHeat), Change(Stat.Reputation, 2) },
+            "quiet" => new[] { Change(Stat.Trust, 2) },
+            _ => new[] { Change(Stat.Reputation, -1) }
+        };
+
+        public override string Note(string key) => key == "open"
+            ? Forecast(ref City.Data.spotlight, 0, G.Night, 1.25f) : null;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "open")
+            {
+                City.Data.spotlight = G.Night;
+                G.Add(Stat.Heat, SpotlightHeat, Text.title);
+                G.Add(Stat.Reputation, 2, Text.title);
+            }
+            else if (key == "quiet") G.Add(Stat.Trust, 2, Text.title);
+            else G.Add(Stat.Reputation, -1, Text.title);
             return Outcome.Done;
         }
     }

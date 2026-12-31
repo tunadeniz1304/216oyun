@@ -199,7 +199,7 @@ namespace Casino.Tycoon
         public override Ico Icon => Ico.Drop;
         public override float IconHeight => 1.2f;
         public override float Seconds => BuildingNumbers.PipeSeconds;
-        public override float Chance => BuildingNumbers.PipeChance * G.Value(Renovation.PipeBurst);
+        public override float Chance => BuildingNumbers.PipeChance * G.Value(Renovation.PipeBurst) * (Rain.CurrentSeason(G) == Season.Winter ? 1.35f : 1f);
         public override Role[] Helpers => technician;
         public override Act Work => Act.Fix;
         public override float WorkSeconds => Wear.WorkSeconds(G);

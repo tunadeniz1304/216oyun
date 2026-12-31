@@ -52,8 +52,8 @@ namespace Casino.Tests
         public void Sailor_given_coffee_on_rainy_early_night_delays_raid_after_15_nights()
         {
             SetupNight(night: 4, cash: 500, sky: Sky.Rain);
-            Assert.IsTrue(events.Find("11.1").CanHappen());
-            Assert.IsTrue(events.Open("11.1"));
+            Assert.IsTrue(events.Find("13.1").CanHappen());
+            Assert.IsTrue(events.Open("13.1"));
             events.Pick("coffee");
             events.Continue();
 
@@ -79,7 +79,7 @@ namespace Casino.Tests
         public void Sailor_backdoor_opens_when_raid_card_is_forced()
         {
             SetupNight(night: 4, cash: 500, sky: Sky.Rain);
-            Assert.IsTrue(events.Open("11.1"));
+            Assert.IsTrue(events.Open("13.1"));
             events.Pick("coffee");
             events.Continue();
 
@@ -98,7 +98,7 @@ namespace Casino.Tests
         public void Sailor_turned_away_does_not_help_later()
         {
             SetupNight(night: 4, cash: 500, sky: Sky.Rain);
-            Assert.IsTrue(events.Open("11.1"));
+            Assert.IsTrue(events.Open("13.1"));
             events.Pick("turnaway");
             events.Continue();
 
@@ -115,7 +115,7 @@ namespace Casino.Tests
             var w2 = staff.ForceHire(Role.Guard);
             foreach (var w in staff.All) w.loyalty = 3;
 
-            Assert.IsTrue(events.Open("11.2"));
+            Assert.IsTrue(events.Open("13.2"));
             events.Pick("protect");
             events.Continue();
             Assert.Less(g.Cash, 1000);
@@ -124,7 +124,7 @@ namespace Casino.Tests
             // Kovma seçeneği ekibin kalanının sadakatini düşürür
             foreach (var w in staff.All) w.loyalty = 3;
             int beforeCount = staff.All.Count;
-            Assert.IsTrue(events.Open("11.2"));
+            Assert.IsTrue(events.Open("13.2"));
             events.Pick("fire");
             events.Continue();
             Assert.AreEqual(beforeCount - 1, staff.All.Count);
@@ -135,10 +135,10 @@ namespace Casino.Tests
         public void Last_chance_whale_arrives_when_cash_is_under_200()
         {
             SetupNight(night: 6, cash: 150);
-            Assert.IsTrue(events.Find("11.3").CanHappen());
+            Assert.IsTrue(events.Find("13.3").CanHappen());
             int beforeGuests = shift.Sim.Guests.Count;
 
-            Assert.IsTrue(events.Open("11.3"));
+            Assert.IsTrue(events.Open("13.3"));
             events.Pick("welcome");
             events.Continue();
 
@@ -155,8 +155,8 @@ namespace Casino.Tests
             debt.BorrowTonight(500);
             Assert.Greater(debt.Of(Lender.Shark).left, 0);
 
-            Assert.IsTrue(events.Find("11.4").CanHappen());
-            Assert.IsTrue(events.Open("11.4"));
+            Assert.IsTrue(events.Find("13.4").CanHappen());
+            Assert.IsTrue(events.Open("13.4"));
             events.Pick("accept");
             events.Continue();
 
@@ -173,7 +173,7 @@ namespace Casino.Tests
         public void Smuggler_refuse_reduces_demand_for_next_week()
         {
             SetupNight(night: 6, cash: 300);
-            Assert.IsTrue(events.Open("11.4"));
+            Assert.IsTrue(events.Open("13.4"));
             events.Pick("refuse");
             events.Continue();
 
@@ -188,7 +188,7 @@ namespace Casino.Tests
         public void Story_arcs_save_and_load_preserves_state()
         {
             SetupNight(night: 4, cash: 500, sky: Sky.Rain);
-            Assert.IsTrue(events.Open("11.1"));
+            Assert.IsTrue(events.Open("13.1"));
             events.Pick("coffee");
             events.Continue();
 

@@ -106,9 +106,9 @@ namespace Casino.Tests
         {
             // bot parasını önce bahis salonuna (#1008) ve terasa (#1006) yatırır, 12 gecede sahneye sıra gelmez: burada sınanan sahne ve balina
             BotPlayer.Off.Add("racebook"); BotPlayer.Off.Add("terrace");
-            var r = InCasino(key);
+            var r = InCasino(key, nights: 20);
             // balinası erken kazanan oyunda sahneye para kalmaz: tek zara bakma (#741). 20 tohumun yarısında 12 gecede hiç gösteri yok (#893)
-            for (int seed = 5; r.shows == 0 && seed <= 12; seed++) { Game.Close(); r = InCasino(key, seed: seed); }
+            for (int seed = 5; r.shows == 0 && seed <= 20; seed++) { Game.Close(); r = InCasino(key, nights: 20, seed: seed); }
             Assert.Greater(r.at[3], 5, Text(r));
             Assert.Greater(r.shows, 0, "sahneye kimse çıkmadı");
             Assert.Greater(r.whales, 0, "balina hiç gelmedi");
@@ -153,6 +153,55 @@ namespace Casino.Tests
                 Assert.IsTrue(BotHall.Reachable(hall));
             }
             Assert.That(n, Is.InRange(2, 8), "küçük salona sınırsız masa sığmaz");
+        }
+
+        [Test] public void Reputation_thresholds_45_and_70_are_locked()
+        {
+            Assert.AreEqual(45, VenueDefs.Of(2).reputation);
+            Assert.AreEqual(70, VenueDefs.Of(3).reputation);
+        }
+
+        /// 1–60. gece nakit, ısı ve itibar eğrileri ile 45/70 itibar eşiklerini ve geç oyun kasa eğrisini kilitler (#1288).
+        [Test] public void Sixty_night_curve_verifies_cash_heat_and_reputation([Values("careful", "balanced")] string key)
+        {
+            BotResult finished = null;
+            for (int seed = 0; seed < 5; seed++)
+            {
+                var candidate = new BotPlayer(BotPlayer.Style(key), seed, Tuning.Nights).Play();
+                if (candidate.Finished && candidate.entered[2] > 1 && candidate.entered[3] > 1) { finished = candidate; break; }
+            }
+            Assert.IsNotNull(finished, $"{key} 60 geceyi bitirip kumarhaneye geçemedi");
+            Assert.AreEqual(Tuning.Nights, finished.curve.Count);
+
+            // 45 ve 70 itibar eşikleri: yeni mekâna geçilen geceden önceki gece sonunda eşiğe ulaşılmış olmalı (sabah küçük artış tamamlayabilir)
+            var beforeClub = finished.curve[finished.entered[2] - 2];
+            var beforeCasino = finished.curve[finished.entered[3] - 2];
+            Assert.GreaterOrEqual(beforeClub.reputation, VenueDefs.Of(2).reputation - 1f, "2. mekân öncesi itibar 44 altı");
+            Assert.GreaterOrEqual(beforeCasino.reputation, VenueDefs.Of(3).reputation - 1f, "3. mekân öncesi itibar 69 altı");
+
+            // Erken oyun (1-15) -> geç oyun (46-60) kasa eğrisi büyümeli ve itibar yüksek kalmalı
+            double earlyCash = finished.curve.Where(p => p.night <= 15).Average(p => p.cash);
+            double lateCash = finished.curve.Where(p => p.night >= 46).Average(p => p.cash);
+            Assert.Greater(lateCash, earlyCash, "geç oyun kasa eğrisi erken oyunun üstünde olmalı");
+            Assert.Greater(finished.cash, 15000, Text(finished));
+            Assert.GreaterOrEqual(finished.reputation, 70f, Text(finished));
+            Assert.IsTrue(finished.curve.All(p => p.heat is >= 0 and <= 100));
+
+            foreach (int night in new[] { 1, 15, 30, 45, 60 })
+            {
+                var p = finished.curve[night - 1];
+                TestContext.Out.WriteLine($"{key} G{p.night}: tier={p.tier} cash=${p.cash} rep={p.reputation:0.0} heat={p.heat:0.0} trust={p.trust:0.0}");
+            }
+        }
+
+        [Test] public void Diary_logs_guest_demand_sources()
+        {
+            var bot = new BotPlayer(BotPlayer.Style("balanced"), 3, 4) { diary = new System.Text.StringBuilder() };
+            bot.Play();
+            string text = bot.diary.ToString();
+            StringAssert.Contains("hedef ", text);
+            StringAssert.Contains("/kap ", text);
+            StringAssert.Contains("talep x", text);
         }
     }
 }

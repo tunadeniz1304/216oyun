@@ -81,5 +81,26 @@ namespace Casino.Tests
         }
         [Test] public void Taking_a_table_away_at_night_stops_its_game() { var g = Hall(3, "hilo", 1); g.OpenNight(); for (int i = 0; i < 400; i++) g.Tick(.05f); var t = g.Find<NightShift>().Sim.Plan.tables[0]; int hands = t.hands; g.Venue.hall.items.Clear(); for (int i = 0; i < 40; i++) g.Tick(.05f); hands = t.hands; for (int i = 0; i < 600; i++) g.Tick(.05f); Assert.AreEqual(hands, t.hands); }
         [Test] public void An_unpaid_win_hurts_trust() { float with = 0, without = 0; for (int seed = 0; seed < 12; seed++) { var g = Hall(seed, "hilo", 1); Make.PlayNight(g); with += g.Get(Stat.Trust); g = Hall(seed, "hilo", 1); g.Add(Stat.Cash, -g.Cash, "x"); Make.PlayNight(g); Assert.GreaterOrEqual(g.Cash, 0); without += g.Get(Stat.Trust); } Assert.Less(without, with - 24); }
+
+        [Test] public void Trust_drop_empties_tables_and_upsets_guests()
+        {
+            var g = Hall(3, "hilo", 1);
+            Put(g, "barbut");
+            g.OpenNight();
+            var sim = g.Find<NightShift>().Sim;
+            for (int i = 0; i < 400; i++) g.Tick(.05f);
+            int seatedBefore = sim.Plan.tables.Sum(t => t.players.Count);
+            Assert.Greater(seatedBefore, 0, "masalarda oturan müşteri yok");
+
+            int reacted = 0;
+            sim.Distrusted += _ => reacted++;
+            g.Add(Stat.Trust, -15, "Test");
+            g.Tick(.05f);
+
+            Assert.Greater(reacted, 0, "güven düşüşünde tepki veren müşteri olmadı");
+            Assert.Greater(sim.DistrustReacted, 0);
+            int seatedAfter = sim.Plan.tables.Sum(t => t.players.Count);
+            Assert.Less(seatedAfter, seatedBefore, "güven düşünce masalardan kalkan olmadı");
+        }
     }
 }

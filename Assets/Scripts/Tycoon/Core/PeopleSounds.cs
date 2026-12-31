@@ -131,6 +131,13 @@ namespace Casino.Tycoon
             }
             Dance(g, crowd);
             if (Ready("murmur", now) && Rooms.Area(RoomKind.Stage) is { } stage && g.Find<RoomVisits>()?.Watching > 1) Ask("murmur", new Vector3(stage.center.x, 0, stage.center.y), false);
+            else if (Ready("murmur", now) && g.Trust == TrustLevel.Low)
+            {
+                Agent best = null; float most = 0;
+                foreach (var a in crowd.all)
+                    if (a && a.role == Role.Guest && !Outside(a) && !a.wantsOut && near(a.transform.position) is var d && d > most) (best, most) = (a, d);
+                if (best) Ask("murmur", best.transform.position, false, .9f);
+            }
             Speak(now);
 
             if (seen.Count <= crowd.all.Count + 20) return;

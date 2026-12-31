@@ -78,7 +78,7 @@ namespace Casino.Tycoon
     /// 11.1 Erken yağmurlu gecede ıslak bir denizci gelir: $10 kahve ver ya da kov. 15 gece sonra kurtuluşa döner.
     public class WetSailorEvent : CardEvent
     {
-        public override string Id => "11.1";
+        public override string Id => "13.1";
         public override string Default => "turnaway";
         public override int Cooldown => 999;
 
@@ -107,7 +107,7 @@ namespace Casino.Tycoon
     /// 11.2 Çalışanın borçluları kapıya dayanır: kasadan ödeyip koru (sadakat artar) ya da kov (ekibin sadakati düşer).
     public class StaffDebtorsEvent : CardEvent
     {
-        public override string Id => "11.2";
+        public override string Id => "13.2";
         public override string Default => "fire";
         public override int Cooldown => 10;
 
@@ -160,7 +160,7 @@ namespace Casino.Tycoon
     /// 11.3 Nakit $200 altındayken eski bir müdavim yüksek bahisli ama riskli bir balina getirir.
     public class LastChanceWhaleEvent : CardEvent
     {
-        public override string Id => "11.3";
+        public override string Id => "13.3";
         public override string Default => "refuse";
         public override float Weight => 1.5f;
         public override int Cooldown => 12;
@@ -189,7 +189,7 @@ namespace Casino.Tycoon
     /// 11.4 Nakit sıkışıkken kaçakçı peşin $2,000 karşılığı arka odada masa ister: kabul edersen borç kapanır ama ısı ve müşteri kaybı kalıcı olur; reddedersen adamları 1 hafta müşteri kaçırır.
     public class SmugglerOfferEvent : CardEvent
     {
-        public override string Id => "11.4";
+        public override string Id => "13.4";
         public override string Default => "refuse";
         public override int Cooldown => 15;
 

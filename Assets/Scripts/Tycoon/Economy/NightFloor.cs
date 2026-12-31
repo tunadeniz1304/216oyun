@@ -34,14 +34,15 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered; rounder = null; unpaidTold = false;
+            trustToastAt = 0; trustMurmurAt = 6;
             ClearTable(); cooldown.Clear(); toasts.Clear();
             derby = G.Find<CityNights>() is { DerbyTonight: true } city && (city.HasTv || city.TakesBets) ? city : null;
             nextMatch = 12;
             Cheer.NoticedTable = Gather;
             if (Sim == null) return;
-            Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left; Sim.Rounded += Rounded;
+            Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left; Sim.Rounded += Rounded; Sim.Distrusted += Distrusted;
         }
-        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); ClearTable(); cooldown.Clear(); toasts.Clear(); }
+        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); ClearTable(); cooldown.Clear(); toasts.Clear(); trustToastAt = 0; trustMurmurAt = 0; }
 
         /// F1: "Big win" sırayla üç kademeyi gösterir.
         WinTier nextWin;
@@ -109,7 +110,7 @@ namespace Casino.Tycoon
             else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);
             else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
-        void Cheered(Agent a) { Icon(a, Ico.Coin); Sfx.Play("win"); if (rounder != null && BodyOf(rounder) == a) roundAt = Mathf.Min(roundAt, G.Clock + RoundAfter); }
+        void Cheered(Agent a) { Icon(a, Ico.Coin); if (G.Find<Whales>()?.WillLook(a) != true) Sfx.Play("win"); if (rounder != null && BodyOf(rounder) == a) roundAt = Mathf.Min(roundAt, G.Clock + RoundAfter); }
         public override void Tick(float dt)
         {
             if (spectators.Count > 0) WatchTable(dt);
@@ -120,6 +121,32 @@ namespace Casino.Tycoon
             NextPour();
             NextToast();
             if (rounder != null && G.Clock >= roundAt) NextRound();
+            if (G.Trust == TrustLevel.Low && Sim != null && G.Clock >= trustMurmurAt && bodies.Count > 0) LowTrustFloor();
+        }
+        float trustToastAt, trustMurmurAt;
+        void Distrusted(Guest g)
+        {
+            if (Hidden) return;
+            if (BodyOf(g) is { } a)
+            {
+                if (a.Using && g.why == Leave.None) a.StandUp();
+                a.body.Play(Gesture.Lose, HallCheer.SmallSeconds);
+                Icon(a, g.why == Leave.Angry ? Ico.Fist : Ico.Sad);
+                Sfx.At("murmur", a.transform.position, .45f);
+                Sfx.At("sigh", a.transform.position, .4f, PeopleSounds.Grumble);
+            }
+            if (Hud.I && G.Clock >= trustToastAt) { trustToastAt = G.Clock + 10f; Hud.I.Toast("Guests are losing trust."); }
+        }
+        void LowTrustFloor()
+        {
+            trustMurmurAt = G.Clock + Random.Range(7f, 11f);
+            Agent pick = null; int n = 0;
+            foreach (var a in bodies.Values)
+                if (a && !a.Unborn && !a.wantsOut && a.body.Doing == Gesture.None && Random.Range(0, ++n) == 0) pick = a;
+            if (!pick) return;
+            pick.body.Play(Gesture.Lose, HallCheer.SmallSeconds);
+            Icon(pick, Ico.Sad);
+            Sfx.At("murmur", pick.transform.position, .36f);
         }
         /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
         void Show(PlacedItem item, int gain, bool now = true) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (!now || Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }

@@ -606,6 +606,7 @@ namespace Casino.Tycoon
             m.Row("Room rent", () => Lang.Money(Due));
             m.Row("Well placed rooms", () => string.Join(", ", System.Array.FindAll(new[] { RoomKind.Bar, RoomKind.Vault, RoomKind.Toilet }, PlaceActive)) is { Length: > 0 } s ? s : "None");
             if (Tier > 0) m.Row("Room price scale", () => $"x{Lang.Dec(RoomDefs.PriceScale[Mathf.Clamp(Tier - 1, 0, RoomDefs.PriceScale.Length - 1)], "0.#")}");
+            m.Button("Open Rooms", () => { m.Toggle(); TycoonHud.I.Press("Rooms"); });
             m.Button("Own the building (no rent)", () => G.Find<Building>()?.BuyBuilding());
         }
     }

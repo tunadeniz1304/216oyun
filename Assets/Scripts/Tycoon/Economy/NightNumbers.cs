@@ -105,6 +105,9 @@ namespace Casino.Tycoon
         /// 0: güven yeterli, 1: hiç yok.
         public static float Distrust(float trust) => Math.Clamp((Tuning.TrustLow - trust) / Tuning.TrustLow, 0, 1);
         public static float TrustDemand(float trust) => 1 - DistrustFewer * Distrust(trust);
+        /// Gece içinde güven en az bu kadar düşünce salondaki masalardan kalkanlar ve tepkiler başlar.
+        public const float TrustDropMin = 1f, TrustDropMoodHit = 12f;
+        public const int TrustDropLeaveMax = 4;
 
         // ---------- karaya çıkan tayfa (#915) ----------
         /// Kaç denizci gelir? Gazetedeki "Sailors are ashore" satırı doğruysa kapıdan peş peşe girerler, sayılar öneri.
@@ -160,6 +163,6 @@ namespace Casino.Tycoon
         public static float DrinkPrice(int tier) => DrinkPrices[At(tier)];
 
         // ---------- gece sonu ----------
-        public const float ReputationStep = 8.5f, TrustPerPoint = .2f, TrustMost = 3, TrustBigWin = .5f, TrustBigWinMost = 1, TrustNotPaid = 4, TrustNotPaidMost = 16;
+        public const float ReputationStep = 8.5f, TrustPerPoint = .1f, TrustMost = 1.5f, TrustBigWin = .2f, TrustBigWinMost = .5f, TrustHighDamp = .5f, TrustNotPaid = 4, TrustNotPaidMost = 16;
     }
 }

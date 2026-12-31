@@ -418,9 +418,17 @@ namespace Casino.Tycoon
         public override void Solved(Live e)
         {
             if (!G.Find<Police>().Lucky("robbery", Block(G))) Rob(true);
-            else G.Find<SecurityNotes>()?.Repelled();
+            else { G.Find<SecurityNotes>()?.Repelled(); RepelledEffect(e); }
             G.Find<Memories>()?.Remember(Memories.Robbery);
             Leave();
+        }
+
+        /// Soygun önlenince olumlu ses ve kısa görsel parıltı (#1280).
+        void RepelledEffect(Live e)
+        {
+            Sfx.Play("win");
+            var at = robber ? robber.transform.position : e != null ? e.At : Vector3.zero;
+            Effects.Show(Spark.Star, at + Vector3.up * 1.4f, 1.3f);
         }
         public override void Missed(Live e)
         {

@@ -85,6 +85,12 @@ namespace Casino.Tycoon
         public const float RaidReputation = -8, RaidGuests = .5f, CrowdDemand = 1.4f;
         public const int CrowdHeat = 10;
 
+        // 8.9 liderlik sonrası rakiplerin ortak kampanyası (#1287)
+        public const int CoalitionNights = 3, CoalitionUndercutTrust = 2;
+        public const float CoalitionDemand = .82f, CoalitionCounterDemand = 1.08f, CoalitionCounterAppeal = -2f;
+        public const float CoalitionUndercutDemand = 1.05f, CoalitionUndercutEdge = .88f;
+        public static readonly int[] CoalitionCounter = { 250, 1100, 5200 };
+
         // ---------- patronun ziyareti (#833), öneri ----------
         /// İlk ziyaret bu gece ya da bir sonraki. Sonra her VisitEvery gecede bir, VisitSpread kadar oynar: ara 8-10 gece.
         public const int VisitFirst = 8, VisitEvery = 9, VisitSpread = 2;
@@ -190,6 +196,8 @@ namespace Casino.Tycoon
             public int defendUntil;
             /// Rakiplerde çalışan eski krupiyelerimiz, en eskiden (#840).
             public List<FormerDealer> dealers = new();
+            /// Liderlik sonrası rakiplerin ortak kampanyası (#1287).
+            public int coalitionUntil, coalitionCounterNight, coalitionUndercutNight;
         }
 
         /// Bu gece bütün oyunların kasa payı kaçla çarpılır? Gecenin planı okur (NightShift).
@@ -279,6 +287,7 @@ namespace Casino.Tycoon
         {
             RefundCampaign();
             Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = Data.cutNight = Data.showNight = Data.campaignNight = 0;
+            Data.coalitionUntil = Data.coalitionCounterNight = Data.coalitionUndercutNight = 0;
             Data.campaignPaid = 0;
             Data.campaignHeat = 0;
             Data.defendUntil = G.Venue?.tier >= RivalNumbers.DefendTier ? G.Night + RivalNumbers.DefendNights - 1 : 0;
@@ -369,6 +378,13 @@ namespace Casino.Tycoon
             if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, G.Venue?.tier == 1 ? "Free tea next door" : "Free drinks at Liman");
             if (Data.crowdNight == G.Night) m.Times(Mod.Demand, RivalNumbers.CrowdDemand, "Police at the rival");
             if (Data.showNight == G.Night) m.Times(Mod.Demand, RivalNumbers.ShowDemand, "Show at the rival");
+            if (Data.coalitionCounterNight == G.Night) m.Times(Mod.Demand, RivalNumbers.CoalitionCounterDemand, "Counter campaign");
+            else if (Data.coalitionUndercutNight == G.Night)
+            {
+                m.Times(Mod.Demand, RivalNumbers.CoalitionUndercutDemand, "Fair table odds");
+                m.Times(EdgeTimes, RivalNumbers.CoalitionUndercutEdge, "Fair table odds");
+            }
+            else if (Data.coalitionUntil >= G.Night) m.Times(Mod.Demand, RivalNumbers.CoalitionDemand, "Rivals' joint campaign");
             if (Data.cutNight != G.Night) return;
             m.Times(Mod.Demand, RivalNumbers.CutDemand, "Lower prices");
             m.Times(EdgeTimes, RivalNumbers.CutEdge, "Lower prices");
@@ -680,6 +696,12 @@ namespace Casino.Tycoon
                 m.Row(w.name + " feels", () => Of(d).Feeling.ToString(), ("Hostile", () => Remember(d, false)), ("Cold", () => Of(d).feeling = 0), ("Friendly", () => Remember(d, true)));
             }
             m.Button("Ranking now", Rank);
+            m.Button("Become #1 in standing", () =>
+            {
+                int top = Active.Count == 0 ? 0 : Active.Max(r => r.Week);
+                while (OurWeek <= top) Keep(Data.ourDays, top - OurWeek + 100);
+                Rank();
+            });
             m.Button("Adverts tonight, free", () => Data.campaignNight = G.Night);
             m.Button("Put a rival up for sale", () =>
             {
