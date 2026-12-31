@@ -322,6 +322,7 @@ namespace Casino
                 c.Add(p);
                 c.Add(Text(Lang.T(Mats.FloorNames[i]), "card-name"));
                 Values(c, () => Tycoon.Decor.FloorEffectText(i), "Per tile");
+                c.Add(Text(Tycoon.Decor.FloorEffectText(i), "card-fx-note"));
                 int price = Tycoon.Decor.FloorPrice(i, tier); prices[c] = price;
                 c.Add(Text(Lang.Money(price), "card-price"));
                 c.RegisterCallback<PointerEnterEvent>(_ =>
@@ -350,6 +351,7 @@ namespace Casino
                 c.Add(p);
                 c.Add(Text(Tycoon.Decor.WallName(i), "card-name"));
                 Values(c, () => Tycoon.Decor.WallEffectText(i), "Per piece");
+                c.Add(Text(Tycoon.Decor.WallEffectText(i), "card-fx-note"));
                 prices[c] = unit;
                 c.Add(Text(Lang.Money(unit), "card-price"));
                 c.RegisterCallback<PointerEnterEvent>(_ =>
@@ -430,6 +432,7 @@ namespace Casino
         {
             var data = d.NewData();
             Values(card, () => Tycoon.VenueStats.Effects(data), CardSeats(data), true);
+            if (Tycoon.ItemShop.BehaviorLine(data) is { Length: > 0 } beh) card.Add(Text(beh, "card-fx-note"));
             card.RegisterCallback<PointerEnterEvent>(_ => Peek(card, d));
             card.RegisterCallback<PointerLeaveEvent>(_ => Peek(null, null));
         }
@@ -591,6 +594,9 @@ namespace Casino
             string title = wall ? Tycoon.Decor.WallName(color) : Lang.T(Mats.FloorNames[floor]);
             Head(title, () => { Tycoon.Decorating.Stop(); Refresh(); });
             side.Add(Text(wall ? Tycoon.Decor.WallDetail(color) : Tycoon.Decor.FloorDetail(floor), "decor-detail"));
+            side.Add(Text("Appeal draws guests, Comfort raises mood.", "decor-detail"));
+            int stars = Tycoon.VenueStats.StyleStars();
+            if (stars > 0) side.Add(Text($"Decor style: {stars}/{Tycoon.VenueStats.MaxStyleStars} stars (+{Mathf.RoundToInt((Tycoon.VenueStats.StyleFactor() - 1) * 100)}% VIPs)", "decor-note"));
             if (!wall && !Tycoon.Renovation.Has(Tycoon.RenovationKind.Floor)) Need(Tycoon.RenovationKind.Floor, "Loose boards need");
             if (wall && !Tycoon.Decor.PaintShows(W.data)) Need(Tycoon.RenovationKind.Paint, "Outer walls need");
             Group("Apply to all");

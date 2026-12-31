@@ -2,7 +2,7 @@
 .kit-show { padding: 26px 30px; align-items: flex-start; }
 .kit-show-row { flex-direction: row; align-items: center; margin-bottom: 18px; }
 .kit-show-row > * { margin-right: 14px; justify-content: center; align-items: center; }
-.kit-show-text { font-size: 20px; margin: 0; padding: 0; }
+.kit-show-text { font-size: 20px; margin: 0; padding: 0; color: var(--text); }
 .kit-show-capsule { width: 130px; height: 48px; }
 .kit-show-card { width: 140px; height: 96px; }
 .kit-show-button { width: 200px; height: 60px; justify-content: center; align-items: center; }
