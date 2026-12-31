@@ -1,6 +1,6 @@
 /* Duraklat menüsü ve ayarlar (PauseMenu). */
 
-.ps-box { padding: 24px 44px 20px 44px; background-color: var(--slate); border-width: var(--line); border-right-width: 5px; border-bottom-width: 5px; border-color: var(--ink); border-radius: 0px; }
+.ps-box { padding: 24px 44px 20px 44px; background-color: var(--slate); border-width: var(--line); border-color: var(--edge); border-radius: var(--radius-large); }
 .ps-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 56px; color: var(--text); letter-spacing: 6px; margin: 0 0 20px 0; padding: 0; }
 .ps-note { max-width: 380px; font-size: 18px; color: var(--text-soft); margin: 4px 0 8px 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
 
@@ -8,22 +8,22 @@
 .ps-row { min-height: 60px; }
 .ps-value { width: 150px; -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; margin: 0; padding: 0; color: var(--text); -unity-text-align: middle-center; }
 .ps-tabs { margin-bottom: 6px; }
-.ps-tabs .tab { padding: 0 18px; margin-right: 6px; background-color: var(--card); border-width: 2px; border-color: var(--ink); }
+.ps-tabs .tab { padding: 0 18px; margin-right: 6px; background-color: var(--card); }
 .ps-tabs .tab:hover { background-color: var(--slate-light); }
-.ps-tabs .tab.on, .ps-tabs .tab.on:hover { background-color: var(--buy); color: var(--white); }
+.ps-tabs .tab.on, .ps-tabs .tab.on:hover { background-color: var(--amber); }
 .ps-list { height: 440px; }
 /* Controls: tuş listesi. Alttaki satır ne olduğunu söyler, liste onun boyu kadar kısalır. */
 .ps-keys .ps-list { height: 404px; }
 .ps-keys .ps-row { min-height: 54px; }
-.ps-group { font-size: 18px; color: var(--buy); margin: 12px 0 2px 0; padding: 0; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.ps-group { font-size: 18px; color: var(--amber); margin: 12px 0 2px 0; padding: 0; }
 .ps-keynote { height: 36px; font-size: 18px; color: var(--text-soft); margin: 0; padding: 0; -unity-text-align: middle-left; white-space: normal; }
 .btn.ps-key { width: 142px; height: var(--press); margin: 0 0 0 8px; padding: 0; }
 .ps-key .hint-text { color: var(--text); }
 .ps-key.empty .hint-text { color: var(--text-soft); }
-.btn.ps-key.on { background-color: var(--buy); border-color: var(--ink); }
-.ps-key.on .hint-text { color: var(--white); }
+.btn.ps-key.on { background-color: var(--amber); border-color: var(--amber); }
+.ps-key.on .hint-text { color: var(--ink); }
 .btn.ps-reset { margin-right: 12px; padding: 10px 18px; }
 .btn.ps-choice { width: 126px; height: 42px; margin: 0 0 0 8px; padding: 0; }
 .btn.ps-choice.short { width: 72px; }
 .ps-choice .hint-text { color: var(--text); }
-.ps-choice.on .hint-text { color: var(--white); }
+.ps-choice.on .hint-text { color: var(--ink); }

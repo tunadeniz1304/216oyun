@@ -125,14 +125,11 @@ namespace Casino.Tycoon
         {
             acts[text] = act;
             bool rail = text != "Last night";
-            var b = Hud.Btn(rail ? null : icon, rail ? GaugeInfo.RailName(text) : null, act, rail ? null : text, rail ? "he-menu he-tile" : "he-menu he-last-btn he-mini");
+            var b = Hud.Btn(icon, rail ? GaugeInfo.RailName(text) : null, act, rail ? null : text, rail ? "he-menu he-tile" : "he-menu he-last-btn he-mini");
             b.name = text;
             if (rail)
             {
-                var ico = new Icon(icon, 26, true);
-                ico.style.width = ico.style.height = StyleKeyword.Null;
-                ico.AddToClassList("he-tile-ico");
-                b.Insert(0, ico);
+                var ico = b.Q<Icon>(); ico.style.width = ico.style.height = StyleKeyword.Null; ico.AddToClassList("he-tile-ico");
                 b.Add(badges[text] = Hud.Text("", "he-badge")); Show(badges[text], false);
                 int place = GaugeInfo.RailPlace(text), at = 0;
                 while (at < menu.childCount && GaugeInfo.RailPlace(menu[at].name) <= place) at++;
@@ -261,16 +258,16 @@ namespace Casino.Tycoon
             }
             static Label State(Label value) { var l = Hud.Text("", "he-state"); value.parent.Add(l); return l; }
 
-            nightBox = Capsule("g-night", new Icon(Ico.Moon, 38, true), out night); nightState = State(night);
-            Capsule("g-cash", new Icon(Ico.Coin, 38, true), out cash);
-            Capsule("g-rep", new Icon(Ico.Star, 38, true), out rep);
+            nightBox = Capsule("g-night", new Icon(Ico.Moon, 38), out night); nightState = State(night);
+            Capsule("g-cash", new Icon(Ico.Coin, 38), out cash);
+            Capsule("g-rep", new Icon(Ico.Star, 38), out rep);
             var heatBox = Capsule("g-heat", siren = new Siren(), out heat); heatState = State(heat);
             var bar = Box("he-heat", heatBox[1]);
             heatParts = new VisualElement[GaugeInfo.HeatParts.Length];
             for (int i = 0; i < heatParts.Length; i++) heatParts[i] = Box("he-heat-fill hp" + i, Box("he-heat-part", bar));
             Capsule("g-joy", joyFace = new FaceGlyph(24), out joy);
             Capsule("g-trust", trustScale = new ScaleGlyph(24), out trust);
-            var guestsBox = Capsule("g-guests", new Icon(Ico.People, 38, true), out guests);
+            var guestsBox = Capsule("g-guests", new Icon(Ico.People, 38), out guests);
 
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
             Explain(GaugeBoxOf(Stat.Cash), Stat.Cash, "Cash: the money in your till. Winners are paid from it, and robbers want it.");
@@ -485,7 +482,6 @@ namespace Casino.Tycoon
                 badgeCache[key] = (text, kind);
                 bool show = !string.IsNullOrEmpty(text);
                 Show(b, show);
-                b.parent?.EnableInClassList("has-warn", show && kind == "warn");
                 if (!show) return;
                 b.text = text;
                 b.EnableInClassList("warn", kind == "warn");
@@ -676,9 +672,9 @@ namespace Casino.Tycoon
 #endif
         }
 
-        /// Yüz ve terazi gazete kâğıdı üstünde durur: çuha yeşili, kehribar, kırmızı mühür ve mürekkep siyahı (#1304).
-        public static Color FaceColour(int mood) => mood == 0 ? new Color32(0xB9, 0x2B, 0x27, 0xFF) : mood == 2 ? new Color32(0x1D, 0x4E, 0x3E, 0xFF) : new Color32(0x8C, 0x5A, 0x08, 0xFF);
-        public static Color ScaleColour(TrustLevel level) => level == TrustLevel.Low ? new Color32(0xB9, 0x2B, 0x27, 0xFF) : level == TrustLevel.High ? new Color32(0x1D, 0x4E, 0x3E, 0xFF) : new Color32(0x12, 0x12, 0x12, 0xFF);
+        /// Yüz ve terazi koyu yeşil çubukta durur: renkleri zeminden en az 3 kat açık (#818).
+        public static Color FaceColour(int mood) => mood == 0 ? new Color32(0xF0, 0x7F, 0x86, 0xFF) : mood == 2 ? new Color32(0x86, 0xD0, 0x97, 0xFF) : new Color32(0xF0, 0xBE, 0x55, 0xFF);
+        public static Color ScaleColour(TrustLevel level) => level == TrustLevel.Low ? new Color32(0xF0, 0x7F, 0x86, 0xFF) : level == TrustLevel.High ? new Color32(0xF0, 0xBE, 0x55, 0xFF) : new Color32(0xF6, 0xED, 0xD9, 0xFF);
 
         // ---------- özel gösterge çizimleri (Icon enum'una dokunmadan) ----------
         /// Memnuniyet için üç yüz: üzgün (<60), düz (60-78), gülen (>78).
@@ -699,7 +695,7 @@ namespace Casino.Tycoon
                 float s = contentRect.width / 24f;
                 Vector2 V(float x, float y) => new(x * s, y * s);
                 Color face = FaceColour(mood);
-                Color ink = new Color32(0xF2, 0xED, 0xE2, 0xFF);
+                Color ink = new Color32(0x1B, 0x24, 0x2E, 0xFF);
                 p.fillColor = face; p.BeginPath(); p.Arc(V(12, 12), 10f * s, 0, 360); p.Fill();
                 p.strokeColor = ink; p.fillColor = ink; p.lineWidth = 1.9f * s; p.lineCap = LineCap.Round;
                 p.BeginPath(); p.Arc(V(8.5f, 9.5f), 1.45f * s, 0, 360); p.Fill();

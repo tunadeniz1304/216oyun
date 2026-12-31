@@ -1,6 +1,6 @@
 .bo-title {
     font-size: 18px;
-    color: var(--amber-deep);
+    color: var(--amber);
     margin-bottom: 2px;
 }
 

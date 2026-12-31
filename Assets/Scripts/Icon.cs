@@ -48,14 +48,12 @@ namespace Casino
         public static void ClearCache() => TextureCache.Clear();
 
         Ico kind;
-        readonly bool forceLine;
         public Ico Kind { get => kind; set { kind = value; ApplyVisual(); } }
         public bool Uses3D { get; private set; }
 
-        public Icon(Ico k, float size = 26, bool line = false)
+        public Icon(Ico k, float size = 26)
         {
             kind = k;
-            forceLine = line;
             style.width = size;
             style.height = size;
             style.flexShrink = 0;
@@ -66,7 +64,7 @@ namespace Casino
 
         public void ApplyVisual()
         {
-            var tex = forceLine ? null : TextureOf(kind);
+            var tex = TextureOf(kind);
             Uses3D = tex != null;
             EnableInClassList("ico-3d", Uses3D);
             EnableInClassList("ico-line", !Uses3D);
@@ -153,24 +151,7 @@ namespace Casino
                 case Ico.Badge: p.BeginPath(); p.MoveTo(V(12, 2.5f)); p.LineTo(V(20, 5.5f)); p.BezierCurveTo(V(20.5f, 14), V(17, 19), V(12, 21.5f)); p.BezierCurveTo(V(7, 19), V(3.5f, 14), V(4, 5.5f)); p.ClosePath(); p.Stroke(); F(12, 6.5f, 13.4f, 10, 17, 10.3f, 14.3f, 12.6f, 15.2f, 16.2f, 12, 14.3f, 8.8f, 16.2f, 9.7f, 12.6f, 7, 10.3f, 10.6f, 10); break;
                 case Ico.Star: F(11, 4, 13.6f, 10.2f, 20.3f, 10.7f, 15.2f, 15.1f, 16.8f, 21.6f, 11, 18.1f, 5.2f, 21.6f, 6.8f, 15.1f, 1.7f, 10.7f, 8.4f, 10.2f); L(19.5f, 2, 19.5f, 7); L(17, 4.5f, 22, 4.5f); break;
                 case Ico.Queue: C(4.5f, 8, 2.6f); Body(4.5f, 18, 3.4f); C(12, 8, 2.6f); Body(12, 18, 3.4f); C(19.5f, 8, 2.6f); Body(19.5f, 18, 3.4f); L(2, 21.5f, 22, 21.5f); break;
-                case Ico.Alarm: case Ico.SirenOff: case Ico.SirenAmber: Body(12, 17, 6.5f); F(4, 18.5f, 20, 18.5f, 20, 21.5f, 4, 21.5f); L(12, 3, 12, 6.5f); L(3.5f, 8, 6, 10); L(20.5f, 8, 18, 10); break;
-                case Ico.Map: L(3, 5, 9, 3, 15, 5, 21, 3, 21, 19, 15, 21, 9, 19, 3, 21, 3, 5); L(9, 3, 9, 19); L(15, 5, 15, 21); break;
-                case Ico.Bank: L(3, 9, 12, 3, 21, 9, 3, 9); L(5, 9, 5, 18); L(9.5f, 9, 9.5f, 18); L(14.5f, 9, 14.5f, 18); L(19, 9, 19, 18); L(3, 18, 21, 18); L(2, 21, 22, 21); break;
-                case Ico.Cup: L(7, 4, 17, 4, 15.5f, 13, 8.5f, 13, 7, 4); L(7, 6, 4, 6, 4, 10, 7.5f, 10.5f); L(17, 6, 20, 6, 20, 10, 16.5f, 10.5f); L(12, 13, 12, 18); L(8, 20, 16, 20); break;
-                case Ico.Cap: L(5, 14, 19, 14, 19, 19, 5, 19, 5, 14); L(7, 14, 8, 7, 16, 7, 17, 14); break;
-                case Ico.Venue: L(4, 10, 12, 4, 20, 10, 20, 20, 4, 20, 4, 10); L(9.5f, 20, 9.5f, 14, 14.5f, 14, 14.5f, 20); break;
-                case Ico.Chart: L(4, 4, 4, 20, 20, 20); L(7, 16, 11, 11, 15, 13.5f, 19.5f, 7); break;
-                case Ico.Tables: L(4, 10, 20, 10, 20, 14, 4, 14, 4, 10); L(7, 14, 7, 20); L(17, 14, 17, 20); break;
-                case Ico.Machines: L(6, 4, 18, 4, 18, 20, 6, 20, 6, 4); L(9, 8, 15, 8, 15, 12, 9, 12, 9, 8); L(18, 9, 21, 9, 21, 6); break;
-                case Ico.Seating: L(6, 4, 6, 13, 18, 13, 18, 4); L(6, 13, 6, 20); L(18, 13, 18, 20); L(4, 11, 6, 11); L(18, 11, 20, 11); break;
-                case Ico.Till: L(4, 13, 20, 13, 20, 20, 4, 20, 4, 13); L(6, 13, 7, 6, 17, 6, 18, 13); L(10, 9.5f, 14, 9.5f); break;
-                case Ico.Stage: L(3, 17, 21, 17, 21, 20, 3, 20, 3, 17); L(12, 6, 12, 17); C(12, 5, 2); break;
-                case Ico.Plant: L(8, 14, 16, 14, 15, 20, 9, 20, 8, 14); L(12, 14, 12, 6); L(12, 10, 7, 7); L(12, 9, 17, 6); break;
-                case Ico.Frame: L(4, 5, 20, 5, 20, 19, 4, 19, 4, 5); L(7, 16, 11, 11, 14, 14, 17, 10, 17, 16); break;
-                case Ico.Camera: L(3, 8, 15, 8, 15, 16, 3, 16, 3, 8); L(15, 11, 21, 8, 21, 16, 15, 13); break;
-                case Ico.Floor: L(3, 12, 12, 6, 21, 12, 12, 18, 3, 12); L(7.5f, 9, 16.5f, 15); L(16.5f, 9, 7.5f, 15); break;
-                case Ico.Paint: L(5, 5, 15, 5, 15, 10, 5, 10, 5, 5); L(15, 7.5f, 19, 7.5f, 19, 13, 12, 13, 12, 20); break;
-                case Ico.Carton: L(4, 8, 12, 4, 20, 8, 20, 16, 12, 20, 4, 16, 4, 8); L(4, 8, 12, 12, 20, 8); L(12, 12, 12, 20); break;
+                case Ico.Alarm: Body(12, 17, 6.5f); F(4, 18.5f, 20, 18.5f, 20, 21.5f, 4, 21.5f); L(12, 3, 12, 6.5f); L(3.5f, 8, 6, 10); L(20.5f, 8, 18, 10); break;
             }
         }
     }
