@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino
 {
-    internal enum CarKind { OldSedan, Taxi, Bus, Van, Compact, Coupe, Luxury, Limo }
+    internal enum CarKind { OldSedan, Taxi, Bus, Van, Compact, Coupe, Luxury, Limo, Police }
 
     internal static class CarShapes
     {
@@ -18,7 +18,8 @@ namespace Casino
             (2.1f, 1.02f, -.68f, .7f, .17f),
             (2.55f, 1.16f, -.86f, .84f, .18f),
             (2.95f, 1.12f, -.98f, .96f, .2f),
-            (3.7f, 1.12f, -1.32f, 1.3f, .2f)
+            (3.7f, 1.12f, -1.32f, 1.3f, .2f),
+            (2.6f, 1.08f, -.84f, .84f, .19f)
         };
         internal static (float length, float width, float front, float rear, float radius) Size(CarKind kind) => sizes[(int)kind];
 
@@ -45,6 +46,7 @@ namespace Casino
         {
             if (kind == CarKind.Limo) paint = Pal.Black;
             if (kind == CarKind.Taxi) paint = Pal.Yellow;
+            if (kind == CarKind.Police) paint = Pal.CarBlue;
             if (!bodies.TryGetValue((kind, paint), out var body) || !body.mesh)
             {
                 var k = new MeshKit();
@@ -99,13 +101,13 @@ namespace Casino
             var d = Size(kind);
             float w = d.width, l = d.length, end = l / 2;
             bool bus = kind == CarKind.Bus, van = kind == CarKind.Van, coupe = kind == CarKind.Coupe;
-            bool old = kind == CarKind.OldSedan, limo = kind == CarKind.Limo, luxury = kind == CarKind.Luxury;
+            bool old = kind == CarKind.OldSedan, limo = kind == CarKind.Limo, luxury = kind == CarKind.Luxury, police = kind == CarKind.Police;
             Pal trim = bus && paint == Pal.Cream ? Pal.Teal : Pal.Cream;
             float belt = bus ? .86f : van ? .68f : coupe ? .44f : .55f;
             void Box(float y, float z, float width, float height, float depth, Pal color, float bevel = 0, float x = 0)
                 => k.Box(new Vector3(x, y, z), new Vector3(width, height, depth), color, bevel);
 
-            Box((belt + .16f) / 2, 0, w, belt - .16f, l - .06f, paint, parked ? 0 : .055f);
+            Box((belt + .16f) / 2, 0, w, belt - .16f, l - .06f, police ? Pal.White : paint, parked ? 0 : .055f);
             if (van)
             {
                 Box(.93f, .47f, w, .96f, 1.76f, paint, parked ? 0 : .04f);
@@ -133,6 +135,15 @@ namespace Casino
                         for (int i = 0; i < 8; i++)
                             for (int j = 0; j < 2; j++)
                                 Box(.39f + j * .06f, (i - 3.5f) * .09f, w + .01f, .06f, .09f, (i + j) % 2 == 0 ? Pal.Black : Pal.White);
+                }
+                if (police)
+                {
+                    var previous = k.S;
+                    if (!parked) k.S = Sub.Glow;
+                    Box(belt + h + .1f, z - .04f, .28f, .1f, .14f, parked ? Pal.Red : Pal.GlowRed, 0, -.16f);
+                    Box(belt + h + .1f, z - .04f, .28f, .1f, .14f, parked ? Pal.Blue : Pal.GlowBlue, 0, .16f);
+                    k.S = previous;
+                    Box(.42f, 0, w + .01f, .11f, .96f, Pal.CarBlue);
                 }
             }
 

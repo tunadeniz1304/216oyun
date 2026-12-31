@@ -30,6 +30,15 @@ namespace Casino
             { float ph = 0; clips["siren"] = Make(1.7f, (t, _) => { ph += (760 + 260 * Mathf.Sin(t * 7.4f)) / 44100f; return Mathf.Sin(2 * Mathf.PI * ph) * .13f * Mathf.Clamp01(t * 12) * Mathf.Clamp01((1.7f - t) * 3); }); }
             clips["ring"] = Make(1.15f, (t, _) => { float u = t < .5f ? t : t - .62f; return u is > 0 and < .5f ? (Mathf.Sin(2 * Mathf.PI * 1180 * t) + .7f * Mathf.Sin(2 * Mathf.PI * 1480 * t)) * .11f * (.55f + .45f * Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 21 * t))) * Mathf.Clamp01(u * 60) * Mathf.Clamp01((.5f - u) * 14) : 0; }); // çevirmeli telefon: iki kısa zil
             clips["no"] = Make(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14)); clips["click"] = Make(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
+            // 1980'ler çift tonlu taksi korna ikazı: iki kısa bip (#1266)
+            clips["horn"] = Make(.44f, (t, _) =>
+            {
+                float u = t < .14f ? t : t >= .22f ? t - .22f : -1f;
+                if (u < 0f) return 0f;
+                float dur = t < .14f ? .14f : .22f;
+                float env = Mathf.Clamp01(u * 90f) * Mathf.Clamp01((dur - u) * 45f);
+                return (Mathf.Sin(2 * Mathf.PI * 415 * t) * .6f + Mathf.Sin(2 * Mathf.PI * 523 * t) * .45f) * .16f * env;
+            });
         }
         // ---------- kayıtlı sesler ----------
         readonly Dictionary<string, AudioClip[]> takes = new();
@@ -49,7 +58,7 @@ namespace Casino
             Are(SoundPart.Tables, "pool foosball airhockey arcade pinball");
             Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave chime cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap ooh walk step vinyl cheer engine talk vip gull ferry firstcar");
             Are(SoundPart.Crowd, "cloche curtain revolving thud aquarium");
-            Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
+            Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear horn");
             Are(SoundPart.Warnings, "crate gunshot glassbreak sledgehammer");
             Are(SoundPart.Crowd, "canary");
         }

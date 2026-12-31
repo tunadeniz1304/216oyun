@@ -227,5 +227,31 @@ namespace Casino.Tests
                 Assert.IsTrue(s.snowFight.HasValue, v.name);
             }
         }
+
+        [Test] public void Taxi_stand_vip_fleet_and_laundromat_match_venue_tiers()
+        {
+            foreach (string model in new[] { "taxistand", "taxi_parked", "vip_sedan", "vip_limo", "laundromat" })
+            {
+                var loaded = ModelFile.Get(model);
+                Assert.IsNotNull(loaded, model);
+                Assert.Greater(loaded.corners.Length, 100, model);
+            }
+            var harbor = Make(District.Harbor, VenueDefs.Of(1).hall().room.w, VenueDefs.Of(1).hall().room.d);
+            Assert.IsFalse(harbor.taxiStand.HasValue);
+            Assert.IsFalse(harbor.laundromat.HasValue);
+            Assert.IsFalse(harbor.hasVipFleet);
+
+            var market = Make(District.Market, VenueDefs.Of(2).hall().room.w, VenueDefs.Of(2).hall().room.d);
+            Assert.IsTrue(market.taxiStand.HasValue);
+            Assert.IsTrue(market.taxiCab.HasValue);
+            Assert.IsTrue(market.laundromat.HasValue);
+            Assert.IsFalse(market.hasVipFleet);
+
+            var coast = Make(District.Coast, VenueDefs.Of(3).hall().room.w, VenueDefs.Of(3).hall().room.d);
+            Assert.IsTrue(coast.taxiStand.HasValue);
+            Assert.IsTrue(coast.taxiCab.HasValue);
+            Assert.IsFalse(coast.laundromat.HasValue);
+            Assert.IsTrue(coast.hasVipFleet);
+        }
     }
 }

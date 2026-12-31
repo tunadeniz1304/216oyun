@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Tabelanın ampulleri bu kadar saniyede yer değiştirir. Yavaş: göz yormasın.
         const float Blink = .9f, Off = .22f;
 
-        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, width, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
+        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, width, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special, police, hornWarned; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
         class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size, aside; public bool carries, faint; public Material cloth, skin; }
 
@@ -71,6 +71,8 @@ namespace Casino.Tycoon
                 finally { Random.state = dice; }
             }
             if (site.iskembeci is { } iskembe) l.BuildIskembeci(iskembe);
+            if (site.laundromat is { } laundry) l.BuildLaundromat(laundry);
+            if (site.taxiCab is { } cab) l.BuildTaxiStandFX(cab);
             if (site.snowFight is { } fight)
             {
                 try { Random.InitState(1265); l.BuildSnowFight(fight.a, fight.b); }
@@ -234,6 +236,83 @@ namespace Casino.Tycoon
             youths[target].DuckSnowball(clock + target * 1.1f, Mathf.Sin(u * Mathf.PI));
         }
 
+        // ---------- 2. mekân Çamaşırcı ve Taksi Durağı Korna İkazı (#1266) ----------
+        Light laundromatLight, taxiHornLight;
+        float hornTimer;
+        bool pendingPolice;
+        public int HornCount { get; private set; }
+        public bool HasLaundromatLight => laundromatLight != null;
+        public bool HasPoliceCar => rides.Exists(r => r.police);
+
+        void BuildLaundromat(Vector3 at)
+        {
+            var l = new GameObject("LaundromatLight").AddComponent<Light>();
+            l.transform.SetParent(transform, false);
+            l.transform.localPosition = at + new Vector3(0, 1.9f, -1.35f);
+            l.type = LightType.Point;
+            l.color = Palette.Get(Pal.GlowWarm);
+            l.range = 5.6f;
+            l.intensity = 0;
+            l.shadows = LightShadows.None;
+            laundromatLight = l;
+        }
+
+        void BuildTaxiStandFX(Vector3 cabAt)
+        {
+            var l = new GameObject("TaxiHornLight").AddComponent<Light>();
+            l.transform.SetParent(transform, false);
+            l.transform.localPosition = cabAt + new Vector3(0, 1.1f, -1.45f);
+            l.type = LightType.Point;
+            l.color = Palette.Get(Pal.GlowWarm);
+            l.range = 4.2f;
+            l.intensity = 0;
+            l.shadows = LightShadows.None;
+            taxiHornLight = l;
+        }
+
+        /// F1 ve testler: 2. mekânda sokak başından polis arabası gönderir ve taksi korna ikazını tetikler.
+        public void TriggerPolicePatrol()
+        {
+            if (site.road == null || site.road.turns) return;
+            pendingPolice = true;
+            AddCar(0);
+            if (!HasPoliceCar)
+            {
+                // Yol doluysa bile doğrudan sokak başında polis aracı göster
+                var r = NewRide(CarKind.Police, Pal.CarBlue, 0, 0);
+                r.t.name = "PoliceCar";
+                r.v = Cruise;
+                r.police = true;
+                r.sound = EngineSound.On(r.t, .5f);
+                rides.Add(r);
+                Place(r);
+                pendingPolice = false;
+            }
+            StepPoliceHorn(0);
+        }
+
+        void StepPoliceHorn(float dt)
+        {
+            if (site.road != null && !site.road.turns && site.taxiCab != null)
+            {
+                foreach (var r in rides)
+                {
+                    if (!r.police || r.hornWarned || r.s > 6f) continue;
+                    r.hornWarned = true;
+                    hornTimer = 1.6f;
+                    HornCount++;
+                    Sfx.Play("horn");
+                    break;
+                }
+            }
+            if (hornTimer > 0) hornTimer = Mathf.Max(0, hornTimer - dt);
+            if (taxiHornLight)
+            {
+                bool flash = hornTimer > 0 && Mathf.Repeat(hornTimer * 6f, 1f) < .5f;
+                taxiHornLight.intensity = flash ? 5.5f : 0f;
+            }
+        }
+
         // ---------- kulüp meydanı ----------
         internal Transform Kiosk { get; private set; }
         Mesh kioskMesh;
@@ -388,8 +467,10 @@ namespace Casino.Tycoon
         {
             bool limo = pendingLimo, vip = !limo && pendingVip && clock >= vipAfter;
             var district = site.road.turns ? District.Coast : District.Market;
+            bool cop = !limo && !vip && !site.road.turns && (pendingPolice || passing > 0 && passing % 4 == 0);
             var (kind, paintColor) = CarShapes.Pick(district, passing, vip: vip);
             if (limo) (kind, paintColor) = (CarKind.Limo, Pal.Black);
+            else if (cop) (kind, paintColor) = (CarKind.Police, Pal.CarBlue);
             var size = CarShapes.Size(kind);
             int side = site.road.turns ? 0 : vip ? 1 : 1 - lane;
             float start = along * Length;
@@ -398,15 +479,17 @@ namespace Casino.Tycoon
             lane = side;
             if (limo) pendingLimo = false;
             else if (vip) { pendingVip = false; vips++; }
+            else if (cop) { pendingPolice = false; passing++; }
             else passing++;
             if (vip || limo) vipAfter = clock + 12;
-            SpawnCar(kind, paintColor, start, site.road.turns || vip, limo || vip);
+            SpawnCar(kind, paintColor, start, site.road.turns || vip, limo || vip, cop);
         }
 
-        void SpawnCar(CarKind kind, Pal paintColor, float start, bool stop, bool special)
+        void SpawnCar(CarKind kind, Pal paintColor, float start, bool stop, bool special, bool police = false)
         {
             var r = NewRide(kind, paintColor, lane, start);
-            (r.v, r.stop, r.special) = (Cruise, stop, special);
+            (r.v, r.stop, r.special, r.police) = (Cruise, stop, special, police);
+            if (police) r.t.name = "PoliceCar";
             r.sound = EngineSound.On(r.t, .45f);
             rides.Add(r);
             Place(r);
@@ -658,6 +741,7 @@ namespace Casino.Tycoon
                 foreach (var g in gulls) Fly(g, dt);
                 StepSteam();
                 StepSnowFight();
+                StepPoliceHorn(dt);
             }
             else if (snowFightRoot) StepSnowFight();
         }
@@ -681,6 +765,7 @@ namespace Casino.Tycoon
             if (people) { people.SetColor(Base, paint.GetColor(Base)); people.SetColor(Emission, paint.GetColor(Emission)); }
             shine.SetColor(Base, now * (night * 1.7f * (.55f + .3f * Mathf.Sin(clock * 2.3f) + .15f * Mathf.Sin(clock * 5.1f))));
             if (iskembeciLight) iskembeciLight.intensity = Mathf.Max(night, dawn * .9f) * (2.6f + .22f * Mathf.Sin(clock * 4.3f));
+            if (laundromatLight) laundromatLight.intensity = Mathf.Max(night, dawn * .7f) * 2.4f;
         }
     }
 }
