@@ -31,6 +31,7 @@ namespace Casino.Tests
             var table = Catalog.Get("blackjack").NewData();
             table.id = g.Venue.hall.nextId++;
             g.Venue.hall.items.Add(table);
+            staff.Assign(staff.ForceHire(Role.Dealer), table.id);
         }
 
         [Test]
@@ -153,18 +154,23 @@ namespace Casino.Tests
             Assert.IsTrue(g.OpenNight());
             var live = events.Start("7.5");
             Assert.IsNotNull(live);
-            Assert.IsNotNull(live.item);
+            Assert.Greater(live.item, 0);
+            var target = g.Venue.hall.items.Find(i => i.id == live.item);
+            Assert.IsNotNull(target);
 
             // Durdurulursa masa sağlam kalır
-            events.Solve(live);
-            Assert.IsFalse(live.item.broken);
+            staff.ForceHire(Role.Guard);
+            events.Attend(live);
+            g.Tick(live.what.WorkSeconds + 1f);
+            Assert.IsFalse(target.broken);
             Assert.AreEqual(1, g.CountOf("fights"));
 
             // Kaçırılırsa masa kırılır
             var live2 = events.Start("7.5");
             Assert.IsNotNull(live2);
-            events.Miss(live2);
-            Assert.IsTrue(live2.item.broken);
+            var target2 = g.Venue.hall.items.Find(i => i.id == live2.item);
+            g.Tick(MafiaNumbers.SledgehammerSeconds + 1f);
+            Assert.IsTrue(target2.broken);
         }
 
         [TestCase("mafiacar")]

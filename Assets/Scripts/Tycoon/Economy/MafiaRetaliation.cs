@@ -54,7 +54,7 @@ namespace Casino.Tycoon
             public int sledgehammerCount;
         }
 
-        public override int Order => 15;
+        public override int Order => 25; // Events (20) PlanDay sonrasında çalışsın
 
         public bool DriveByActive { get; private set; }
         public bool ShutterClosed { get; private set; }
@@ -131,10 +131,8 @@ namespace Casino.Tycoon
             ShutterClosed = false;
             lightsCutByUs = false;
             scheduledAt = -1f;
-            if (Data.aftermathPending && !G.Skipping)
-            {
-                G.Find<Events>()?.Open("7.4");
-            }
+            if (Data.aftermathPending && !G.Skipping && G.Find<Events>() is { } ev && !ev.Data.waiting.Contains("7.4"))
+                ev.Data.waiting.Add("7.4");
         }
 
         public override void NightStart()
@@ -330,7 +328,7 @@ namespace Casino.Tycoon
         {
             var target = FindTarget();
             if (target == null) return false;
-            e.item = target;
+            e.item = target.id;
 
             if (World.I && Crowd.I && World.I.items.TryGetValue(target.id, out var placed))
             {
@@ -366,7 +364,7 @@ namespace Casino.Tycoon
         public override void Missed(Live e)
         {
             if (!G.Skipping) Sfx.Play("sledgehammer");
-            if (e.item != null) e.item.broken = true;
+            if (G.Venue?.hall?.items.Find(i => i.id == e.item) is { } target) target.broken = true;
             MafiaRetaliation.DuckCrowd(2.5f);
             G.Add(Stat.Satisfaction, -MafiaNumbers.SledgehammerSatisfactionLoss, "Sledgehammer attack");
             G.Add(Stat.Heat, MafiaNumbers.SledgehammerHeat, "Sledgehammer attack");
