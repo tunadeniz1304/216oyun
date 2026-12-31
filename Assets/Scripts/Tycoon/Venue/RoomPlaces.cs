@@ -98,7 +98,12 @@ namespace Casino.Tycoon
 
         class Mark { public RoomPlace place; public MeshRenderer fill, rim; public Mesh a, b; }
         readonly List<Mark> marks = new();
-        Rooms rooms; MaterialPropertyBlock paint; string drawn; Vector2 pressAt; Mark press;
+        Rooms rooms; MaterialPropertyBlock paint; Vector2 pressAt; Mark press;
+        bool drawnShow, dirty;
+        int drawnOnSaleCount;
+        float drawnW, drawnD;
+        readonly List<string> drawnWorks = new();
+        readonly List<(string room, float x, float z, float w)> drawnRooms = new();
 
         /// Şu an salonda görünen yerler.
         public IEnumerable<RoomPlace> Shown => marks.Select(m => m.place);
@@ -113,7 +118,7 @@ namespace Casino.Tycoon
             return v;
         }
         World heard;
-        void Again() => drawn = null; // duvardaki eşya odanın yerini değiştirebilir
+        void Again() => dirty = true; // duvardaki eşya odanın yerini değiştirebilir
         void Awake() => paint = new MaterialPropertyBlock();
         void OnDestroy() { if (heard) heard.Changed -= Again; Clear(); }
 
@@ -129,8 +134,18 @@ namespace Casino.Tycoon
             var b = BuildController.I;
             bool show = rooms.PlacesOpen && World.I && World.I.data == Game.I?.Venue?.hall && b && !Decorating.On && !VenueIntro.Playing && !Narrator.ScenePlaying && !PhotoMode.On;
             if (heard != World.I) { if (heard) heard.Changed -= Again; heard = World.I; if (heard) heard.Changed += Again; }
-            string key = show ? Key() : "";
-            if (key != drawn) { drawn = key; Clear(); if (show) foreach (var p in Rooms.Places()) marks.Add(Make(p)); }
+            if (!show)
+            {
+                if (drawnShow) { drawnShow = false; dirty = false; Clear(); }
+                return;
+            }
+            var hall = Game.I.Venue.hall;
+            if (!SameState(hall))
+            {
+                SaveState(hall);
+                Clear();
+                foreach (var p in Rooms.Places()) marks.Add(Make(p));
+            }
             if (marks.Count == 0) return;
 
             var m = Mouse.current;
@@ -146,10 +161,35 @@ namespace Casino.Tycoon
             press = null;
         }
 
-        static string Key()
+        bool SameState(LayoutData l)
         {
-            var l = Game.I.Venue.hall;
-            return $"{Rooms.OnSale.Count} {l.room.w} {l.room.d} {string.Join(",", l.works)} " + string.Join(" ", l.rooms.Select(z => $"{z.room}{z.x:0.00}{z.z:0.00}{z.w:0.00}"));
+            if (dirty || !drawnShow) return false;
+            if (drawnOnSaleCount != Rooms.OnSale.Count || drawnW != l.room.w || drawnD != l.room.d) return false;
+            if (drawnWorks.Count != l.works.Count || drawnRooms.Count != l.rooms.Count) return false;
+            for (int i = 0; i < l.works.Count; i++) if (l.works[i] != drawnWorks[i]) return false;
+            for (int i = 0; i < l.rooms.Count; i++)
+            {
+                var a = l.rooms[i]; var b = drawnRooms[i];
+                if (a.room != b.room || Mathf.Abs(a.x - b.x) >= .005f || Mathf.Abs(a.z - b.z) >= .005f || Mathf.Abs(a.w - b.w) >= .005f) return false;
+            }
+            return true;
+        }
+
+        void SaveState(LayoutData l)
+        {
+            drawnShow = true;
+            dirty = false;
+            drawnOnSaleCount = Rooms.OnSale.Count;
+            drawnW = l.room.w;
+            drawnD = l.room.d;
+            drawnWorks.Clear();
+            for (int i = 0; i < l.works.Count; i++) drawnWorks.Add(l.works[i]);
+            drawnRooms.Clear();
+            for (int i = 0; i < l.rooms.Count; i++)
+            {
+                var z = l.rooms[i];
+                drawnRooms.Add((z.room, z.x, z.z, z.w));
+            }
         }
 
         /// Işının değdiği boş yer. Önünde eşya varsa eşya seçilir.
@@ -169,7 +209,8 @@ namespace Casino.Tycoon
             for (float y = .1f; y < top; y += .1f)
             {
                 var q = p + up * y; var at = new Vector2(q.x, q.z);
-                if (HallPlan.Hall(l).Contains(at) || l.rooms.Exists(z => HallPlan.Of(z).Contains(at))) return true;
+                if (HallPlan.Hall(l).Contains(at)) return true;
+                for (int i = 0; i < l.rooms.Count; i++) if (HallPlan.Of(l.rooms[i]).Contains(at)) return true;
             }
             return false;
         }

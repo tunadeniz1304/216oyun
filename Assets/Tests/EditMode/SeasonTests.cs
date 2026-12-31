@@ -13,10 +13,10 @@ namespace Casino.Tests
         readonly List<GameObject> made = new();
         bool lessRain;
 
-        [SetUp] public void Up() { lessRain = Settings.LessRain; Settings.LessRain = false; Rain.Force = null; }
+        [SetUp] public void Up() { lessRain = Settings.LessRain; Settings.LessRain = false; Rain.Force = null; Rain.ForceSeason = null; }
         [TearDown] public void Down()
         {
-            Settings.LessRain = lessRain; Rain.Force = null;
+            Settings.LessRain = lessRain; Rain.Force = null; Rain.ForceSeason = null;
             foreach (var g in made) if (g) Object.DestroyImmediate(g);
             made.Clear();
             Game.Close();
@@ -223,6 +223,28 @@ namespace Casino.Tests
             for (int i = 1; i < d.Length; i++) step = Mathf.Max(step, Mathf.Abs(d[i] - d[i - 1]));
             Assert.LessOrEqual(Mathf.Abs(d[0] - d[^1]), step, "dikiş tıklaması");
             Assert.Less(Rain.SnowVolume, Rain.MaxVolume, "karlı gece yağmurdan sessizdir");
+        }
+
+        [Test] public void Seasons_shift_demand_guest_mix_drinks_and_event_odds()
+        {
+            var g = Make.Day(new Guests(), new Events(new DrunkEvent(), new PipeEvent()));
+            Rain.ForceSeason = Season.Winter;
+            float winterDemand = g.Value(Mod.Demand), winterTourist = g.Value(Guests.PullOf(GuestType.Tourist)), winterGambler = g.Value(Guests.PullOf(GuestType.Gambler)), winterDrink = g.Value(Mod.DrinkIncome);
+            float winterPipe = ((InstantEvent)g.Find<Events>().Find("2.5")).Chance;
+            float winterDrunk = ((InstantEvent)g.Find<Events>().Find("1.1")).Chance;
+
+            Rain.ForceSeason = Season.Summer;
+            float summerDemand = g.Value(Mod.Demand), summerTourist = g.Value(Guests.PullOf(GuestType.Tourist)), summerGambler = g.Value(Guests.PullOf(GuestType.Gambler)), summerDrink = g.Value(Mod.DrinkIncome);
+            float summerPipe = ((InstantEvent)g.Find<Events>().Find("2.5")).Chance;
+            float summerDrunk = ((InstantEvent)g.Find<Events>().Find("1.1")).Chance;
+
+            Assert.Greater(summerDemand, winterDemand);
+            Assert.Greater(summerTourist, winterTourist);
+            Assert.Greater(winterGambler, summerGambler);
+            Assert.Greater(winterDrink, 1f);
+            Assert.Greater(summerDrink, 1f);
+            Assert.Greater(winterPipe, summerPipe);
+            Assert.Greater(summerDrunk, winterDrunk);
         }
     }
 }

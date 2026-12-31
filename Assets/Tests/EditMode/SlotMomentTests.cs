@@ -232,5 +232,14 @@ namespace Casino.Tests
             Assert.AreEqual(slot.seats[^1].spec.pos.x, lamp.transform.localPosition.x, .001f);
             Assert.Less(lamp.range, 2);
         }
+
+        [Test] public void Pot_sign_clears_wall_molding_and_uses_glow_for_all_digits()
+        {
+            Assert.Less(PotNumbers.WallY, World.WallH - PotNumbers.Height / 2 - .4f);
+            Assert.Greater(PotNumbers.WallOut, PotNumbers.Gap);
+            var mesh = PotSign.MakeNumber(6187).ToMesh("JackpotNumber", out var subs);
+            try { CollectionAssert.AreEqual(new[] { (int)Sub.Glow }, subs); }
+            finally { Object.DestroyImmediate(mesh); }
+        }
     }
 }
