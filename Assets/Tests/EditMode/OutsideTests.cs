@@ -20,6 +20,7 @@ namespace Casino.Tests
         }
         [TearDown] public void Down()
         {
+            Rain.Force = null; StreetLife.ForceSnowFight = null; Surroundings.ForceStep = null;
             Game.Close(); GameMode.OldMenu = false; foreach (var o in made) if (o) Object.DestroyImmediate(o); made.Clear();
             Object.DestroyImmediate(crowd.gameObject); Object.DestroyImmediate(world.gameObject); (World.I, Crowd.I, IsoCamera.I) = (oldWorld, oldCrowd, oldCam);
         }
@@ -115,6 +116,38 @@ namespace Casino.Tests
         [Test] public void The_street_never_touches_the_games_dice()
         {
             Random.InitState(5); float want = Random.value; Random.InitState(5); var life = Life(District.Market); for (int i = 0; i < 400; i++) life.Step(.05f); Assert.AreEqual(want, Random.value);
+        }
+
+        [Test] public void Harbor_has_steaming_lit_iskembeci()
+        {
+            var model = ModelFile.Get("iskembeci");
+            Assert.IsNotNull(model);
+            Assert.Greater(model.corners.Length, 100);
+            var life = Life(District.Harbor);
+            Assert.IsTrue(life.HasIskembeciLight);
+            Assert.Greater(life.SteamCount, 0);
+            Assert.IsEmpty(life.GetComponentsInChildren<Collider>(true));
+            Assert.IsEmpty(life.GetComponentsInChildren<Agent>(true));
+        }
+
+        [Test] public void Snowball_youths_only_play_in_winter()
+        {
+            foreach (var d in new[] { District.Harbor, District.Market, District.Coast })
+            {
+                Rain.Force = Sky.Clear;
+                var life = Life(d);
+                life.Step(.1f);
+                Assert.IsFalse(life.SnowFightActive, d + ": yazın kartopu oynamazlar");
+
+                Rain.Force = Sky.Snow;
+                life.Step(.1f);
+                Assert.IsTrue(life.SnowFightActive, d + ": kışın kartopu oynarlar");
+                var p0 = life.SnowballPos;
+                life.Step(.25f);
+                Assert.Greater((life.SnowballPos - p0).magnitude, .1f, d + ": kartopu hareket etmiyor");
+                Assert.IsEmpty(life.GetComponentsInChildren<Collider>(true));
+                Assert.IsEmpty(life.GetComponentsInChildren<Agent>(true));
+            }
         }
     }
 }

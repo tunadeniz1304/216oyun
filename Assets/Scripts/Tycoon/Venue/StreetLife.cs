@@ -70,12 +70,21 @@ namespace Casino.Tycoon
                 try { Random.InitState(997); l.BuildPlaza(site.plaza); }
                 finally { Random.state = dice; }
             }
+            if (site.iskembeci is { } iskembe) l.BuildIskembeci(iskembe);
+            if (site.snowFight is { } fight)
+            {
+                try { Random.InitState(1265); l.BuildSnowFight(fight.a, fight.b); }
+                finally { Random.state = dice; }
+            }
             if (!Application.isPlaying) while (l.spawned < Walkers) l.SpawnWalker();
             return l;
         }
         void OnDestroy()
         {
             if (kioskMesh) Kill(kioskMesh);
+            if (steamMesh) Kill(steamMesh);
+            if (steamMat) Kill(steamMat);
+            if (snowballMesh) Kill(snowballMesh);
             for (int i = spawned; i < walkers.Count; i++)
                 if (walkers[i].look.figure != null) PersonCast.Leave(walkers[i].look.figure);
             foreach (var m in new[] { bulbs[0], bulbs[1], shine, people }) if (m) Kill(m);
@@ -100,6 +109,129 @@ namespace Casino.Tycoon
             var all = r.sharedMaterials;
             for (int i = 0; i < all.Length; i++) all[i] = all[i] == Mats.Of(Sub.Glow) ? light : mat;
             r.sharedMaterials = all;
+        }
+
+        // ---------- 1. mekân Sabahçı İşkembeci (#1265) ----------
+        Light iskembeciLight;
+        Mesh steamMesh;
+        Material steamMat;
+        MaterialPropertyBlock steamBlock;
+        readonly List<(Transform t, Vector3 origin, float phase, float drift, float height, float scale)> steam = new();
+        internal int SteamCount => steam.Count;
+        internal bool HasIskembeciLight => iskembeciLight != null;
+
+        void BuildIskembeci(Vector3 at)
+        {
+            var l = new GameObject("IskembeciLight").AddComponent<Light>();
+            l.transform.SetParent(transform, false);
+            l.transform.localPosition = at + new Vector3(1.1f, 1.85f, 0);
+            l.type = LightType.Point;
+            l.color = Palette.Get(Pal.GlowWarm);
+            l.range = 5.4f;
+            l.intensity = 0;
+            l.shadows = LightShadows.None;
+            iskembeciLight = l;
+
+            var kit = new MeshKit();
+            kit.Ellipsoid(Vector3.zero, Vector3.one * .11f, Pal.Cream, 7, 5);
+            steamMesh = kit.ToMesh("SteamPuff", out _);
+            steamMat = Instantiate(Resources.Load<Material>("Mats/BackdropSoft"));
+            steamBlock = new MaterialPropertyBlock();
+
+            // Bakır kazan (+x: 1.105, +y: 1.35, +z: .48) ve baca (-x: .35, +y: 3.48, -z: .85)
+            var pot = at + new Vector3(1.105f, 1.35f, .48f);
+            for (int i = 0; i < 5; i++) SpawnPuff(pot, i / 5f, (i % 2 == 0 ? 1 : -1) * .08f, .95f, .85f);
+            var chimney = at + new Vector3(-.35f, 3.48f, -.85f);
+            for (int i = 0; i < 3; i++) SpawnPuff(chimney, i / 3f + .15f, .12f, 1.45f, 1.25f);
+            StepSteam();
+
+            void SpawnPuff(Vector3 origin, float phase, float drift, float height, float scale)
+            {
+                var g = new GameObject("SteamPuff");
+                g.transform.SetParent(transform, false);
+                g.AddComponent<MeshFilter>().sharedMesh = steamMesh;
+                var r = g.AddComponent<MeshRenderer>();
+                (r.sharedMaterial, r.shadowCastingMode, r.receiveShadows) = (steamMat, UnityEngine.Rendering.ShadowCastingMode.Off, false);
+                steam.Add((g.transform, origin, phase, drift, height, scale));
+            }
+        }
+
+        void StepSteam()
+        {
+            if (steam.Count == 0) return;
+            var baseCol = paint.GetColor(Base);
+            var emit = paint.GetColor(Emission);
+            for (int i = 0; i < steam.Count; i++)
+            {
+                var (t, origin, phase, drift, height, scale) = steam[i];
+                float u = Mathf.Repeat(clock * .38f + phase, 1f);
+                t.localPosition = origin + new Vector3(Mathf.Sin(u * Mathf.PI * 2 + phase * 6) * .08f + drift * u, u * height, Mathf.Cos(u * Mathf.PI * 1.5f + phase * 4) * .06f);
+                t.localScale = Vector3.one * (scale * (.55f + u * 1.45f));
+                float a = Mathf.Sin(u * Mathf.PI) * .42f;
+                steamBlock.SetColor(Base, new Color(baseCol.r, baseCol.g, baseCol.b, a));
+                steamBlock.SetColor(Emission, emit);
+                t.GetComponent<MeshRenderer>().SetPropertyBlock(steamBlock);
+            }
+        }
+
+        // ---------- kışın kartopu oynayan gençler (#1265) ----------
+        public static bool? ForceSnowFight;
+        GameObject snowFightRoot;
+        PersonBody[] youths;
+        Vector3[] youthAt;
+        Transform snowball;
+        Mesh snowballMesh;
+        internal bool SnowFightActive => snowFightRoot && snowFightRoot.activeSelf;
+        internal Vector3 SnowballPos => snowball ? snowball.position : Vector3.zero;
+
+        void BuildSnowFight(Vector3 a, Vector3 b)
+        {
+            snowFightRoot = new GameObject("SnowFight");
+            snowFightRoot.transform.SetParent(transform, false);
+            youths = new PersonBody[2];
+            youthAt = new[] { a, b };
+            float h = World.I.data.people.height * .82f;
+            for (int i = 0; i < 2; i++)
+            {
+                var body = youths[i] = new GameObject("Youth" + (i + 1)).AddComponent<PersonBody>();
+                body.transform.SetParent(snowFightRoot.transform, false);
+                body.transform.localPosition = youthAt[i];
+                body.transform.localRotation = Quaternion.LookRotation(youthAt[1 - i] - youthAt[i]);
+                body.transform.localScale = Vector3.one * h;
+                var look = Look.For(Role.Guest);
+                look.hat = Hat.None;
+                look.figure = PersonCast.Pool("guest")[(i + 5) % PersonCast.Pool("guest").Count];
+                body.act = Act.Idle;
+                body.Init(look);
+                body.PoseAt(i + 3);
+                foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
+                Rain.DressWarm(body, i + 1, Dress, new());
+                body.enabled = false;
+            }
+            var kit = new MeshKit();
+            kit.Ellipsoid(Vector3.zero, Vector3.one * .085f, Pal.White, 8, 6);
+            snowballMesh = kit.ToMesh("Snowball", out var subs);
+            snowball = Mats.Spawn("Snowball", snowballMesh, subs, snowFightRoot.transform, a + Vector3.up, false).transform;
+            Dress(snowball.GetComponent<MeshRenderer>());
+            snowFightRoot.SetActive(false);
+        }
+
+        void StepSnowFight()
+        {
+            if (!snowFightRoot) return;
+            bool active = ForceSnowFight ?? Rain.Winter;
+            if (snowFightRoot.activeSelf != active) snowFightRoot.SetActive(active);
+            if (!active) return;
+            float cycle = Mathf.Repeat(clock / 2.2f, 1f);
+            bool aThrows = cycle < .5f;
+            float u = aThrows ? cycle * 2f : (cycle - .5f) * 2f;
+            int thrower = aThrows ? 0 : 1, target = 1 - thrower;
+            Vector3 from = youthAt[thrower] + Vector3.up * 1.05f, to = youthAt[target] + Vector3.up * 1.05f;
+            snowball.localPosition = Vector3.Lerp(from, to, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 1.1f);
+            float poof = u > .9f ? 1f + (u - .9f) * 6f : 1f;
+            snowball.localScale = Vector3.one * poof;
+            youths[thrower].ThrowSnowball(clock + thrower * 1.1f, Mathf.Clamp01(u * 2.5f));
+            youths[target].DuckSnowball(clock + target * 1.1f, Mathf.Sin(u * Mathf.PI));
         }
 
         // ---------- kulüp meydanı ----------
@@ -494,7 +626,10 @@ namespace Casino.Tycoon
                 if (foam) foam.localPosition = new Vector3(0, 0, .3f + Mathf.Sin(clock * .9f) * .3f);
                 for (int i = 0; i < boats.Count; i++) Rock(i);
                 foreach (var g in gulls) Fly(g, dt);
+                StepSteam();
+                StepSnowFight();
             }
+            else if (snowFightRoot) StepSnowFight();
         }
 
         /// Limanın yolundan sıradan bir araba geçer. Gece yol devriyenindir: yalnız devriyenin daha gelmediği ilk gecelerde.
@@ -506,7 +641,7 @@ namespace Casino.Tycoon
 
         static readonly int Base = Shader.PropertyToID("_BaseColor"), Emission = Shader.PropertyToID("_EmissionColor");
         /// Işıkların rengi: ampuller sırayla yanar, denizdeki yansıma yalnız gece ve titreyerek görünür.
-        public void Light(Color now, float night)
+        public void Light(Color now, float night, float dawn = 0)
         {
             dusk = night;
             float k = Mathf.SmoothStep(0, 1, Mathf.PingPong(clock / Blink, 1) * 3 - 1);
@@ -515,6 +650,7 @@ namespace Casino.Tycoon
             if (glints && glints.gameObject.activeSelf != night > .02f) glints.gameObject.SetActive(night > .02f); // gündüz siyah çizgi olmasın
             if (people) { people.SetColor(Base, paint.GetColor(Base)); people.SetColor(Emission, paint.GetColor(Emission)); }
             shine.SetColor(Base, now * (night * 1.7f * (.55f + .3f * Mathf.Sin(clock * 2.3f) + .15f * Mathf.Sin(clock * 5.1f))));
+            if (iskembeciLight) iskembeciLight.intensity = Mathf.Max(night, dawn * .9f) * (2.6f + .22f * Mathf.Sin(clock * 4.3f));
         }
     }
 }
@@ -535,6 +671,28 @@ namespace Casino
             Arm(ref cur, true, Grip(new Vector3(0, .046f * Mathf.Sin(t * 11), .068f)), 1, -.4f);
             askL = HandShape.Fist;
             askR = HandShape.Pinch;
+            Apply();
+        }
+
+        // Kartopu atan gencin kol ve gövde hareketi.
+        internal void ThrowSnowball(float time, float swing)
+        {
+            t = time;
+            cur = Target();
+            var hip = new Vector3(0, HipHeight + cur.y + FigureLift(cur), cur.z);
+            var turn = Quaternion.Euler(cur.hips) * Quaternion.Euler(cur.torso);
+            Arm(ref cur, true, hip + turn * new Vector3(.22f, .24f + .28f * Mathf.Sin(swing * Mathf.PI), .35f * swing), 1, -.3f);
+            askL = HandShape.Fist;
+            askR = HandShape.Pinch;
+            Apply();
+        }
+
+        internal void DuckSnowball(float time, float duck)
+        {
+            t = time;
+            cur = Target();
+            cur.y -= duck * .08f;
+            cur.torso.x += duck * 14f;
             Apply();
         }
     }
