@@ -17,6 +17,8 @@ namespace Casino.Tycoon
         MeshRenderer area, border, faint;
         MaterialPropertyBlock paint;
         string drawn;
+        int lastNavVer = -1;
+        string lastType; float lastX, lastZ, lastRot, lastScale, lastU, lastH; int lastHost; bool lastPreview;
 
         /// Şu an gösterilen eşya, yoksa null.
         public ItemData Shown { get; private set; }
@@ -66,32 +68,48 @@ namespace Casino.Tycoon
         }
 
         // BuildController eşyayı Update'te taşır, alan aynı karede peşinden gelir
-        void LateUpdate() => Show(Current());
+        void LateUpdate()
+        {
+            var d = Current();
+            if (d == null && Shown == null && (!faint || !faint.enabled)) return;
+            Show(d);
+        }
 
         public void Show(ItemData d)
         {
-            Shown = d;
-            area.enabled = border.enabled = d != null;
-            int used = 0;
-            if (d != null)
+            if (d == null)
             {
-                var l = World.I.data;
-                var at = Zones.From(l, d);
-                bool cone = Zones.Arc(d.type) < 360;
-                string key = $"{d.type} {at.x:0.00} {at.y:0.00} {l.rooms.Count} {(cone ? Zones.Look(l, d) : default):0.000}";
-                if (key != drawn) { drawn = key; Draw(Zones.Outline(l, d), cone); }
-                var c = d.type switch { "aircon" or "ceilingfan" or StaffHelp.Air => cool, "sofa" => warm, _ => watch };
-                Paint(area, c, .16f);
-                Paint(border, c, .85f);
-                foreach (var i in Zones.Reached(l, d))
-                {
-                    if (!World.I.items.TryGetValue(i.id, out var item) || !item) continue;
-                    if (used == marks.Count) { var m = new GameObject("Reached").AddComponent<Marker>(); m.transform.SetParent(transform, false); marks.Add(m); }
-                    marks[used++].Show(item, c, .22f);
-                }
+                Shown = null;
+                area.enabled = border.enabled = false;
+                for (int k = 0; k < marks.Count; k++) marks[k].Hide();
+                lastType = null;
+                Faint(null);
+                return;
+            }
+            bool preview = d == ItemShop.Preview;
+            int navVer = World.I ? World.I.NavVersion : 0;
+            if (Shown == d && lastNavVer == navVer && lastType == d.type && lastX == d.x && lastZ == d.z && lastRot == d.rot && lastScale == d.scale && lastU == d.u && lastH == d.h && lastHost == d.host && lastPreview == preview)
+                return;
+            Shown = d;
+            lastNavVer = navVer; lastType = d.type; lastX = d.x; lastZ = d.z; lastRot = d.rot; lastScale = d.scale; lastU = d.u; lastH = d.h; lastHost = d.host; lastPreview = preview;
+            area.enabled = border.enabled = true;
+            int used = 0;
+            var l = World.I.data;
+            var at = Zones.From(l, d);
+            bool cone = Zones.Arc(d.type) < 360;
+            string key = $"{d.type} {at.x:0.00} {at.y:0.00} {l.rooms.Count} {(cone ? Zones.Look(l, d) : default):0.000}";
+            if (key != drawn) { drawn = key; Draw(Zones.Outline(l, d), cone); }
+            var c = d.type switch { "aircon" or "ceilingfan" or StaffHelp.Air => cool, "sofa" => warm, _ => watch };
+            Paint(area, c, .16f);
+            Paint(border, c, .85f);
+            foreach (var i in Zones.Reached(l, d))
+            {
+                if (!World.I.items.TryGetValue(i.id, out var item) || !item) continue;
+                if (used == marks.Count) { var m = new GameObject("Reached").AddComponent<Marker>(); m.transform.SetParent(transform, false); marks.Add(m); }
+                marks[used++].Show(item, c, .22f);
             }
             for (int k = used; k < marks.Count; k++) marks[k].Hide();
-            Faint(d != null && d == ItemShop.Preview ? d : null);
+            Faint(preview ? d : null);
         }
 
         void Faint(ItemData d)

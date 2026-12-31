@@ -22,7 +22,7 @@ namespace Casino
         public void Build(LayoutData l)
         {
             Bind(); shown = l;
-            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + (Tycoon.RestaurantDoor.On(l) ? "restaurant" : "") + Tycoon.Decor.Key(l) + Tycoon.Branding.ShellKey; if (k == key) { RefreshShade(); return; } key = k; shadeKey = null; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
+            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + (Tycoon.RestaurantDoor.On(l) ? "restaurant" : "") + Tycoon.Decor.Key(l) + Tycoon.Branding.ShellKey; if (k == key) { RefreshShade(); return; } key = k; shadeKey = null; DestroyRoot();
             float w = r.w / 2, d = r.d / 2; root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.RoomWalls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1; bool club = r.look == Tycoon.ClubVenue.Look, casino = r.look == Tycoon.CasinoVenue.Look, boat = r.look == Tycoon.RiverBoat.Look; /* gemi gecesi: gövdeyi RiverBoat çizer */ if (boat) fix = null;
 
             var hall = HallPlan.Hall(l); if (!Tycoon.Decor.Floor(root.transform, l, "", hall, hall.yMax))
@@ -177,9 +177,18 @@ namespace Casino
             if (world) world.Changed -= RefreshShade;
             world = w; world.Changed += RefreshShade;
         }
+        void DestroyRoot()
+        {
+            if (!root) return;
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh && !Catalog.Owns(mf.sharedMesh)) { if (Application.isPlaying) Destroy(mf.sharedMesh); else DestroyImmediate(mf.sharedMesh); }
+            if (Application.isPlaying) Destroy(root); else DestroyImmediate(root);
+            root = null;
+        }
         void OnDestroy()
         {
             if (world) world.Changed -= RefreshShade;
+            DestroyRoot();
             if (shadeMesh) { if (Application.isPlaying) Destroy(shadeMesh); else DestroyImmediate(shadeMesh); }
         }
         /// Yeni halının üstünde, masa ve eşyaların çevresinde yumuşak geçişli leke. Yalnız yeni on halıda ve yalnız halı karelerinde.

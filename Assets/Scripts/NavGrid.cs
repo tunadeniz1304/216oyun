@@ -10,7 +10,7 @@ namespace Casino
         const float Radius = .13f;
         int nx, nz; float ox, oz;
         bool[] blocked; int[] region; float[] g; int[] from; int[] stamp; bool[] closed; int run;
-        readonly List<(float f, int i)> heap = new(); readonly List<(Vector2 p, Rect home)> pins = new(); readonly List<Rect> shut = new();
+        readonly List<(float f, int i)> heap = new(); readonly List<(Vector2 p, Rect home)> pins = new(); readonly List<Rect> shut = new(); readonly List<Vector2> raw = new();
 
         public void Rebuild(RoomData room, IEnumerable<Obb> blocks) => Rebuild(new Rect(-room.w / 2, -room.d / 2, room.w, room.d), blocks);
         /// area: binanın içi. Odalı salonda ortası sıfır değildir.
@@ -92,7 +92,7 @@ namespace Casino
                 }
             }
             if (!ok) return false;
-            var raw = new List<Vector2>(); for (int c = t; c != -1; c = from[c]) raw.Add(Pos(c % nx, c / nx)); raw.Reverse();
+            raw.Clear(); for (int c = t; c != -1; c = from[c]) raw.Add(Pos(c % nx, c / nx)); raw.Reverse();
             int i = 0; path.Add(raw[0]); while (i < raw.Count - 1) { int j = Mathf.Min(raw.Count - 1, i + 40); while (j > i + 1 && !LineFree(raw[i], raw[j])) j--; path.Add(raw[j]); i = j; }
             return true;
         }

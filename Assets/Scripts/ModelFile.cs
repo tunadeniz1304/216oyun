@@ -23,7 +23,9 @@ namespace Casino
             if (loaded.TryGetValue(name, out var m)) return m;
             var file = Resources.Load<TextAsset>("Models/" + name);
             if (!file) { Debug.LogError("Model yok: " + name); return null; }
-            return loaded[name] = Read(file.bytes);
+            var m = Read(file.bytes);
+            Resources.UnloadAsset(file);
+            return loaded[name] = m;
         }
 
         public static ModelFile Read(byte[] data)

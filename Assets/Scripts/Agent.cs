@@ -167,8 +167,11 @@ namespace Casino
         {
             if (s.blocked) return false;
             if (s.item && (s.item.data.type is Bars.Glass or Tycoon.RoundBoothPack.Id) && Tycoon.Game.I?.OutOfUse(s.item.data) != null) return false;
-            if (s.item && s.item.data.type == Tycoon.RoundBoothPack.Id) return Nav.Region(Approach(s)) == Mathf.Max(1, Nav.Region(C.DoorInside));
-            var p = s.Pos; return Nav.Nearest(new Vector2(p.x, p.z), s.IsStaff ? 4 : 1.6f, out _, Mathf.Max(1, Nav.Region(C.DoorInside)));
+            int ver = World.I.NavVersion, reg = Mathf.Max(1, Nav.Region(C.DoorInside));
+            if (s.navVer == ver && s.navRegion == reg) return s.navReachable;
+            s.navVer = ver; s.navRegion = reg;
+            if (s.item && s.item.data.type == Tycoon.RoundBoothPack.Id) return s.navReachable = Nav.Region(Approach(s)) == reg;
+            var p = s.Pos; return s.navReachable = Nav.Nearest(new Vector2(p.x, p.z), s.IsStaff ? 4 : 1.6f, out _, reg);
         }
 
         void Decide()

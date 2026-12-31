@@ -201,8 +201,12 @@ namespace Casino.Tycoon
             void Draw()
             {
                 bool show = G.Phase == Phase.Night && G.Night > 1;
-                panel.EnableInClassList("early-none", !show);
-                if (!show) return;
+                if (!show)
+                {
+                    if (!panel.ClassListContains("early-none")) panel.EnableInClassList("early-none", true);
+                    return;
+                }
+                panel.EnableInClassList("early-none", false);
                 var sign = G.Find<NightPoster>();
                 poster.text = sign?.Label;
                 poster.style.display = sign == null || sign.Data.tonight == Poster.None ? DisplayStyle.None : DisplayStyle.Flex;

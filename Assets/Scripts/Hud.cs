@@ -531,7 +531,14 @@ namespace Casino
 
         void Refresh()
         {
-            if (root == null || dragBar) return; foreach (var (e, pr) in prices) e.EnableInClassList("poor", pr > GameMode.Cash + .5f); foreach (var (l, say) in effects) l.text = say(); bItems.EnableInClassList("on", drawerOpen); RefreshNew(); drawer.style.display = DrawerOn && B.mode != BuildController.Mode.Move ? DisplayStyle.Flex : DisplayStyle.None; bUndo.EnableInClassList("off", !W.CanUndo); bRedo.EnableInClassList("off", !W.CanRedo); bWalls.EnableInClassList("on", W.WallsDown); bSnap.EnableInClassList("on", B.snap); var d = B.Current; if (d != null || B.GroupCount > 0) open = Side.None; bRoom.EnableInClassList("on", open == Side.Room); bPeople.EnableInClassList("on", open == Side.People);
+            if (root == null || dragBar) return;
+            bool drawerVisible = DrawerOn && B.mode != BuildController.Mode.Move;
+            if (drawerVisible)
+            {
+                foreach (var (e, pr) in prices) e.EnableInClassList("poor", pr > GameMode.Cash + .5f);
+                foreach (var (l, say) in effects) l.text = say();
+            }
+            bItems.EnableInClassList("on", drawerOpen); RefreshNew(); drawer.style.display = drawerVisible ? DisplayStyle.Flex : DisplayStyle.None; bUndo.EnableInClassList("off", !W.CanUndo); bRedo.EnableInClassList("off", !W.CanRedo); bWalls.EnableInClassList("on", W.WallsDown); bSnap.EnableInClassList("on", B.snap); var d = B.Current; if (d != null || B.GroupCount > 0) open = Side.None; bRoom.EnableInClassList("on", open == Side.Room); bPeople.EnableInClassList("on", open == Side.People);
             string floorKey = "floor:" + Tycoon.Decorating.Floor, wallKey = "wall:" + Tycoon.Decorating.Color;
             foreach (var c in cards.Children())
             {
@@ -693,10 +700,25 @@ namespace Casino
 
         void Hints(string key, params string[] kv) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = kv.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex; for (int i = 0; i < kv.Length; i += 2) { if (kv[i] != "") { var k = Text(kv[i], "key"); if (i == 0) k.AddToClassList("first"); hintIn.Add(k); } hintIn.Add(Text(kv[i + 1], "hint-text")); } }
 
+        Vector2 lastPickMouse = new(float.NaN, float.NaN);
+        bool lastSqueezed, lastPinned, lastFloatOn;
+        float lastSideRoom = -1f;
+
         void Update()
         {
-            if (root?.panel == null) return; SearchKeys(); KeyTips(); var m = Mouse.current; if (m != null) { var sp = m.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); PointerOverUI = root.panel.Pick(pp) != null || dragBar; }
-            if (Time.unscaledTime > toastUntil) toast.RemoveFromClassList("show"); if (Time.frameCount % 15 == 0) { sGuest.text = Crowd.I.Count(Role.Guest).ToString(); sSeat.text = Crowd.I.SeatedGuests.ToString(); }
+            if (root?.panel == null) return; SearchKeys(); KeyTips(); var m = Mouse.current;
+            if (m != null)
+            {
+                var sp = m.position.ReadValue();
+                if (dragBar || (sp - lastPickMouse).sqrMagnitude > .25f || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)
+                {
+                    lastPickMouse = sp;
+                    var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y));
+                    PointerOverUI = root.panel.Pick(pp) != null || dragBar;
+                }
+            }
+            if (Time.unscaledTime > toastUntil) toast.RemoveFromClassList("show");
+            if (!GameMode.HouseEdge && Time.frameCount % 15 == 0) { sGuest.text = Crowd.I.Count(Role.Guest).ToString(); sSeat.text = Crowd.I.SeatedGuests.ToString(); }
             if (Tycoon.Decorating.On) { string say = $"{Tycoon.Decorating.Text}. {Tycoon.Decorating.Spent}"; Hints("decor" + say, "", say, "Esc", "vazgeç"); }
             else if (B.GroupCount > 0) {
                 if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Esc", "Cancel");
@@ -757,12 +779,19 @@ namespace Casino
         {
             if (root?.panel == null) return;
             // House Edge'de yan panel açıkken ipucu, sol menüyle hedef kutusunun arasında durur
-            bool squeezed = GameMode.HouseEdge && SideOpen; hint.style.left = squeezed ? 186 : 0; hint.style.right = squeezed ? 606 : 0;
+            bool squeezed = GameMode.HouseEdge && SideOpen;
+            if (squeezed != lastSqueezed) { lastSqueezed = squeezed; hint.style.left = squeezed ? 186 : 0; hint.style.right = squeezed ? 606 : 0; }
             // House Edge'de sağ panel çekmecenin, o kapalıysa kamera ve hız düğmelerinin üstünde biter; uzunsa içinde kayar
-            float room = DockTop - sideBox.resolvedStyle.top - 10; sideBox.style.maxHeight = GameMode.HouseEdge && room > 100 ? room : StyleKeyword.Null;
+            float room = DockTop - sideBox.resolvedStyle.top - 10;
+            float targetMaxH = GameMode.HouseEdge && room > 100 ? room : -1f;
+            if (!Mathf.Approximately(targetMaxH, lastSideRoom)) { lastSideRoom = targetMaxH; sideBox.style.maxHeight = targetMaxH > 0 ? targetMaxH : StyleKeyword.Null; }
             // eşya seçiliyken hedef pinleri kartın üstünde durur (#830)
-            bool pinned = Tycoon.GoalsView.I && Tycoon.GoalsView.Pinned(GameMode.HouseEdge, CardOpen); sideBox.style.top = pinned ? Tycoon.GoalsView.CardTopUnderPins : StyleKeyword.Null;
-            var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); GroupBar(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; Put(floating, pp.x - w / 2, pp.y - hh, w);
+            bool pinned = Tycoon.GoalsView.I && Tycoon.GoalsView.Pinned(GameMode.HouseEdge, CardOpen);
+            if (pinned != lastPinned) { lastPinned = pinned; sideBox.style.top = pinned ? Tycoon.GoalsView.CardTopUnderPins : StyleKeyword.Null; }
+            var s = B.mode == BuildController.Mode.Idle ? B.selected : null;
+            bool floatOn = s != null;
+            if (floatOn != lastFloatOn) { lastFloatOn = floatOn; floating.style.display = floatOn ? DisplayStyle.Flex : DisplayStyle.None; }
+            Fit(); SpotTag(); GroupBar(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; Put(floating, pp.x - w / 2, pp.y - hh, w);
         }
     }
 }

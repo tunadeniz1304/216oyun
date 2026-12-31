@@ -102,7 +102,7 @@ namespace Casino.Tycoon
         internal StreetLife Life => life;
         internal void FillLot() { if (life) life.FillLot(); }
         Color glowColor;
-        string key;
+        int keyTier = -1; float keyW, keyD, keyDeep; float? keyDock;
         float night;
 
         static World W => World.I;
@@ -115,16 +115,16 @@ namespace Casino.Tycoon
         {
             bool want = Wanted;
             if (!want) { if (root) Clear(); return; }
-            if (guardBooth)
-            {
-                bool wantBooth = Game.I?.Find<MafiaRetaliation>()?.Data.guardBooth == true;
-                if (guardBooth.activeSelf != wantBooth) guardBooth.SetActive(wantBooth);
-            }
             var r = W.data.room;
             float deep = HallPlan.DepthOf(W.data);
             float? dock = W.data.rooms.Find(z => z.Is(RoomKind.LoadingDoor)) is { } door ? door.x : null;
-            string now = $"{Game.I.Venue.tier} {r.w} {r.d} {deep} {dock}";
-            if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r, deep, dock); }
+            int tier = Game.I.Venue.tier;
+            if (tier != keyTier || r.w != keyW || r.d != keyD || deep != keyDeep || dock != keyDock)
+            {
+                Clear();
+                keyTier = tier; keyW = r.w; keyD = r.d; keyDeep = deep; keyDock = dock;
+                Build(VenueDefs.Of(tier).district, r, deep, dock);
+            }
             if (guardBooth)
             {
                 bool wantBooth = Game.I?.Find<MafiaRetaliation>()?.Data.guardBooth == true;

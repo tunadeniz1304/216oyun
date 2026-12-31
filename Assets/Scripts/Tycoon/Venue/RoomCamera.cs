@@ -6,16 +6,22 @@ namespace Casino.Tycoon
     /// IsoCamera.Fit ölçüyü HallPlan.All'dan alırsa bu dosyaya gerek kalmaz.
     public static class RoomCamera
     {
+        static Vector3 lastTarget;
+        static float lastSize = -1f;
+        static int lastNavVer = -1, lastRooms = -1;
+
         /// Her kare çağrılır. Biri salonu yeni kadraja aldıysa düzeltir, oyuncunun kendi seçtiği görüntüye dokunmaz.
         public static void Keep(World w)
         {
             var cam = IsoCamera.I;
             if (!cam || w.data.rooms.Count == 0) return;
+            if (cam.target == lastTarget && cam.size == lastSize && w.NavVersion == lastNavVer && w.data.rooms.Count == lastRooms) return;
 
             var (target, size) = (cam.target, cam.size);
             cam.Frame();
-            if (cam.target != target || cam.size != size) { cam.target = target; cam.size = size; return; }
-            Frame(w);
+            if (cam.target != target || cam.size != size) { cam.target = target; cam.size = size; }
+            else Frame(w);
+            lastTarget = cam.target; lastSize = cam.size; lastNavVer = w.NavVersion; lastRooms = w.data.rooms.Count;
         }
 
         public static void Frame(World w)

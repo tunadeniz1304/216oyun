@@ -12,6 +12,9 @@ namespace Casino.Tycoon
         static readonly int Tint = Shader.PropertyToID("_BaseColor");
         readonly Dictionary<int, (bool game, int? take, int mood, bool blind)> values = new();
         readonly List<MeshRenderer> pool = new();
+        readonly List<ItemData> activeCameras = new();
+        readonly Dictionary<int, GameTable> nightTables = new();
+        readonly List<string> tipParts = new();
         int used;
         MaterialPropertyBlock paint;
         Mesh tile, disc, stripes;
@@ -116,13 +119,41 @@ namespace Casino.Tycoon
                 version = w.NavVersion; phase = g.Phase; next = Time.unscaledTime + .33f;
                 peak = 1;
                 values.Clear();
-                foreach (var d in w.data.items)
+                activeCameras.Clear();
+                nightTables.Clear();
+                var hall = w.data;
+                foreach (var c in hall.items) if (c.type == "camera" && g.OutOfUse(c) == null) activeCameras.Add(c);
+                bool isNight = g.Phase == Phase.Night;
+                if (isNight && g.Find<NightShift>()?.Sim?.Plan.tables is { } tables)
+                    foreach (var t in tables) nightTables[t.id] = t;
+                var book = isNight ? null : g.Find<TableBook>();
+                foreach (var d in hall.items)
                 {
                     bool game = HouseEdge.Of(d.type) != null;
                     if (!game && System.Array.IndexOf(Zones.Tills, d.type) < 0) continue;
-                    var value = Read(g, d);
-                    values[d.id] = (game, value.take, value.mood, value.blind);
-                    peak = Mathf.Max(peak, Mathf.Abs(value.take ?? 0));
+                    bool blind = true;
+                    for (int i = 0; i < activeCameras.Count; i++) if (Zones.Covers(hall, activeCameras[i], d)) { blind = false; break; }
+                    int? take = null; int mood = 0;
+                    if (isNight)
+                    {
+                        if (nightTables.TryGetValue(d.id, out var table))
+                        {
+                            take = table.take;
+                            if (table.players.Count > 0)
+                            {
+                                float sum = 0;
+                                foreach (var guest in table.players) sum += guest.mood;
+                                mood = Mathf.Max(1, Mathf.RoundToInt(sum / table.players.Count));
+                            }
+                        }
+                    }
+                    else if (book?.Of(d.id)?.nights is { Count: > 0 } nights)
+                    {
+                        var last = nights[^1];
+                        take = last.take; mood = last.mood;
+                    }
+                    values[d.id] = (game, take, mood, blind);
+                    peak = Mathf.Max(peak, Mathf.Abs(take ?? 0));
                 }
                 hovered = used = 0;
                 foreach (var (id, v) in values) if (w.items.TryGetValue(id, out var p)) Draw(p, v.game, v.take, v.mood, v.blind);
@@ -144,11 +175,11 @@ namespace Casino.Tycoon
                     if (hovered != p.data.id)
                     {
                         hovered = p.data.id;
-                        var parts = new List<string>();
-                        if (value.take is int take) parts.Add((take > 0 ? "+" : "") + Lang.Money(take));
-                        if (value.mood > 0) parts.Add($"guest mood {value.mood}%");
-                        if (value.blind) parts.Add("no camera");
-                        tip.text = Lang.T(p.def.name) + (parts.Count > 0 ? ": " + string.Join(", ", parts) : "");
+                        tipParts.Clear();
+                        if (value.take is int take) tipParts.Add((take > 0 ? "+" : "") + Lang.Money(take));
+                        if (value.mood > 0) tipParts.Add($"guest mood {value.mood}%");
+                        if (value.blind) tipParts.Add("no camera");
+                        tip.text = Lang.T(p.def.name) + (tipParts.Count > 0 ? ": " + string.Join(", ", tipParts) : "");
                         tip.style.display = DisplayStyle.Flex;
                     }
                     var root = tip.parent;

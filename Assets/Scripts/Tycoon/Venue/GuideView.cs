@@ -36,7 +36,7 @@ namespace Casino.Tycoon
         Rect lastTarget;
         string lastText;
         float nextFit, leadAt = -9;
-        bool wiredMenu;
+        bool wiredMenu, lastGuiding, shutInit;
 
         static BuildController B => BuildController.I;
         static World W => World.I;
@@ -89,12 +89,17 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             Wire();
-            Shut();
-            bool hidden = PhotoMode.On || Hud.I.HelpOpen;
-            layer.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
-            if (hidden) return;
+            if (!shutInit || lastGuiding != first.Guiding) { shutInit = true; lastGuiding = first.Guiding; Shut(); }
+            bool active = first.Guiding || first.Touring;
+            bool hidden = !active || PhotoMode.On || Hud.I.HelpOpen;
+            if (hidden)
+            {
+                if (layer.style.display != DisplayStyle.None) { Hide(); layer.style.display = DisplayStyle.None; }
+                return;
+            }
+            if (layer.style.display != DisplayStyle.Flex) layer.style.display = DisplayStyle.Flex;
 
-            bool free = game.Phase == Phase.Day && (first.Guiding || first.Touring) && !VenueIntro.Playing && !Narrator.Busy && !SaveUI.ModalOpen && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
+            bool free = game.Phase == Phase.Day && !VenueIntro.Playing && !Narrator.Busy && !SaveUI.ModalOpen && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
             if (free && first.Advance() is > 0 and var gift) Hud.I.Toast($"The coffee house lends a hand: {Lang.Money(gift)}", true);
             Note(free && first.Guiding);
             cue = !free ? null : first.Guiding ? Now() : Tour();

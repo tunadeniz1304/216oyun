@@ -349,10 +349,36 @@ namespace Casino
         {
             var used = new List<int>();
             for (int i = 0; i < Subs; i++) if (tri[i].Count > 0) used.Add(i);
-            var m = new Mesh { name = name, indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv);
+
+            // Aynı (konum, normal, uv) değerine sahip vertex'leri tekilleştir (#1317)
+            int count = v.Count;
+            var remap = new int[count];
+            var unique = new Dictionary<(Vector3, Vector3, Vector2), int>(count);
+            var outV = new List<Vector3>(count);
+            var outN = new List<Vector3>(count);
+            var outUv = new List<Vector2>(count);
+            for (int i = 0; i < count; i++)
+            {
+                var key = (v[i], n[i], uv[i]);
+                if (!unique.TryGetValue(key, out int idx))
+                {
+                    idx = outV.Count;
+                    unique[key] = idx;
+                    outV.Add(v[i]); outN.Add(n[i]); outUv.Add(uv[i]);
+                }
+                remap[i] = idx;
+            }
+
+            var m = new Mesh { name = name, indexFormat = outV.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            m.SetVertices(outV); m.SetNormals(outN); m.SetUVs(0, outUv);
             m.subMeshCount = used.Count;
-            for (int i = 0; i < used.Count; i++) m.SetTriangles(tri[used[i]], i);
+            for (int i = 0; i < used.Count; i++)
+            {
+                var src = tri[used[i]];
+                var dst = new int[src.Count];
+                for (int t = 0; t < src.Count; t++) dst[t] = remap[src[t]];
+                m.SetTriangles(dst, i);
+            }
             m.RecalculateBounds();
             usedSubs = used.ToArray();
             return m;

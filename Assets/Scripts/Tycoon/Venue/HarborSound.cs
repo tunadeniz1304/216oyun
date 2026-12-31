@@ -102,6 +102,7 @@ namespace Casino.Tycoon
             var d = making.Result;
             clip = AudioClip.Create("harbor", d.Length, 1, Synth.Hz, false);
             clip.SetData(d, 0);
+            making = null;
             return clip;
         }
     }

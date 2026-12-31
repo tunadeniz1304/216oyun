@@ -185,7 +185,7 @@ namespace Casino.Tycoon
                 Draw();
             });
             G.PhaseChanged += () => { open = false; Draw(); };
-            row.schedule.Execute(Draw).Every(200);
+            row.schedule.Execute(() => { if (G.Phase == Phase.Day) Draw(); }).Every(200);
             Draw();
         }
 

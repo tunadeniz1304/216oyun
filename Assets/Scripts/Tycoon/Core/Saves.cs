@@ -75,15 +75,16 @@ namespace Casino.Tycoon
         public const int SlotCount = 3;
 
         static string dir;
+        static readonly Dictionary<int, (string path, long ticks, long len, SlotInfo info)> inspectCache = new();
         /// Testler başka klasör kullanır; null ise oyunun kendi klasörü.
-        public static string Dir { get => dir; set { dir = value; ActiveSlot = 1; FailWrite = null; } }
+        public static string Dir { get => dir; set { dir = value; ActiveSlot = 1; FailWrite = null; inspectCache.Clear(); } }
         /// Şu an oynanan ya da seçili kayıt yuvası (1..3).
         public static int ActiveSlot = 1;
         /// Testler ve F1 menüsü yazma hatasını taklit etmek için kullanır.
         public static Func<string, bool> FailWrite;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { ActiveSlot = 1; FailWrite = null; }
+        static void ResetStatics() { ActiveSlot = 1; FailWrite = null; inspectCache.Clear(); }
 
         static int ClampSlot(int slot) => Mathf.Clamp(slot, 1, SlotCount);
         static string RootDir => dir ?? Application.persistentDataPath;
@@ -115,6 +116,7 @@ namespace Casino.Tycoon
                 if (File.Exists(LegacyMorning)) File.Copy(LegacyMorning, MorningPathOf(1), false);
                 File.WriteAllText(MigratedMarker, "1");
                 WebGLFiles.Sync();
+                inspectCache.Remove(slot);
                 return true;
             }
             catch (Exception e)
@@ -188,6 +190,7 @@ namespace Casino.Tycoon
                 }
                 else if (File.Exists(path)) File.Replace(tmp, path, backup);
                 else File.Move(tmp, path);
+                inspectCache.Clear();
                 WebGLFiles.Sync(); // WebGL: IndexedDB'ye hemen yaz (sayfa yenilenince kayıt kalsın)
                 return true;
             }
@@ -237,6 +240,14 @@ namespace Casino.Tycoon
         {
             slot = ClampSlot(slot);
             if (slot == 1) MigrateLegacy();
+            string mainPath = SlotPath(slot), bakPath = BackupPath(slot);
+            string activePath = File.Exists(mainPath) ? mainPath : File.Exists(bakPath) ? bakPath : null;
+            if (activePath != null)
+            {
+                var fi = new FileInfo(activePath);
+                if (inspectCache.TryGetValue(slot, out var cached) && cached.path == activePath && cached.ticks == fi.LastWriteTimeUtc.Ticks && cached.len == fi.Length)
+                    return cached.info;
+            }
             var f = ReadSlot(slot, out var problem, out var fromBackup);
             var info = new SlotInfo { slot = slot, file = f, problem = problem, fromBackup = fromBackup };
             if (f?.core != null)
@@ -248,10 +259,16 @@ namespace Casino.Tycoon
                 info.manualTime = string.IsNullOrEmpty(f.core.manualSavedAt) ? null : f.core.manualSavedAt;
                 if (info.autoTime == null && info.manualTime == null)
                 {
-                    string src = fromBackup ? BackupPath(slot) : SlotPath(slot);
+                    string src = fromBackup ? bakPath : mainPath;
                     if (File.Exists(src)) info.autoTime = File.GetLastWriteTime(src).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                 }
             }
+            if (activePath != null)
+            {
+                var fi = new FileInfo(activePath);
+                inspectCache[slot] = (activePath, fi.LastWriteTimeUtc.Ticks, fi.Length, info);
+            }
+            else inspectCache.Remove(slot);
             return info;
         }
 
@@ -277,6 +294,7 @@ namespace Casino.Tycoon
                     File.WriteAllText(MigratedMarker, "1");
                 }
                 WebGLFiles.Sync();
+                inspectCache.Remove(slot);
                 return true;
             }
             catch (Exception e)

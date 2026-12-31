@@ -30,7 +30,7 @@ namespace Casino.Tycoon
         /// Yeni mekânın ilk sabahı, OnSave'den hemen sonra. Kaybeden oyuncu buraya dönebilir (Saves.SecondChance).
         public Action<SaveFile> OnMovedIn;
 
-        readonly List<SystemSave> unknown = new(); bool collecting;
+        readonly List<SystemSave> unknown = new(); readonly Dictionary<Type, GameSystem> byType = new(); bool collecting;
 
         // ---------- açma ve kapama ----------
         public static Game Open(params GameSystem[] systems) => Open((IEnumerable<GameSystem>)systems);
@@ -41,7 +41,7 @@ namespace Casino.Tycoon
         Game(IEnumerable<GameSystem> systems)
         {
             Systems = new List<GameSystem>(systems); var order = new Dictionary<GameSystem, int>(); for (int i = 0; i < Systems.Count; i++) order[Systems[i]] = i;
-            Systems.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : order[a].CompareTo(order[b])); foreach (var s in Systems) s.G = this;
+            Systems.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : order[a].CompareTo(order[b])); foreach (var s in Systems) { s.G = this; byType[s.GetType()] = s; }
         }
 
         /// Projedeki bütün sistemler, ada göre sıralı.
@@ -52,7 +52,12 @@ namespace Casino.Tycoon
         }
 
         /// Başka bir sisteme ulaşmak için: Game.I.Find<Staff>()
-        public T Find<T>() where T : GameSystem { foreach (var s in Systems) if (s is T t) return t; return null; }
+        public T Find<T>() where T : GameSystem
+        {
+            if (byType.TryGetValue(typeof(T), out var hit)) return (T)hit;
+            foreach (var s in Systems) if (s is T t) { byType[typeof(T)] = t; return t; }
+            return null;
+        }
 
         // ---------- akış ----------
         public int Night => Core.night;
@@ -115,7 +120,13 @@ namespace Casino.Tycoon
         public bool PressOpen() { if (Phase == Phase.Day && !Asked && WhyClosed() == null && AskFirst() is { } why) { asked = why; return false; } return OpenNight(); }
 
         public bool OpenNight() { if (Phase != Phase.Day || WhyClosed() != null) return false; StartNight(); return true; }
-        void StartNight() { Save(); evening = (OnSave == null && OnSaveCheck == null) ? null : JsonUtility.ToJson(ToSave()); Clock = 0; LightsOff = ClosedEarly = false; Board(); Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
+        void StartNight()
+        {
+            Save();
+            if (OnSave == null && OnSaveCheck == null) { evening = null; eveningFile = null; }
+            else { eveningFile = ToSave(); evening = JsonUtility.ToJson(eveningFile); }
+            Clock = 0; LightsOff = ClosedEarly = false; Board(); Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; }
+        }
 
         /// Her kare çağrılır. dt = 0 ise oyun duraklatılmıştır.
         public void Tick(float dt)
@@ -244,14 +255,16 @@ namespace Casino.Tycoon
 
         /// Kapılar açılırken alınan kaydın metni. Kayıt bağlı değilse null.
         string evening;
+        SaveFile eveningFile;
         /// Bu gecenin başındaki kayıt. Gece bırakılınca oyun buraya döner (#1155).
         public SaveFile Evening => evening == null || Phase is not (Phase.Night or Phase.Closing) ? null : JsonUtility.FromJson<SaveFile>(evening);
         /// Gece sürerken akşamın kaydında yalnız bu sistemin verisini değiştirir: oyun yine o akşamdan sürer ama gece verilen cevap unutulmaz (#544).
         internal bool AmendEvening(string id, Func<string, string> edit)
         {
             if (evening == null || Phase is not (Phase.Night or Phase.Closing)) return true;
-            var f = JsonUtility.FromJson<SaveFile>(evening); var s = f.systems.Find(x => x.id == id); if (s == null) return true;
-            s.json = edit(s.json); evening = JsonUtility.ToJson(f); return SaveNow(f);
+            eveningFile ??= JsonUtility.FromJson<SaveFile>(evening);
+            var s = eveningFile.systems.Find(x => x.id == id); if (s == null) return true;
+            s.json = edit(s.json); evening = JsonUtility.ToJson(eveningFile); return SaveNow(eveningFile);
         }
 
         public SaveFile ToSave()

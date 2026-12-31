@@ -40,7 +40,7 @@ namespace Casino
             var lit = By(glow, Vector3.Lerp(Vector3.one, lamp, LampShare));
             cam.backgroundColor = Color.Lerp(DarkBg, bg, n); key.color = Color.Lerp(MoonKey, kc, n); key.intensity = Mathf.Lerp(.2f, ki, n); RenderSettings.ambientSkyColor = Color.Lerp(new Color(.13f, .17f, .3f), sky, n); RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.09f, .11f, .2f), mid, n); RenderSettings.ambientGroundColor = Color.Lerp(new Color(.05f, .05f, .1f), low, n);
             if (n < 1 || !lampsOn || turning || closing || moving) { Mats.Of(Sub.Glow).SetColor("_BaseColor", Color.Lerp(lit * .3f, lit, n * (1 - h) * lamps)); Mats.Of(Sub.Screen).SetColor("_BaseColor", Color.Lerp(screen * .1f, screen, n * (1 - h) * lamps)); }
-            bool on = n > .5f; if (on != lampsOn || !on) { lampsOn = on; foreach (var p in World.I.items.Values) p.Lamps(on); }
+            bool on = n > .5f; if (on != lampsOn) { lampsOn = on; foreach (var p in World.I.items.Values) p.Lamps(on); }
         }
     }
 }
