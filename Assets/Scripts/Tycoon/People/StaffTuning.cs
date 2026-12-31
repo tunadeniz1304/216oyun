@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -33,14 +36,81 @@ namespace Casino.Tycoon
         /// Yetenekten bağımsız pay ve yetenek puanı başına eklenen.
         public const int CashierComfort = 1, CleanerComfort = 2, GuardSecurity = 5, DoormanSecurity = 3, PerSkill = 1;
 
-        /// Her iki cinsiyete de uyan adlar. Eşya sözlüğündeki sözcükler (Deniz, Işık) olmaz: listede "Sea", "Light" diye çıkıyorlardı.
-        public static readonly string[] Names =
+        /// 1980'ler liman, kulüp ve kumarhane atmosferine uygun İngilizce ad havuzları (cinsiyet ve yaş grubuna göre).
+        public static readonly string[] FemaleYoung =
         {
-            "Poyraz", "Umut", "Evren", "Ozan", "Derya", "Yağmur", "Güneş", "Toprak", "Rüzgar", "Ekin", "Ege", "Ada", "Aksel", "Alaz", "Aydın", "Bahar", "Barış", "Bilge", "Can", "Cemre",
-            "Çağrı", "Çınar", "Devrim", "Doğa", "Duru", "Eren", "Esen", "Evrim", "Ferah", "Gökçe", "Görkem", "Güven", "Hayat", "Ilgın", "İlkay", "İlke", "İnci", "Kamer", "Kıvanç", "Koray",
-            "Mutlu", "Nehir", "Nur", "Olcay", "Onur", "Özgür", "Özge", "Pınar", "Sezer", "Sezgin", "Su", "Suat", "Şafak", "Şans", "Tan", "Tunç", "Uğur", "Ufuk", "Yaşar", "Yüksel",
-            "Zafer", "Arda", "Aras", "Birgül", "Cihan", "Ender", "Fikret", "Hikmet", "İsmet", "Muzaffer", "Nedim", "Nevzat", "Rahmet", "Sami", "Seçkin", "Selçuk", "Şenay", "Tuğçe", "Ümit", "Volkan"
+            "Cindy", "Debbie", "Brenda", "Tammy", "Tina", "Wendy", "Tracy", "Kelly", "Julie", "Paula",
+            "Stacy", "Lisa", "Amy", "Robin", "Becky", "Kathy", "Holly", "Jill", "Gina", "Jenny"
         };
+        public static readonly string[] FemaleMiddle =
+        {
+            "Linda", "Susan", "Karen", "Donna", "Sharon", "Sandra", "Diane", "Nancy", "Janet", "Cheryl",
+            "Carol", "Pamela", "Laura", "Valerie", "Christine", "Denise", "Rita", "Gloria", "Marilyn", "Connie"
+        };
+        public static readonly string[] FemaleElder =
+        {
+            "Dorothy", "Betty", "Helen", "Margaret", "Ruth", "Virginia", "Mildred", "Evelyn",
+            "Eleanor", "Doris", "Frances", "Martha", "Alice", "Edith", "Gladys", "Irene"
+        };
+        public static readonly string[] MaleYoung =
+        {
+            "Danny", "Tommy", "Bobby", "Ricky", "Johnny", "Billy", "Eddie", "Joey", "Tony", "Scott",
+            "Kevin", "Jason", "Brian", "Mark", "Chris", "Jeff", "Eric", "Todd", "Greg", "Craig"
+        };
+        public static readonly string[] MaleMiddle =
+        {
+            "Frank", "Raymond", "Paul", "Gary", "Larry", "Dennis", "Steve", "Terry", "Wayne", "Bruce",
+            "Jerry", "Keith", "Roger", "Carl", "Phil", "Victor", "Martin", "Nick", "Sam", "Vincent"
+        };
+        public static readonly string[] MaleElder =
+        {
+            "Arthur", "Walter", "Harold", "Albert", "George", "Henry", "Edward", "Ralph",
+            "Norman", "Howard", "Eugene", "Clarence", "Stanley", "Ernest", "Leonard", "Bernard"
+        };
+
+        public static readonly string[] FemaleNames = FemaleYoung.Concat(FemaleMiddle).Concat(FemaleElder).ToArray();
+        public static readonly string[] MaleNames = MaleYoung.Concat(MaleMiddle).Concat(MaleElder).ToArray();
+        public static readonly string[] Names = FemaleNames.Concat(MaleNames).ToArray();
+
+        static readonly Dictionary<string, (Gender gender, AgeGroup age)> nameProfiles = BuildNameProfiles();
+        static Dictionary<string, (Gender, AgeGroup)> BuildNameProfiles()
+        {
+            var d = new Dictionary<string, (Gender, AgeGroup)>(StringComparer.Ordinal);
+            void Add(Gender g, AgeGroup a, string[] pool) { foreach (var n in pool) d[n] = (g, a); }
+            Add(Gender.Female, AgeGroup.Young, FemaleYoung);
+            Add(Gender.Female, AgeGroup.Middle, FemaleMiddle);
+            Add(Gender.Female, AgeGroup.Elder, FemaleElder);
+            Add(Gender.Male, AgeGroup.Young, MaleYoung);
+            Add(Gender.Male, AgeGroup.Middle, MaleMiddle);
+            Add(Gender.Male, AgeGroup.Elder, MaleElder);
+            return d;
+        }
+
+        public static string[] NamesFor(Gender gender, AgeGroup age) => (gender, age) switch
+        {
+            (Gender.Female, AgeGroup.Young) => FemaleYoung,
+            (Gender.Female, AgeGroup.Middle) => FemaleMiddle,
+            (Gender.Female, AgeGroup.Elder) => FemaleElder,
+            (Gender.Male, AgeGroup.Young) => MaleYoung,
+            (Gender.Male, AgeGroup.Middle) => MaleMiddle,
+            _ => MaleElder
+        };
+
+        public static string[] NamesFor(Gender gender) => gender == Gender.Female ? FemaleNames : MaleNames;
+
+        public static string[] NamesFor(in Look look)
+        {
+            var (gender, age) = PersonCast.ProfileOf(look);
+            return NamesFor(gender, age);
+        }
+
+        /// Verilen adın hangi cinsiyet ve yaş grubu havuzundan geldiğini söyler.
+        public static bool TryProfileOf(string name, out Gender gender, out AgeGroup age)
+        {
+            if (name != null && nameProfiles.TryGetValue(name, out var p)) { (gender, age) = p; return true; }
+            (gender, age) = (default, default);
+            return false;
+        }
 
         /// Ekrandaki rol adı.
         public static string Title(Role r) => r switch { Role.Guard => "Bouncer", Role.Janitor => "Cleaner", Role.Singer => "Performer", _ => r.ToString() };

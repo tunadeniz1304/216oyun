@@ -277,7 +277,7 @@ namespace Casino.Tests
                     var left = Enumerable.Range(1, StaffTuning.MaxLevel).Except(skills).ToList(); Assert.AreEqual(left[g.Dice("skill" + w.id).Next(left.Count)], w.skill); skills.Add(w.skill);
                     var dice = g.Dice("hire" + w.id); Assert.AreEqual(dice.Next(StaffTuning.HireLoyaltyMin, StaffTuning.HireLoyaltyMax + 1), w.loyalty);
                     if (dice.Next() != w.look) changed++;
-                    var free = StaffTuning.Names.Except(names).ToList(); Assert.AreEqual(free[dice.Next(free.Count)], w.name); names.Add(w.name);
+                    var free = StaffTuning.NamesFor(w.MakeLook()).Except(names).ToList(); Assert.AreEqual(free[dice.Next(free.Count)], w.name); names.Add(w.name);
                     Assert.AreEqual(StaffTuning.Wage(role, w.skill, g.Venue.tier), w.wage);
                 }
             }

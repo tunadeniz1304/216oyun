@@ -224,5 +224,24 @@ namespace Casino.Tests
             foreach (var x in inside) Assert.AreEqual(x.kind, floor.BodyOf(x).body.look.guest);
             Assert.IsNull(crowd.nextLook); Assert.AreEqual(GuestType.None, crowd.Send(Role.Guest).body.look.guest);
         }
+
+        [Test] public void Guest_names_match_guest_looks_and_profiles()
+        {
+            var g = Scene(); Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            var guests = g.Find<Guests>(); var floor = g.Find<NightFloor>();
+            foreach (var t in Night(g).Plan.tables) t.seats = 0;
+            Run(g, 15);
+            var inside = Night(g).Inside; Assert.Greater(inside.Count, 1);
+            foreach (var x in inside)
+            {
+                string name = guests.NameOf(x.no);
+                Assert.AreEqual(name, guests.NameOf(x.no), "aynı müşterinin adı değişmez");
+                var bodyLook = floor.BodyOf(x).body.look;
+                var expected = PersonCast.ProfileOf(Guests.Dress(x));
+                Assert.AreEqual(expected.gender, PersonCast.ProfileOf(bodyLook).gender, $"beden cinsiyeti korunmalı: {name}");
+                Assert.IsTrue(StaffTuning.TryProfileOf(name, out var ng, out var na), name);
+                Assert.AreEqual(expected, (ng, na), $"tip={x.kind} ad={name}");
+            }
+        }
     }
 }

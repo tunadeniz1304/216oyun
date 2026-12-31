@@ -203,6 +203,9 @@ namespace Casino.Tycoon
         internal bool ate;
         /// Söylediği yemek yolda: bu saniyeye kadar masasından kalkmaz.
         internal float plateBy;
+        /// Müşterinin bu geceki görünüşü ve adı (kayda girmez).
+        internal Look? look;
+        internal string name;
     }
 
     /// Gecenin hesap motoru. Ekrandan habersizdir: aynı plan ve aynı tohum hep aynı geceyi verir.
