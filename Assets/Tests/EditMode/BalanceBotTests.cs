@@ -154,5 +154,15 @@ namespace Casino.Tests
             }
             Assert.That(n, Is.InRange(2, 8), "küçük salona sınırsız masa sığmaz");
         }
+
+        [Test] public void Diary_logs_guest_demand_sources()
+        {
+            var bot = new BotPlayer(BotPlayer.Style("balanced"), 3, 4) { diary = new System.Text.StringBuilder() };
+            bot.Play();
+            string text = bot.diary.ToString();
+            StringAssert.Contains("hedef ", text);
+            StringAssert.Contains("/kap ", text);
+            StringAssert.Contains("talep x", text);
+        }
     }
 }

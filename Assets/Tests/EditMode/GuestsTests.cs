@@ -137,8 +137,24 @@ namespace Casino.Tests
 
         [Test] public void A_tourist_who_loses_fast_hurts_reputation()
         {
-            var g = Tourists(out var sim); Run(g, 5); var x = sim.Inside.First(a => a.kind == GuestType.Tourist); float before = g.Get(Stat.Reputation);
-            x.wallet = x.budget / 5; sim.SendAway(x); Assert.AreEqual(before - 1, g.Get(Stat.Reputation)); Assert.AreEqual(-1, Hurt(g));
+            var g = Tourists(out var sim); Run(g, 5); var x = sim.Inside.First(a => a.kind == GuestType.Tourist);
+            float repBefore = g.Get(Stat.Reputation), trustBefore = g.Get(Stat.Trust);
+            x.wallet = x.budget / 5; sim.SendAway(x);
+            Assert.AreEqual(repBefore - GuestTuning.HurtReputation, g.Get(Stat.Reputation));
+            Assert.AreEqual(trustBefore - GuestTuning.HurtTrust, g.Get(Stat.Trust));
+            Assert.AreEqual(-GuestTuning.HurtReputation, Hurt(g));
+        }
+
+        [Test] public void High_trust_slows_further_trust_gain()
+        {
+            var low = Hall(3, "hilo", 0); low.Set(Stat.Trust, 50, "test"); Make.PlayNight(low);
+            float lowGain = low.Get(Stat.Trust) - 50;
+
+            var high = Hall(3, "hilo", 0); high.Set(Stat.Trust, Tuning.TrustHigh + 5, "test"); Make.PlayNight(high);
+            float highGain = high.Get(Stat.Trust) - (Tuning.TrustHigh + 5);
+
+            Assert.Greater(lowGain, 0);
+            Assert.Less(highGain, lowGain);
         }
 
         [Test] public void Only_a_fast_and_heavy_loss_counts()
