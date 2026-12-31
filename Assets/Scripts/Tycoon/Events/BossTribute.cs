@@ -201,7 +201,9 @@ namespace Casino.Tycoon
         public bool TripledThisVenue => G?.Venue != null && Data.tripledTier == Tier;
 
         /// Oyuncu su an babanin davetini kabul edip masaya oturabilir mi?
-        public bool CanAcceptDuel => G?.Venue != null && Data.invitedTier == Tier && Data.lastVenuePlayed < Tier && !dismissedToday;
+        public bool CanAcceptDuel => G?.Venue != null && GameMode.HouseEdge && Data.invitedTier == Tier && Data.lastVenuePlayed < Tier && !dismissedToday;
+
+        bool ShouldShowOffer() => CanAcceptDuel && !BossTributeScene.On && (Hud.I == null || !Hud.I.CardOpen);
 
         /// Dis sistemlerin (orn. GangEvent) harac carpanini okumasi icin.
         public static bool IsWaived(Game g) => g?.Find<BossTribute>()?.WaivedThisVenue == true;
@@ -214,6 +216,13 @@ namespace Casino.Tycoon
             Data.waivedTier = 0;
             Data.tripledTier = 0;
             Data.invitedTier = 0;
+            dismissedToday = false;
+            RefreshOfferUI();
+        }
+
+        public override void Loaded()
+        {
+            BossTributeScene.ForceClose();
             dismissedToday = false;
             RefreshOfferUI();
         }
@@ -232,7 +241,7 @@ namespace Casino.Tycoon
         /// Oyuncu gunduz panelinden daveti kabul edip duelloyu baslatir.
         public bool AcceptDuel()
         {
-            if (G.Phase != Phase.Day || BossTributeScene.On || Data.lastVenuePlayed >= Tier) return false;
+            if (!CanAcceptDuel || G.Phase != Phase.Day || BossTributeScene.On) return false;
             Data.lastVenuePlayed = Tier;
             Data.invitedTier = 0;
             RefreshOfferUI();
@@ -295,7 +304,7 @@ namespace Casino.Tycoon
 
         public override void BuildUI(TycoonHud hud)
         {
-            offerPanel = hud.Panel("BossTributeOffer", Slot.Right, When.Day, "BossTribute");
+            offerPanel = hud.Panel("BossTributeOffer", Slot.Right, When.Day, "BossTribute", ShouldShowOffer);
             offerPanel.AddToClassList("bt-offer");
             offerPanel.Add(Hud.Text("THE BOSS'S LEDGER", "bt-offer-title"));
             offerSub = Hud.Text("", "bt-offer-sub");
@@ -312,7 +321,7 @@ namespace Casino.Tycoon
         void RefreshOfferUI()
         {
             if (offerPanel == null) return;
-            bool show = CanAcceptDuel && !BossTributeScene.On;
+            bool show = ShouldShowOffer();
             offerPanel.style.display = show ? UnityEngine.UIElements.DisplayStyle.Flex : UnityEngine.UIElements.DisplayStyle.None;
             if (show && offerSub != null)
                 offerSub.text = $"One hand: win 50% off tribute, lose 3x ({Lang.Money(BaseProtection * 3)}).";

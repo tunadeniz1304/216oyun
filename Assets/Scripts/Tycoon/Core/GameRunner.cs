@@ -99,7 +99,7 @@ namespace Casino.Tycoon
 
         void LeaveToMenu() { PauseMenu.I?.Close(); SaveUI.CloseOverlay(); Leave(); W.LoadFree(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
 
-        void Leave() { shown = null; SaveUI.CloseOverlay(); closing.End(); MoveFeel.Clear(); RiverBoat.Hide(); if (Mood.I) { Mood.I.club = Mood.I.casino = false; Mood.I.hush = Mood.I.dawn = 0; } Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
+        void Leave() { shown = null; BossTributeScene.ForceClose(); SaveUI.CloseOverlay(); closing.End(); MoveFeel.Clear(); RiverBoat.Hide(); if (Mood.I) { Mood.I.club = Mood.I.casino = false; Mood.I.hush = Mood.I.dawn = 0; } Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
 
         // ---------- eski modlar (yalnız F1 menüsünden) ----------
         public void OpenSevenNights() => OpenOldMenu(true);

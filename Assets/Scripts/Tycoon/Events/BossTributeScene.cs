@@ -206,6 +206,7 @@ namespace Casino.Tycoon
 
             Sim.Paused = true;
             if (TycoonHud.I != null) TycoonHud.I.SetPhotoHidden(true);
+            if (Hud.I != null) Hud.I.SetPhotoHidden(true);
         }
 
         void RestoreEnvironment()
@@ -232,6 +233,23 @@ namespace Casino.Tycoon
 
             Sim.Paused = false;
             if (TycoonHud.I != null) TycoonHud.I.SetPhotoHidden(false);
+            if (Hud.I != null) Hud.I.SetPhotoHidden(false);
+        }
+
+        /// Kayit yuklenirken veya oyundan cikarken mini oyunu gecissiz ve temiz kapatir.
+        public static void ForceClose()
+        {
+            if (I == null) return;
+            if (I.stagePhase != StagePhase.Idle)
+            {
+                I.CloseUI();
+                I.RestoreEnvironment();
+                I.DestroyStage();
+                I.stagePhase = StagePhase.Idle;
+            }
+            I.owner = null;
+            I.game = null;
+            I.pendingForceBluff = null;
         }
 
         void BuildUI()
@@ -241,6 +259,10 @@ namespace Casino.Tycoon
             if (uiDoc == null) return;
 
             uiLayer = TycoonHud.Box("root", uiDoc.rootVisualElement);
+            var hudSheet = Resources.Load<StyleSheet>("UI/Hud");
+            if (hudSheet != null) uiLayer.styleSheets.Add(hudSheet);
+            var coreSheet = Resources.Load<StyleSheet>("UI/Tycoon/Core");
+            if (coreSheet != null) uiLayer.styleSheets.Add(coreSheet);
             var sheet = Resources.Load<StyleSheet>("UI/Tycoon/BossTribute");
             if (sheet != null) uiLayer.styleSheets.Add(sheet);
             var font = Resources.Load<Font>("UI/Inter-SemiBold");
