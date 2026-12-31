@@ -90,6 +90,8 @@ CHOSEN = {
     "generator": {"A": ("gloss:#c47e20",)},
     # masa bekleyeni oyalayanlar (#995); bilardo masası yukarıda
     "foosball": {}, "airhockey": {}, "arcade": {}, "pinball": {}, "cocktailarcade": {}, "queuebench": {"A": ("velvet:#643e9c",)}, "borne": {"A": ("velvet:#8c1420",)},
+    # mafia.py: mafya misillemesi ve güvenlik modelleri (#1262)
+    "mafiacar": {}, "guardbooth": {}, "steelshutter": {}, "shuttercurtain": {}, "bulletglass": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
@@ -274,7 +276,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "machines", "generator", "g", "small", "small2", "cafe", "statues", "car", "casino80", "newgames_bingo", "newgames_coin", "newgames_derby", "newgames_tombala", "newgames"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "machines", "generator", "g", "small", "small2", "cafe", "statues", "car", "casino80", "mafia", "newgames_bingo", "newgames_coin", "newgames_derby", "newgames_tombala", "newgames"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
