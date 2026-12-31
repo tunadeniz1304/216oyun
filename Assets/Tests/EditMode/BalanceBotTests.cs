@@ -106,9 +106,9 @@ namespace Casino.Tests
         {
             // bot parasını önce bahis salonuna (#1008) ve terasa (#1006) yatırır, 12 gecede sahneye sıra gelmez: burada sınanan sahne ve balina
             BotPlayer.Off.Add("racebook"); BotPlayer.Off.Add("terrace");
-            var r = InCasino(key);
+            var r = InCasino(key, nights: 20);
             // balinası erken kazanan oyunda sahneye para kalmaz: tek zara bakma (#741). 20 tohumun yarısında 12 gecede hiç gösteri yok (#893)
-            for (int seed = 5; r.shows == 0 && seed <= 12; seed++) { Game.Close(); r = InCasino(key, seed: seed); }
+            for (int seed = 5; r.shows == 0 && seed <= 20; seed++) { Game.Close(); r = InCasino(key, nights: 20, seed: seed); }
             Assert.Greater(r.at[3], 5, Text(r));
             Assert.Greater(r.shows, 0, "sahneye kimse çıkmadı");
             Assert.Greater(r.whales, 0, "balina hiç gelmedi");

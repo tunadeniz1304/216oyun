@@ -17,7 +17,7 @@ namespace Casino.Tycoon
         /// Keyfi en az bu olan esnaf arkadaş getirir.
         public const float FriendMood = 60;
         /// Gelişinden sonra bu kadar saniye içinde bütçesinin bu kadarını kaybeden turist kötü söz yayar.
-        public const float FastSeconds = 45, FastLoss = .4f;
+        public const float FastSeconds = 36, FastLoss = .4f;
         public const int HurtReputation = 1, HurtTrust = 1, HurtMost = 3;
         /// Açık duran her sevilen oyun türü o tipi bu kadar çeker (#893). Tip başına tavan vardır, aynı türden ikinci masa saymaz.
         public const float CallPerGame = .04f, CallMost = .2f;

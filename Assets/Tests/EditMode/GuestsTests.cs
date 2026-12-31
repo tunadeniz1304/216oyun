@@ -162,6 +162,7 @@ namespace Casino.Tests
             var g = Tourists(out var sim); Run(g, 5);
             var half = sim.Inside.First(a => a.kind == GuestType.Tourist); half.wallet = half.budget / 2; sim.SendAway(half);
             Guest late = null; sim.Arrived += a => { if (late == null && a.kind == GuestType.Tourist) late = a; }; Run(g, 3); Assert.NotNull(late);
+            late.stay = Mathf.Max(late.stay, GuestTuning.FastSeconds + 5);
             Run(g, 14); foreach (var t in sim.Plan.tables) t.seats = 4; Run(g, GuestTuning.FastSeconds - 13); Assert.AreEqual(Leave.None, late.why, "hâlâ içeride"); float before = Hurt(g); late.wallet = 0; sim.SendAway(late); Assert.AreEqual(before, Hurt(g));
         }
 
