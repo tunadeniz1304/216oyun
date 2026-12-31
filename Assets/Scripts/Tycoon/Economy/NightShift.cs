@@ -123,8 +123,15 @@ namespace Casino.Tycoon
 
             Feel(true); if (report.lines.Find(l => l.stat == Stat.Satisfaction && l.why == Tonight) is { } line) line.why = MoodWhy(line.amount, mood, edge, noSeat * 4 > n, Sim.Unpaid);
             float joy = G.Get(Stat.Satisfaction); G.Add(Stat.Reputation, Tenth((joy - 50) / NightNumbers.ReputationStep), joy >= 50 ? "Happy guests" : "Unhappy guests");
-            if (hands > 0) G.Add(Stat.Trust, Tenth(Math.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost)), room >= 0 ? "Fair tables" : "High house edge");
-            if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
+            float trustDamp = G.Get(Stat.Trust) >= Tuning.TrustHigh ? NightNumbers.TrustHighDamp : 1f;
+            if (hands > 0)
+            {
+                float fair = Mathf.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost);
+                if (fair > 0) fair *= trustDamp;
+                G.Add(Stat.Trust, Tenth(fair), room >= 0 ? "Fair tables" : "High house edge");
+            }
+            if (Sim.BigWins > 0) G.Add(Stat.Trust, Tenth(Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost) * trustDamp), "Big wins paid");
+            if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
             float shame = Tenth(NightNumbers.DistrustReputation[Math.Clamp(G.Venue.tier, 1, 3) - 1] * NightNumbers.Distrust(G.Get(Stat.Trust)));
             if (shame > 0) G.Add(Stat.Reputation, -shame, "Low customer trust");
             SplitToke(report);
