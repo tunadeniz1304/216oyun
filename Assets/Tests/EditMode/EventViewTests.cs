@@ -50,5 +50,12 @@ namespace Casino.Tests
                 Assert.AreEqual(EventFaces.Of(s).Key, EventFaces.Of(s).Key, s.ToString());
             Assert.AreEqual(before, Random.state);
         }
+
+        [Test] public void Event_strip_returns_empty_when_no_events()
+        {
+            var (shown, overflow) = EventStrip.Pick(Array.Empty<Live>());
+            Assert.IsEmpty(shown);
+            Assert.AreEqual(0, overflow);
+        }
     }
 }

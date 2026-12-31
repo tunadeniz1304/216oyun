@@ -26,8 +26,9 @@ namespace Casino.Tycoon
         ScaleGlyph trustScale;
         Label night, nightState, cash, rep, heat, heatState, joy, trust, guests, openTitle, openSub;
         float cashShown;
-        string windowOf, themeClass;
-        int cachedCapacity, cachedInside;
+        string windowOf, themeClass, lastOpenTitle, lastOpenSub;
+        int cachedCapacity, cachedInside, lastCashKey = int.MinValue, lastNight = -1, lastMinutes = -1;
+        bool lastCashTight, lastCashMillion, lastCashLow, lastDark, lastPastEnd;
         readonly List<(VisualElement e, When when)> timed = new();
         readonly Dictionary<string, Label> badges = new();
         static Game G => Game.I;
@@ -194,7 +195,15 @@ namespace Casino.Tycoon
             scrim = title = top = open = menu = actions = lastBox = right = bottom = null;
             heatParts = null; joyFace = null; trustScale = null;
             windowOf = null;
+            ResetBarCache();
             ClearVenueTheme();
+        }
+
+        void ResetBarCache()
+        {
+            lastCashKey = int.MinValue; lastCashTight = lastCashMillion = lastCashLow = false;
+            lastDark = lastPastEnd = false; lastNight = lastMinutes = -1;
+            lastOpenTitle = lastOpenSub = null;
         }
 
         void ClearVenueTheme()
@@ -474,7 +483,7 @@ namespace Casino.Tycoon
 
         internal void PhaseChanged()
         {
-            ClearPage(); HideTip(); windowOf = null; cashShown = G.Cash;
+            ClearPage(); HideTip(); windowOf = null; cashShown = G.Cash; ResetBarCache();
             ApplyVenueTheme(G.Venue?.tier ?? 1);
             Values(); UpdateBadges(); ShowTimed();
             Show(top, G.Phase is not (Phase.Report or Phase.Over));
@@ -531,7 +540,12 @@ namespace Casino.Tycoon
         }
         void Door()
         {
-            var (_, look) = DoorLine(G); openTitle.text = BoatNight.Tonight ? "BOARD THE BOAT" : "OPEN DOORS"; openSub.text = DoorShort(G); open.tooltip = look == DoorLook.Shut ? "" : G.Find<Costs>()?.Bill; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
+            var (_, look) = DoorLine(G);
+            string titleText = BoatNight.Tonight ? "BOARD THE BOAT" : "OPEN DOORS";
+            if (titleText != lastOpenTitle) { lastOpenTitle = titleText; openTitle.text = titleText; }
+            string subText = DoorShort(G);
+            if (subText != lastOpenSub) { lastOpenSub = subText; openSub.text = subText; }
+            open.tooltip = look == DoorLook.Shut ? "" : G.Find<Costs>()?.Bill; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
             open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); LayoutZones();
         }
 
@@ -547,7 +561,8 @@ namespace Casino.Tycoon
             bool large = Settings.Text == TextSize.Large; // büyük yazıda alt orta dar kalır, düzen değişir (#670)
             if (menu != null)
             {
-                int chips = menu.Children().Count(b => b.style.display != DisplayStyle.None);
+                int chips = 0;
+                foreach (var b in menu.Children()) if (b.style.display != DisplayStyle.None) chips++;
                 menu.EnableInClassList("he-tight", (layer.layout.height - RailTop - RailBottom) / Mathf.Max(1, chips) < RailStep);
             }
             if (actions != null)
@@ -561,15 +576,36 @@ namespace Casino.Tycoon
         {
             if (G == null || top == null) return;
             ApplyVenueTheme(G.Venue?.tier ?? 1);
-            float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = GaugeInfo.CashText(cashShown, top.ClassListContains("he-tight")); cash.EnableInClassList("he-low", cashShown < 0);
+            float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime));
+            bool tight = top.ClassListContains("he-tight");
+            bool million = Mathf.Abs(cashShown) >= (tight ? 999999.5f : 9999999.5f);
+            int cashKey = million ? Mathf.RoundToInt(cashShown / (tight ? 10000f : 100000f)) : Mathf.RoundToInt(cashShown);
+            if (cashKey != lastCashKey || tight != lastCashTight || million != lastCashMillion)
+            {
+                lastCashKey = cashKey; lastCashTight = tight; lastCashMillion = million;
+                cash.text = GaugeInfo.CashText(cashShown, tight);
+            }
+            bool cashLow = cashShown < 0;
+            if (cashLow != lastCashLow) { lastCashLow = cashLow; cash.EnableInClassList("he-low", cashLow); }
+
             bool dark = G.Phase is Phase.Night or Phase.Closing;
-            night.text = dark ? G.ClockText : G.PastTheEnd ? $"{G.Night}" : $"{G.Night}/{Tuning.Nights}";
-            Show(nightState, dark); nightBox.EnableInClassList("dark", dark); if (dark) nightState.text = $"Night {G.Night}";
+            int mins = dark ? G.Minutes : -1;
+            int nightNum = G.Night;
+            bool past = G.PastTheEnd;
+            if (dark != lastDark || mins != lastMinutes || nightNum != lastNight || past != lastPastEnd)
+            {
+                night.text = dark ? Game.Hour(mins) : past ? nightNum.ToString() : $"{nightNum}/{Tuning.Nights}";
+                if (dark && (nightNum != lastNight || !lastDark)) nightState.text = $"Night {nightNum}";
+                if (dark != lastDark) { Show(nightState, dark); nightBox.EnableInClassList("dark", dark); }
+                lastDark = dark; lastMinutes = mins; lastNight = nightNum; lastPastEnd = past;
+            }
 
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
             // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
-            foreach (var side in new[] { menu, actions }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
+            var sideVis = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
+            menu.style.visibility = sideVis;
+            actions.style.visibility = sideVis;
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
             top.EnableInClassList("he-tight", top.layout.width - corner < (dark ? NightBar : DayBar));
             float crowd = top[0].layout.width + 2 * corner - top.layout.width;
