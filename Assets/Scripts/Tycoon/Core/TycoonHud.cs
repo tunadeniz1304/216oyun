@@ -40,8 +40,17 @@ namespace Casino.Tycoon
             (Stat.Satisfaction, "Mood", $"how happy guests are. Above 50 you gain reputation. Above {NightNumbers.JoyHigh} more come tomorrow, below {NightNumbers.JoyLow} fewer."),
             (Stat.Trust, "Customer trust", "how fair people think you are. High trust brings bigger bets, low trust cheats and fewer guests.")
         };
-        /// Yardımın iki sütunu: oyun ve tuşlar.
+        /// Yardımın iki sütunu: oyun (ve Kurallar & Riskler kartı) ile tuşlar.
         public static readonly (string, string)[] HelpGame = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins") };
+        /// Tek bakışta kurallar ve riskler kartı.
+        public static readonly (string key, string text)[] HelpRisks =
+        {
+            ("Heat", "Rises with profits, brawls, and patrols. 30+ heat risks a raid."),
+            ("Raids", "Start after night 3 at 30+ heat. Escape via bribe, secret exit, or lawyer."),
+            ("Bribes", "Fixed fee by venue (higher at 80+ heat). Failed bribes cost reputation and add heat."),
+            ("Unfair games", "From venue 2+, average house edge over 10% adds heat and costs reputation."),
+            ("Unpaid debt", "3 missed loan payments end the game.")
+        };
         public static (string, string)[] HelpKeys
         {
             get
@@ -66,6 +75,8 @@ namespace Casino.Tycoon
             var game = Box("help-col", cols); game.Add(Hud.Text("The game", "group"));
             foreach (var (k, t) in HelpGame) Row(game, k, t);
             foreach (var (_, name, about) in Gauges) Row(game, name, char.ToUpperInvariant(about[0]) + about[1..]);
+            var risks = Box("help-risks", game); risks.Add(Hud.Text("Rules & Risks", "group"));
+            foreach (var (k, t) in HelpRisks) Row(risks, k, t);
             var keys = Box("help-col", cols); keys.Add(Hud.Text("Keys", "group"));
             foreach (var (k, t) in HelpKeys) Row(keys, k, t);
         }
