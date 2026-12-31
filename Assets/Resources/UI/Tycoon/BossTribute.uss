@@ -1,0 +1,143 @@
+.bt-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: space-between;
+    padding: 24px 36px;
+}
+
+.bt-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.bt-badge {
+    background-color: rgba(15, 13, 18, 0.82);
+    border-width: 1px;
+    border-color: rgba(224, 174, 78, 0.45);
+    border-radius: 6px;
+    padding: 10px 16px;
+}
+
+.bt-title {
+    font-size: 22px;
+    color: #E0AE4E;
+    margin: 0;
+    padding: 0;
+}
+
+.bt-sub {
+    font-size: 18px;
+    color: #EFE3CB;
+    margin-top: 4px;
+    padding: 0;
+}
+
+.bt-bottom {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.bt-cards {
+    flex-direction: row;
+    background-color: rgba(15, 13, 18, 0.86);
+    border-width: 1px;
+    border-color: rgba(224, 174, 78, 0.4);
+    border-radius: 6px;
+    padding: 12px 16px;
+}
+
+.bt-card {
+    width: 66px;
+    height: 92px;
+    background-color: #F6F3EC;
+    border-radius: 5px;
+    border-width: 2px;
+    border-color: #A87A32;
+    margin-right: 10px;
+    justify-content: center;
+    align-items: center;
+}
+
+.bt-card-last {
+    margin-right: 0;
+}
+
+.bt-card-text {
+    font-size: 24px;
+    color: #1F1D25;
+}
+
+.bt-card-red {
+    color: #A5283A;
+}
+
+.bt-card-back {
+    background-color: #6E1427;
+    border-color: #E0AE4E;
+}
+
+.bt-card-back-text {
+    font-size: 22px;
+    color: #E0AE4E;
+}
+
+.bt-center {
+    flex-grow: 1;
+    margin-left: 24px;
+    margin-right: 24px;
+    background-color: rgba(15, 13, 18, 0.86);
+    border-width: 1px;
+    border-color: rgba(239, 227, 203, 0.25);
+    border-radius: 6px;
+    padding: 14px 20px;
+    align-items: center;
+}
+
+.bt-status {
+    font-size: 20px;
+    color: #EFE3CB;
+    unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.bt-actions {
+    flex-direction: row;
+    margin-top: 12px;
+}
+
+.bt-btn {
+    min-height: 48px;
+    min-width: 112px;
+    padding: 10px 18px;
+    margin-left: 6px;
+    margin-right: 6px;
+    border-radius: 6px;
+    background-color: #2B2328;
+    border-width: 1px;
+    border-color: #E0AE4E;
+    justify-content: center;
+    align-items: center;
+}
+
+.bt-btn:hover {
+    background-color: #472A26;
+}
+
+.bt-btn-main {
+    background-color: #86222F;
+    border-color: #E0AE4E;
+}
+
+.bt-btn-main:hover {
+    background-color: #A5283A;
+}
+
+.bt-btn-label {
+    font-size: 18px;
+    color: #F6F3EC;
+}

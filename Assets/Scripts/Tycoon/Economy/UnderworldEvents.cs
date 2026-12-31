@@ -21,6 +21,7 @@ namespace Casino.Tycoon
         public override string FailNote(string key) => key != "haggle" ? null :
             $"Price rises to {Lang.Money(AngryPrice)}" + (G.Cash < AngryPrice ? ". Your cash would go below zero" : "");
         public override int Cooldown => 7;
+        public override bool CanHappen() => !BossTribute.IsWaived(G);
 
         Staff Staff => G.Find<Staff>();
         Worker Guard
@@ -37,7 +38,7 @@ namespace Casino.Tycoon
         bool angry;
         public override void Shown() => angry = false;
 
-        int Asked => StaffEventTuning.ByTier(DebtNumbers.Protection, G.Venue.tier);
+        int Asked => StaffEventTuning.ByTier(DebtNumbers.Protection, G.Venue.tier) * BossTribute.Multiplier(G);
         int AngryPrice => Mathf.RoundToInt(Asked * (1 + DebtNumbers.HaggleFine));
         int Price => angry ? AngryPrice : Asked;
         /// İtibar arttıkça pazarlık daha çok tutar.
