@@ -42,7 +42,7 @@ namespace Casino.Tycoon
             {
                 var card = TycoonHud.Box("move-box-card", strip.contentContainer);
                 var pic = TycoonHud.Box("move-box-pic", card);
-                if (ThumbStudio.Pics.TryGetValue(same.Key, out var tex)) pic.style.backgroundImage = tex;
+                if (ThumbStudio.Pics.TryGetValue(same.Key, out var tex)) pic.style.backgroundImage = tex; else ThumbStudio.Prioritize(same.Key);
                 card.Add(Hud.Text(Lang.T(Catalog.Get(same.Key).name) + (same.Count() > 1 ? $" ×{same.Count()}" : ""), "move-box-name"));
             }
         }
@@ -63,7 +63,7 @@ namespace Casino.Tycoon
                 var def = Catalog.Get(d.type);
                 var card = TycoonHud.Box("st-card", list, true);
                 var pic = TycoonHud.Box("st-pic", card);
-                if (ThumbStudio.Pics.TryGetValue(d.type, out var tex)) pic.style.backgroundImage = tex;
+                if (ThumbStudio.Pics.TryGetValue(d.type, out var tex)) pic.style.backgroundImage = tex; else ThumbStudio.Prioritize(d.type);
                 card.Add(Hud.Text(def.name, "st-name"));
                 if (ItemStats.Breaks(d.type)) card.Add(Hud.Text(Wear.IsBroken(d) ? "Broken" : $"Durability {Wear.Durability(d)}", "st-note"));
                 card.RegisterCallback<ClickEvent>(_ =>
