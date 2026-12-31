@@ -77,6 +77,7 @@ namespace Casino.Tycoon
             {
                 G.Add(Stat.Heat, DebtNumbers.FightHeat, "Fought the gang");
                 Staff.AddLoyalty(Guard, -DebtNumbers.FightLoyalty);
+                G.Find<MafiaRetaliation>()?.AddHostility(1);
             }
             return Outcome.Done;
         }
