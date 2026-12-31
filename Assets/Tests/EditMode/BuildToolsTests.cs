@@ -237,5 +237,23 @@ namespace Casino.Tests
             g.Load(file);
             Assert.AreEqual(((int?)320, 0, true), HeatMap.Read(g, d));
         }
+
+        [Test] public void Grid_is_not_built_when_off_and_toggles_cleanly()
+        {
+            Hall();
+            build.StepGrid(false);
+            Assert.IsFalse(build.GridVisible);
+            Assert.IsNull(build.transform.Find("Grid"));
+            build.snap = false;
+            build.StepGrid(true);
+            Assert.IsFalse(build.GridVisible);
+            Assert.IsNull(build.transform.Find("Grid"));
+            build.snap = true;
+            build.StepGrid(true);
+            Assert.IsTrue(build.GridVisible);
+            Assert.IsNotNull(build.transform.Find("Grid"));
+            build.StepGrid(false);
+            Assert.IsFalse(build.GridVisible);
+        }
     }
 }

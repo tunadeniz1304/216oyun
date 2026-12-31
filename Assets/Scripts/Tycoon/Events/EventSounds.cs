@@ -11,7 +11,7 @@ namespace Casino.Tycoon
         static readonly (string id, string sound)[] all =
         {
             // salonda ikonla gelenler
-            ("1.1", "hiccup"), ("1.2", "fight"), ("1.4", "queue"), ("1.5", "litter"),
+            ("1.1", "hiccup"), ("1.2", "fight"), ("1.4", "queue"), ("1.5", "litter"), ("1.6", "scuffle"),
             ("2.1", "broken"), ("2.2", "wobble"), ("2.5", "water"),
             ("4.1", "shady"), ("4.3", "alarm"), ("5.2", "radio"),
             ("6.2", "vip"), ("6.3", "jackpot"),
@@ -24,7 +24,7 @@ namespace Casino.Tycoon
             // eskiden hepsi "talk" ile gelenler (#695): her biri kendi konusunun sesi
             ("3.1", "ask"), ("3.2", "drawer"), ("3.3", "psst"), ("3.4", "scuffle"), ("3.5", "toolbox"),
             ("6.4", "coins"), ("6.6", "pen"), ("6.8", "dice"), ("8.6", "patrol"),
-            ("9.3", "page"), ("9.6", "hotelbell"), ("9.8", "knock"), ("9.9", "cheer"), ("9.10", "chips"), ("10.1", "tear"),
+            ("9.3", "page"), ("9.6", "hotelbell"), ("9.8", "knock"), ("9.9", "cheer"), ("9.10", "chips"), ("9.11", "cheer"), ("9.12", "shutter"), ("10.1", "tear"), ("1.7", "ask"),
             // rakip telefonları: zil çalar, ardından her olayın kendi ipucu sesi duyulur
             ("8.1", "coins"), ("8.2", "psst"), ("8.3", "shady"), ("8.4", "chips"), ("8.5", "tea"), ("8.7", "shutter"), ("8.8", "shady"), ("8.9", "chips"),
             // geç oyun zinciri ve ikili ikilemler (#1287)
@@ -48,6 +48,10 @@ namespace Casino.Tycoon
         internal static void Raid(bool carAtDoor) { if (!carAtDoor) Sfx.Play("siren"); }
         /// Necmi defterini açıp okur.
         internal static void Notebook() => Sfx.Play("page");
+
+        /// Kart seçimi sonrası sonuç sesi: başarı ve başarısızlık için ayrı, net geri bildirim (#1280).
+        public static string ResultSound(Outcome outcome) => outcome is Outcome.Failed or Outcome.Again ? "no" : "win";
+        internal static void Result(Outcome outcome) => Sfx.Play(ResultSound(outcome));
 
         internal static void Play(GameEvent e)
         {

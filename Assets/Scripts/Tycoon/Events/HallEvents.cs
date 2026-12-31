@@ -46,7 +46,7 @@ namespace Casino.Tycoon
         public override string Id => "1.1";
         public override Ico Icon => Ico.Bottle;
         public override float Seconds => HallTuning.DrunkSeconds;
-        public override float Chance => HallTuning.DrunkChance;
+        public override float Chance => HallTuning.DrunkChance * (Rain.CurrentSeason(G) == Season.Summer ? 1.25f : 1f);
         public override Role[] Helpers => new[] { Role.Waiter, Role.Guard };
         public override bool Alone => false;
         public override string GrowsInto => "1.2";
@@ -431,5 +431,74 @@ namespace Casino.Tycoon
         }
 
         public override void NightEnd(NightReport report) => tonight = 0;
+    }
+
+    /// 1.6 Masada ödeme tartışması (#1282): ileri safhada tam kadro olsa bile personel kendisi çözemez, patronun karar vermesi gerekir.
+    public class TableDisputeEvent : InstantEvent
+    {
+        public override string Id => "1.6";
+        public override Ico Icon => Ico.Bang;
+        public override int MinTier => 2;
+        public override float Seconds => 18f;
+        public override float Chance => .22f;
+        public override bool Alone => false;
+
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+
+        public override bool CanHappen() => Sim != null && Sim.Inside.Exists(g => g.table != null && !g.vip);
+
+        public override bool Place(Live e)
+        {
+            if (Sim == null) return false;
+            var seated = Sim.Inside.FindAll(g => g.table != null && !g.vip);
+            if (seated.Count == 0) return false;
+            e.guest = seated[G.Dice("dispute").Next(seated.Count)];
+            e.guest.stay = Mathf.Max(e.guest.stay, 25f);
+            e.agent = G.Find<NightFloor>()?.BodyOf(e.guest);
+            return true;
+        }
+
+        public override bool Over(Live e) => e.guest.why != Leave.None;
+
+        public override void Solved(Live e) => owner.Open("1.7");
+
+        public override void Missed(Live e)
+        {
+            G.Add(Stat.Trust, -3, "Table dispute");
+            G.Add(Stat.Reputation, -1, "Table dispute");
+        }
+    }
+
+    /// 1.7 Masa tartışması kararı (#1282): 1.6'ya tıklanınca açılır, rastgele seçilmez.
+    public class TableDisputeCard : CardEvent
+    {
+        static readonly int[] PayCost = { 80, 320, 1400 }, CompCost = { 30, 120, 500 };
+
+        public override string Id => "1.7";
+        public override string Default => "stand";
+        public override int MinTier => 2;
+        public override float Weight => 0;
+
+        public override int Cost(string key) => key switch
+        {
+            "pay" => StaffEventTuning.ByTier(PayCost, G.Venue?.tier ?? 1),
+            "comp" => StaffEventTuning.ByTier(CompCost, G.Venue?.tier ?? 1),
+            _ => 0
+        };
+
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "pay" => new[] { Change(Stat.Trust, 2), Change(Stat.Reputation, 1) },
+            "comp" => new[] { Change(Stat.Trust, 1) },
+            _ => new[] { Change(Stat.Trust, -2), Change(Stat.Reputation, -1) }
+        };
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "pay") { G.Add(Stat.Trust, 2, Text.title); G.Add(Stat.Reputation, 1, Text.title); }
+            else if (key == "comp") G.Add(Stat.Trust, 1, Text.title);
+            else { G.Add(Stat.Trust, -2, Text.title); G.Add(Stat.Reputation, -1, Text.title); }
+            return Outcome.Done;
+        }
     }
 }

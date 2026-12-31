@@ -44,8 +44,8 @@ namespace Casino
         public int UndoStamp { get; private set; }
         /// Değişiklikten önce çağrılır.
         public void Remember() { UndoStamp++; undo.Add(Snap()); if (undo.Count > 100) undo.RemoveAt(0); redo.Clear(); }
-        public void Undo() { if (!CanUndo) return; UndoStamp++; redo.Add(Snap()); var s = undo[^1]; undo.RemoveAt(undo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); }
-        public void Redo() { if (!CanRedo) return; UndoStamp++; undo.Add(Snap()); var s = redo[^1]; redo.RemoveAt(redo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); }
+        public bool Undo() { if (!CanUndo) return false; UndoStamp++; redo.Add(Snap()); var s = undo[^1]; undo.RemoveAt(undo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); return true; }
+        public bool Redo() { if (!CanRedo) return false; UndoStamp++; undo.Add(Snap()); var s = redo[^1]; redo.RemoveAt(redo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); return true; }
 
         // ---------- uygulama ----------
         public void Apply(LayoutData d, bool animate)

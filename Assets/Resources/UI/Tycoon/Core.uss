@@ -86,12 +86,12 @@
 .btn.he-tile { background-color: var(--card); }
 .btn.he-tile:hover { background-color: var(--slate-light); }
 .he-badge { background-color: var(--ruby); color: var(--text); }
-.he-badge.warn { background-color: var(--ruby); color: #FFFFFF; }
-.he-badge.good { background-color: var(--buy-light); color: #FFFFFF; }
+.he-badge.warn { background-color: var(--ruby); color: var(--white); }
+.he-badge.good { background-color: var(--buy-light); color: var(--white); }
 /* parlayan gösterge koyu yeşile ya da yakuta döner: yazı hep açık kalır, geçişte de okunur */
 .he-stat.flash-good .he-state, .he-stat.flash-bad .he-state, .he-stat.flash-good .he-low, .he-stat.flash-bad .he-low { color: var(--text); }
 
-.scrim.he-dim { background-color: rgba(10, 16, 24, 0.72); }
+.scrim.he-dim { background-color: var(--scrim); }
 .he-window { min-width: 640px; max-width: 1200px; max-height: 95%; padding: 20px 24px; }
 /* ---------- pencereler ve kartlar (#847, #1154): arduvaz zemin, koyu başlık, mekânın ince kenarı. Düzen Hud.uss'teki gibidir ---------- */
 .panel { background-color: var(--slate); border-color: var(--edge); color: var(--text); }
@@ -128,7 +128,7 @@
 .sw.on { border-color: var(--amber); }
 /* kaydırma çubuğu: ince, oksuz, zemine gömülü (#1154) */
 .unity-scroller { opacity: 1; }
-.unity-scroller--vertical { width: 12px; min-width: 12px; margin-left: 4px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.unity-scroller--vertical { width: 12px; min-width: 12px; margin-left: 4px; border-width: 0; background-color: var(--clear); }
 .unity-repeat-button { display: none; }
 .unity-scroller__slider { margin: 0; }
 .unity-base-slider__tracker { border-width: 0; border-radius: 6px; background-color: var(--slate-deep); }
@@ -181,3 +181,17 @@
 .btn.he-dev-btn { margin: 0 0 6px 0; }
 .he-dev .he-value { flex-shrink: 1; white-space: normal; }
 .he-dev .step { width: auto; flex-shrink: 0; min-width: 46px; padding: 0 6px; height: 34px; margin-left: 4px; font-size: 18px; }
+
+/* ortak satın alma düğmesi ve etki rozetleri (#1286) */
+.btn.he-buy { background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: var(--white); }
+.btn.he-buy:hover { background-color: var(--buy-light); border-color: var(--buy-line); }
+.btn.he-buy.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); }
+.btn.he-buy.ask:hover { background-color: var(--ask-light); border-color: var(--ask-line); }
+.btn.he-buy.off, .btn.he-buy.off:hover { opacity: 1; background-color: var(--card-shut); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
+
+.he-chips { flex-direction: row; flex-wrap: wrap; margin-top: var(--gap-xs); }
+.he-chip { font-size: 18px; margin: 2px 6px 2px 0; padding: 2px 9px; border-radius: var(--radius-small); background-color: var(--slate-deep); color: var(--text-soft); white-space: nowrap; }
+.he-chip.good { background-color: var(--good-soft); color: var(--good); }
+.he-chip.amber { background-color: var(--amber-soft); color: var(--amber); }
+.he-chip.bad { background-color: var(--alarm-soft); color: var(--alarm); }
+.he-tray .card-fx-note { font-size: 18px; margin: 1px 6px 2px 6px; padding: 0; color: var(--good); white-space: normal; -unity-text-align: middle-center; }

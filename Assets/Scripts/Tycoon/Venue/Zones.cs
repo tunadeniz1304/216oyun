@@ -262,11 +262,17 @@ namespace Casino.Tycoon
             if (HouseEdge.Of(d.type) != null)
             {
                 if (d.id == 0) return null;
-                var good = Near(g, d).Select(t => VenueStats.Name(t, 1)).ToList();
+                var good = Near(g, d).Select(t =>
+                {
+                    string name = VenueStats.Name(t, 1);
+                    float m = Mood(t);
+                    if (t == "sofa") return $"{name} (Mood +{m:0.#}, Stay +10%)";
+                    return m > 0 ? $"{name} (Mood +{m:0.#})" : name;
+                }).ToList();
                 if (Sees(g, d)) good.Add(VenueStats.Name("camera", 1));
                 return good.Count > 0 ? "Close to this table: " + string.Join(", ", good) + "." : null;
             }
-            if (ItemStats.Enjoyed(d.type) != null) return d.id == 0 || HasFront(d) ? "Some guests stop by and feel happier." : "Guests cannot stand in front of it.";
+            if (ItemStats.Enjoyed(d.type) is { } enjoy) return d.id == 0 || HasFront(d) ? $"Some guests stop by: Mood +{enjoy}." : "Guests cannot stand in front of it.";
             if (Radius(d.type) <= 0) return null;
             if (d.type == StaffHelp.Cabinet)
             {
@@ -276,13 +282,14 @@ namespace Casino.Tycoon
             }
             if (d.type == StaffHelp.Air && d.id != 0 && !StaffHelp.BarNear(g, d)) return "No bar is close enough.";
             bool camera = d.type == "camera";
-            string feel = d.type == "sofa" ? "are happier and stay longer." : "are happier.";
-            if (d.id == 0) return camera ? "Protects only what it sees. Press E to turn it." : "Guests at tables close to it " + feel;
+            float mood = Mood(d.type);
+            string feel = d.type == "sofa" ? $"Mood +{mood:0.#}, Stay +{Mathf.RoundToInt((SofaStay - 1) * 100)}%." : mood > 0 ? $"Mood +{mood:0.#}." : "are happier.";
+            if (d.id == 0) return camera ? "Protects only what it sees. Press E to turn it." : "Guests at nearby tables: " + feel;
             var reached = Reached(l, d);
             int tables = reached.Count(i => HouseEdge.Of(i.type) != null);
             string many = tables == 1 ? "1 table" : $"{tables} tables";
             if (camera) return $"Watches {many}{(reached.Count > tables ? " and the cash" : "")}.{(SecurityRoom.Power(g) < 1 ? " " + SecurityRoom.Alone : "")}";
-            return tables > 0 ? $"Guests at {many} close to it {feel}" : "No table is close enough to feel it.";
+            return tables > 0 ? $"Guests at {many} close to it: {feel}" : "No table is close enough to feel it.";
         }
     }
 }

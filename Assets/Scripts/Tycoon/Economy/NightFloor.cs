@@ -109,7 +109,7 @@ namespace Casino.Tycoon
             else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);
             else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
-        void Cheered(Agent a) { Icon(a, Ico.Coin); Sfx.Play("win"); if (rounder != null && BodyOf(rounder) == a) roundAt = Mathf.Min(roundAt, G.Clock + RoundAfter); }
+        void Cheered(Agent a) { Icon(a, Ico.Coin); if (G.Find<Whales>()?.WillLook(a) != true) Sfx.Play("win"); if (rounder != null && BodyOf(rounder) == a) roundAt = Mathf.Min(roundAt, G.Clock + RoundAfter); }
         public override void Tick(float dt)
         {
             if (spectators.Count > 0) WatchTable(dt);
