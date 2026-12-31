@@ -201,6 +201,12 @@ namespace Casino.Tycoon
         public static bool IsTripled(Game g) => g?.Find<BossTribute>()?.TripledThisVenue == true;
         public static int Multiplier(Game g) => IsWaived(g) ? 0 : IsTripled(g) ? 3 : 1;
 
+        public override void MovedIn()
+        {
+            Data.waivedTier = 0;
+            Data.tripledTier = 0;
+        }
+
         public override void DayStart()
         {
             // Sahne hazirsa ve bu mekanda en az 5. geceye ulasildiysa bir kez otomatik tetiklenir

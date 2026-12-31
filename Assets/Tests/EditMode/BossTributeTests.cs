@@ -73,7 +73,8 @@ namespace Casino.Tests
             bt.ApplyResult(BossDuelResult.Won);
             Assert.IsTrue(BossTribute.IsWaived(g));
 
-            g.MoveIn(Make.Room(2));
+            g.OpenMap();
+            Assert.IsTrue(g.MoveIn(Make.Room(2), 0));
             Assert.IsFalse(BossTribute.IsWaived(g));
             Assert.IsFalse(BossTribute.IsTripled(g));
             Assert.AreEqual(1, BossTribute.Multiplier(g));
