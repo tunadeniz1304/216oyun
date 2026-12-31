@@ -396,6 +396,36 @@ namespace Casino.Tycoon
             if (site.road?.turns == true && Game.I?.Skipping != true) pendingLimo = true;
         }
 
+        /// Mafya kurşunlama arabası: ağır ağır geçer ve farları vitrinden içeri süzülür (#1262).
+        internal void SendMafiaCar()
+        {
+            if (site.road == null || Game.I?.Skipping == true) return;
+            var mf = ModelFile.Get("mafiacar");
+            if (mf == null) return;
+            int side = site.road.turns ? 0 : 1;
+            var r = new Ride { lane = side, s = 0, length = 2.84f, width = 1.18f, axles = 1.82f, radius = .225f, special = true, v = 2.4f };
+            r.t = new GameObject("MafiaCar").transform;
+            r.t.SetParent(transform, false);
+            var k = new MeshKit();
+            k.Model(mf, n => Enum.TryParse<Pal>(n, out var p) ? p : Pal.Black);
+            var body = Mats.Spawn("Body", k, r.t, default, false);
+            Fade(body.GetComponent<MeshRenderer>(), paint, glow);
+            // Farlar: vitrinden içeri süzülen sıcak ışık
+            var beam = new GameObject("MafiaHeadlights");
+            beam.transform.SetParent(r.t, false);
+            beam.transform.localPosition = new Vector3(.35f, .48f, -1.42f);
+            beam.transform.localRotation = Quaternion.Euler(4f, -38f, 0f);
+            var spot = beam.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.color = new Color(1f, .92f, .72f);
+            spot.range = 14f;
+            spot.spotAngle = 46f;
+            spot.intensity = 18f;
+            r.sound = EngineSound.On(r.t, .55f);
+            rides.Add(r);
+            Place(r);
+        }
+
         // Yalnız yeni gelenleri oku. Dolu yolda müşteri değil, araba bekler.
         void Arrivals()
         {

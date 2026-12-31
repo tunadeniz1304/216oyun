@@ -12,7 +12,9 @@ namespace Casino
         public Vector2? waitAt; // doluysa içeri girmez, burada bekler (House Edge kapı kuyruğu)
         St st; float timer, vary, speed, lastSpeed; readonly List<Vector2> path = new(); int pi, navSeen; Vector2 pos, goal; float yaw, lerp, yaw0; Vector3 from; System.Action arrive; int stuck; int visits;
         // hikâye modu
-        public System.Action<Agent> brain; public float wallet, bet, net, drunk, hurry = 1; public bool counter, spotted; float betIn, sad; bool cashing, cashed, tempted, hushed; CapsuleCollider col;
+        public System.Action<Agent> brain; public float wallet, bet, net, drunk, hurry = 1; public bool counter, spotted; float betIn, sad, duckFor; bool cashing, cashed, tempted, hushed; CapsuleCollider col;
+        /// Silah sesinde müşteri yere kapaklanır (#1262).
+        public void Duck(float seconds) { duckFor = Mathf.Max(duckFor, seconds); if (body) body.duck = true; }
         static Crowd C => Crowd.I; static NavGrid Nav => World.I.nav;
         public bool Seated => st == St.Use && seat != null && (seat.spec.height > .1f || seat.spec.kind == SeatKind.Table); public bool Using => st == St.Use && seat != null; public Vector2 Pos => pos;
         public string StateName => st.ToString();
@@ -47,7 +49,9 @@ namespace Casino
         public void Step(float dt)
         {
             if (unborn && !Born(dt)) return;
-            grow = Mathf.MoveTowards(grow, 1, dt * 3); transform.localScale = Vector3.one * (vary * World.I.data.people.height * grow); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; if (dt <= 0) return; if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt; lingers -= dt; if (GameMode.HouseEdge) Notice(dt);
+            grow = Mathf.MoveTowards(grow, 1, dt * 3); transform.localScale = Vector3.one * (vary * World.I.data.people.height * grow); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; if (dt <= 0) return;
+            if (duckFor > 0) { duckFor -= dt; body.duck = duckFor > 0; if (duckFor > 0) return; }
+            if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt; lingers -= dt; if (GameMode.HouseEdge) Notice(dt);
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
             if ((held is not null || holder || toss >= 0) && Escort(dt)) return;
             switch (st)
