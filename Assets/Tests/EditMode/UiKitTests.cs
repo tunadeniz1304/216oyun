@@ -94,6 +94,20 @@ namespace Casino.Tests
             Assert.GreaterOrEqual((Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f), 4.5f);
         }
 
+        [Test] public void Tycoon_sheets_share_tokens_and_kit_classes()
+        {
+            string tokens = File.ReadAllText("Assets/Resources/UI/Tycoon/Tokens.uss");
+            foreach (var token in new[] { "--white", "--clear", "--scrim", "--tip-bg", "--badge-appeal", "--badge-comfort", "--gap-sm" })
+                StringAssert.Contains(token, tokens);
+
+            string core = File.ReadAllText("Assets/Resources/UI/Tycoon/Core.uss");
+            foreach (var cls in new[] { ".btn.he-buy", ".he-chips", ".he-chip", ".card-fx-note" })
+                StringAssert.Contains(cls, core);
+
+            foreach (var name in new[] { "Core.uss", "Rooms.uss", "VenueStats.uss", "Goals.uss", "CityMap.uss", "Moving.uss", "Debt.uss", "Rivals.uss", "EarlyClose.uss", "Wear.uss", "Events.uss", "UiKit.uss" })
+                Assert.IsFalse(File.ReadAllText(Path.Combine("Assets/Resources/UI/Tycoon", name)).Contains("#FFFFFF"), $"{name} still has raw #FFFFFF");
+        }
+
         // ---------- yardımcılar ----------
         static Texture2D Read(string piece) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(File.ReadAllBytes(KitImport.Folder + piece + ".png")); return t; }
         static bool Near(Color32 a, Color32 b) => Mathf.Abs(a.a - b.a) <= 1 && (a.a < 4 || Mathf.Abs(a.r - b.r) <= 2);

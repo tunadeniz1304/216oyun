@@ -379,3 +379,4 @@
 .help.wide .group { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--text); }
 .help.wide .help-key { color: var(--amber); }
 .help.wide .help-text { color: var(--text-soft); }
+.help.wide .help-risks { margin-top: 14px; padding: 10px 14px 12px 14px; background-color: var(--card); border-width: 1px; border-color: var(--card-line); border-radius: 10px; }

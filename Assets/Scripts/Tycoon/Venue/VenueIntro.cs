@@ -69,7 +69,8 @@ namespace Casino.Tycoon
         readonly List<Man> men = new();
         GameObject mess, tools;
         bool clean, worked;
-        float knock;
+        float fixTimer, sweepTimer;
+        int fixStep;
 
         static World W => World.I;
 
@@ -148,7 +149,8 @@ namespace Casino.Tycoon
             BuildController.I.Cancel();
             BuildController.I.Select(null);
             Venue = v;
-            Clock = knock = 0;
+            Clock = fixTimer = sweepTimer = 0;
+            fixStep = 0;
             clean = worked = false;
             Crowd.I.Clear();
             Crowd.I.enabled = false; // çırak, oda bitince gelir
@@ -266,8 +268,18 @@ namespace Casino.Tycoon
 
             if (Clock >= WorkAt && !worked && !clean) Workers();
             if (Clock >= DoneAt && !clean) { Clean(); Sfx.Play("win"); }
-            if (worked && !clean && (knock -= Mathf.Min(Time.unscaledDeltaTime, .05f)) <= 0) { knock = .38f; Sfx.Play("place"); }
+            if (worked && !clean) StepWorkSounds(Mathf.Min(Time.unscaledDeltaTime, .05f));
             Draw();
+        }
+
+        /// Temizlik ve tamir işçileri için ayrı ses dokuları (#1280).
+        public static string FixSound(int step) => step % 2 == 0 ? "wrench" : "place";
+        public const string SweepSound = "sweep";
+
+        void StepWorkSounds(float dt)
+        {
+            if ((fixTimer -= dt) <= 0) { fixTimer = .48f; Sfx.Play(FixSound(fixStep++)); }
+            if ((sweepTimer -= dt) <= 0) { sweepTimer = .72f; Sfx.Play(SweepSound); }
         }
 
         /// 0'dan 1'e çıkar, b ile c arasında kalır, d'de yine 0 olur.

@@ -163,6 +163,6 @@ namespace Casino.Tycoon
         public static float DrinkPrice(int tier) => DrinkPrices[At(tier)];
 
         // ---------- gece sonu ----------
-        public const float ReputationStep = 8.5f, TrustPerPoint = .2f, TrustMost = 3, TrustBigWin = .5f, TrustBigWinMost = 1, TrustNotPaid = 4, TrustNotPaidMost = 16;
+        public const float ReputationStep = 8.5f, TrustPerPoint = .1f, TrustMost = 1.5f, TrustBigWin = .2f, TrustBigWinMost = .5f, TrustHighDamp = .5f, TrustNotPaid = 4, TrustNotPaidMost = 16;
     }
 }

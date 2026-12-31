@@ -1058,33 +1058,27 @@ namespace Casino.Tycoon
 
         static void StepLantern(MeshKit k, Vector3 at)
         {
-            k.Rod(at, at + V(0, 2.3f, 0), .032f, Pal.Iron, 8);
-            k.Box(at + V(0, 2.38f, 0), V(.26f, .05f, .26f), Pal.Iron, .01f);
-            var old = k.S; k.S = Sub.Glow;
-            k.Box(at + V(0, 2.24f, 0), V(.18f, .22f, .18f), Pal.GlowWarm, .02f);
-            k.S = old;
+            k.Push(at);
+            Built(k, "step_lantern");
+            k.Pop();
         }
 
         static void CafeSet(MeshKit k, Vector3 at, Pal cloth)
         {
-            k.Rod(at, at + V(0, .72f, 0), .03f, Pal.Iron, 8);
-            k.Cylinder(at + V(0, .74f, 0), .42f, .04f, Pal.WoodLight, 12, .008f);
-            k.Cylinder(at + V(0, .76f, 0), .28f, .015f, cloth, 12, .004f);
-            foreach (float dz in new[] { -.58f, .58f })
-            {
-                k.Rod(at + V(0, 0, dz), at + V(0, .44f, dz), .024f, Pal.Iron, 6);
-                k.Cylinder(at + V(0, .46f, dz), .16f, .04f, Pal.WoodMid, 10, .008f);
-            }
+            k.Push(at);
+            Built(k, "step_cafeset", cloth);
+            k.Pop();
         }
 
         static void GarlandArch(MeshKit k, Vector3 a, Vector3 b, float h, Pal bulb)
         {
             foreach (var p in new[] { a, b })
             {
-                k.Rod(p, p + V(0, h, 0), .04f, Pal.Iron, 8);
-                k.Ellipsoid(p + V(0, h + .05f, 0), Vector3.one * .07f, Pal.Gold, 8, 6);
+                k.Push(p, 0, h / 2.85f);
+                Built(k, "step_arch_post");
+                k.Pop();
             }
-            const int n = 8;
+            const int n = 10;
             for (int i = 0; i < n; i++)
             {
                 float t0 = i / (float)n, t1 = (i + 1) / (float)n;
@@ -1093,7 +1087,9 @@ namespace Casino.Tycoon
                 var p1 = Vector3.Lerp(a, b, t1) + V(0, h - s1, 0);
                 k.Rod(p0, p1, .014f, Pal.Iron, 5);
                 var old = k.S; k.S = Sub.Glow;
-                k.Ellipsoid((p0 + p1) * .5f - V(0, .05f, 0), Vector3.one * .065f, bulb, 8, 6);
+                k.Push((p0 + p1) * .5f);
+                Built(k, "step_arch_bulb", bulb);
+                k.Pop();
                 k.S = old;
             }
         }

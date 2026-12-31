@@ -132,6 +132,9 @@ namespace Casino.Tycoon
             sim.Owe = Owe;
         }
 
+        /// Bu kişi balina mı ve büyük kazancında yakın çekim başlayacak mı? (#1280)
+        public bool WillLook(Agent a) => a != null && Here != null && !Looked && Settings.CloseUps && TableLook.CanGo && G.Find<NightFloor>()?.BodyOf(Here) == a;
+
         public override void Tick(float dt)
         {
             if (winner) { if (!Looked && Settings.CloseUps) Looked = TableLook.Go(winner); winner = null; }

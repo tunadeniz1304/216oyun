@@ -9,15 +9,15 @@
 .vs-title { flex-direction: row; align-items: center; flex-shrink: 1; }
 .vs-name { font-size: 23px; margin: 0; padding: 0; color: var(--text); }
 .vs-total { font-size: 32px; margin: 0; padding: 0; color: var(--text); }
-.vs-badge { width: 34px; height: 34px; flex-shrink: 0; margin-right: 10px; border-radius: 9px; align-items: center; justify-content: center; background-color: #2E4257; color: #FFFFFF; -unity-background-image-tint-color: #FFFFFF; }
-.vs-pill { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: center; min-height: 36px; padding: 2px 12px; border-radius: 10px; background-color: #2E4257; }
-.vs-pill .vs-total { color: #FFFFFF; font-size: 24px; }
-.vs-badge.appeal, .vs-pill.appeal { background-color: #9A5A10; }
-.vs-badge.comfort, .vs-pill.comfort { background-color: #1D6B40; }
-.vs-badge.capacity, .vs-pill.capacity { background-color: #2A5885; }
-.vs-badge.security, .vs-pill.security { background-color: #2E4257; }
-.vs-badge.privacy, .vs-pill.privacy { background-color: #5B3875; }
-.vs-badge.style, .vs-pill.style { background-color: #8C5A0B; }
+.vs-badge { width: 34px; height: 34px; flex-shrink: 0; margin-right: 10px; border-radius: 9px; align-items: center; justify-content: center; background-color: var(--badge-security); color: var(--white); -unity-background-image-tint-color: var(--white); }
+.vs-pill { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: center; min-height: 36px; padding: 2px 12px; border-radius: 10px; background-color: var(--badge-security); }
+.vs-pill .vs-total { color: var(--white); font-size: 24px; }
+.vs-badge.appeal, .vs-pill.appeal { background-color: var(--badge-appeal); }
+.vs-badge.comfort, .vs-pill.comfort { background-color: var(--badge-comfort); }
+.vs-badge.capacity, .vs-pill.capacity { background-color: var(--badge-capacity); }
+.vs-badge.security, .vs-pill.security { background-color: var(--badge-security); }
+.vs-badge.privacy, .vs-pill.privacy { background-color: var(--badge-privacy); }
+.vs-badge.style, .vs-pill.style { background-color: var(--badge-style); }
 .vs-style-card { border-width: 2px; border-color: var(--amber-deep); }
 .vs-from { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: var(--text-soft); white-space: normal; }
 
@@ -44,9 +44,9 @@
 .vs-work.compact .vs-done { font-size: 18px; margin: 0; padding: 4px 16px; }
 .vs-spacer { flex-grow: 1; }
 .vs-gain { font-size: 18px; margin: 0 0 0 10px; padding: 2px 10px; border-radius: 8px; background-color: var(--good-soft); color: var(--good); }
-.vs-done { font-size: 20px; margin: 0; padding: 5px 22px; border-radius: 9px; background-color: var(--buy); color: #FFFFFF; }
+.vs-done { font-size: 20px; margin: 0; padding: 5px 22px; border-radius: 9px; background-color: var(--buy); color: var(--white); }
 .vs-why { font-size: 18px; margin: 6px 0 0 0; padding: 0; color: var(--alarm); white-space: normal; -unity-text-align: upper-center; }
-.btn.vs-buy { height: 46px; width: 178px; margin: 0; background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: #FFFFFF; }
+.btn.vs-buy { height: 46px; width: 178px; margin: 0; background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: var(--white); }
 .vs-buy .hint-text { font-size: 20px; }
 .btn.vs-buy:hover { background-color: var(--buy-light); border-color: var(--buy-line); }
 .btn.vs-buy.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); }

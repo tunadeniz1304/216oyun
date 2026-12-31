@@ -14,7 +14,7 @@
 .wear.broken .wear-say { color: var(--alarm); }
 .wear.broken .wear-value { color: var(--alarm); }
 .btn.wear-repair { margin: 8px 0 0 0; }
-.btn.wear-repair.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: #FFFFFF; }
+.btn.wear-repair.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: var(--white); }
 .wear-undo { font-size: 18px; margin: 6px 0 0 0; padding: 0; color: var(--alarm); white-space: normal; }
 .wear.tight { flex-direction: row; align-items: center; }
 .wear.tight .wear-text { flex-grow: 1; flex-basis: 0; }
@@ -41,7 +41,7 @@
 
 /* salondaki işaretler */
 .wear-anchor { position: absolute; width: 0; height: 0; align-items: center; }
-.wear-mark { position: absolute; left: -21px; top: -42px; width: 42px; height: 42px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 0; overflow: visible; align-items: center; justify-content: center; color: #C7434F; }
+.wear-mark { position: absolute; left: -21px; top: -42px; width: 42px; height: 42px; background-color: var(--clear); border-width: 0; border-radius: 0; overflow: visible; align-items: center; justify-content: center; color: #C7434F; }
 .wear-mark.worn { border-color: #A35F10; color: #A35F10; }
 .wear-mark:hover { scale: 1.12 1.12; }
-.wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 18px; color: #F3EBDD; background-color: rgba(16, 24, 34, 0.92); border-radius: 8px; white-space: nowrap; }
+.wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 18px; color: #F3EBDD; background-color: var(--tip-bg); border-radius: 8px; white-space: nowrap; }

@@ -432,7 +432,7 @@ namespace Casino.EditorTools
                 foreach (var need in missing) result.waits[t + "/" + need] = result.waits.GetValueOrDefault(t + "/" + need) + 1;
                 result.lastWait = string.Join("+", missing);
             }
-            diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
+            diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} (hedef {sim.Plan.guests}/kap {sim.Plan.capacity}, vip {sim.Plan.vips}, grup {sim.Plan.Groups}, appeal {g.Value(Mod.Appeal):0}, talep {DemandWhy()}) ödenmeyen {sim.Unpaid}{NightFlags(late)}{ClosedTables()}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
             result.curve.Add(new NightPoint(g.Night, t, g.Cash, g.Get(Stat.Reputation), g.Get(Stat.Heat), g.Get(Stat.Trust)));
             result.at[t]++; result.profit[t] += profit; result.guests[t] += sim.Guests.Count; result.appeal[t] += g.Value(Mod.Appeal); result.best = Mathf.Max(result.best, profit);
             if (StageRoom.On) result.shows++;
@@ -479,6 +479,29 @@ namespace Casino.EditorTools
         /// Defter için: sıradaki mekânın eksik şartları. Son mekânda açılmamış odalar.
         string Missing() => Next is { } v ? " eksik " + string.Join("+", map.CanBuy(v).terms.Where(n => !n.done).Select(n => n.need))
             : " kapalı oda " + string.Join("+", Rooms.OnSale.Where(r => !Rooms.Has(r.kind)).Select(r => r.kind));
+
+        string DemandWhy()
+        {
+            var list = g.Explain(Mod.Demand).Where(l => Math.Abs(l.times - 1f) > 0.005f).Select(l => $"{l.why} x{l.times:0.00}").ToList();
+            return list.Count == 0 ? $"x{g.Value(Mod.Demand):0.00}" : $"x{g.Value(Mod.Demand):0.00} [{string.Join(", ", list)}]";
+        }
+
+        string ClosedTables()
+        {
+            var off = Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => (i.type, why: g.OutOfUse(i))).Where(x => x.why != null).ToList();
+            return off.Count == 0 ? "" : $" kapalı_oyun {off.Count} [{string.Join(", ", off.GroupBy(x => x.why).Select(grp => $"{grp.Key} x{grp.Count()}"))}]";
+        }
+
+        string NightFlags(LateGoals late)
+        {
+            var flags = new List<string>();
+            if (g.ClosedEarly) flags.Add($"ERKEN_KAPANDI({g.Clock:0}s)");
+            if (g.Find<StarNight>().Booked) flags.Add("YILDIZ");
+            if (late?.GalaBooked == true) flags.Add("GALA");
+            if (BoatNight.Tonight) flags.Add("GEMİ");
+            if (g.Report.notes.Count > 0) flags.Add("notlar: " + string.Join(" / ", g.Report.notes));
+            return flags.Count == 0 ? "" : " [" + string.Join(", ", flags) + "]";
+        }
 
         /// Salondaki ikonlar. Personeli olan iş kendiliğinden biter; olmayana oyuncu yetişirse bakar.
         void Icons()

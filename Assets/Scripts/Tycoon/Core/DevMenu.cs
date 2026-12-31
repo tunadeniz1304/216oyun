@@ -385,6 +385,9 @@ namespace Casino.Tycoon
             {
                 group = "Gauges"; foreach (Stat s in Enum.GetValues(typeof(Stat))) { var st = s; float step = s == Stat.Cash ? 500 : 10; Row(s.ToString(), () => s == Stat.Cash ? Lang.Money(G.Cash) : G.Get(st).ToString("0"), ("−", () => G.Add(st, -step, "Dev menu")), ("+", () => G.Add(st, step, "Dev menu"))); }
                 group = "Time"; Button("Skip this night", () => Skip(1)); Button("Skip 10 nights", () => Skip(10)); Button("Rain on/off", () => Rain.Force = Rain.Tonight == Sky.Rain ? Sky.Clear : Sky.Rain); Button("Snow on/off", () => Rain.Force = Rain.Tonight == Sky.Snow ? Sky.Clear : Sky.Snow);
+                Row("Season", () => Rain.SeasonNow.ToString(),
+                    ("Auto", () => Rain.ForceSeason = null), ("Autumn", () => Rain.ForceSeason = Season.Autumn),
+                    ("Winter", () => Rain.ForceSeason = Season.Winter), ("Spring", () => Rain.ForceSeason = Season.Spring), ("Summer", () => Rain.ForceSeason = Season.Summer));
                 group = "Environment";
                 Row("Street liveliness", () => Surroundings.ForceStep is { } fs ? $"Step {fs}" : $"Auto ({Surroundings.Step(G.Get(Stat.Reputation))})",
                     ("Auto", () => Surroundings.ForceStep = null), ("0", () => Surroundings.ForceStep = 0),

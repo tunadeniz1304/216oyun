@@ -26,10 +26,11 @@ namespace Casino.Tycoon
         static readonly Vector3 FallDir = new Vector3(SlantX, -1f, SlantZ).normalized;
         static readonly int Base = Shader.PropertyToID("_BaseColor");
 
-        /// F1 menüsü ve testler havayı zorlayabilir; null ise gece numarası karar verir.
+        /// F1 menüsü ve testler havayı ve mevsimi zorlayabilir; null ise gece numarası karar verir.
         public static Sky? Force;
+        public static Season? ForceSeason;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Force = null; System.Array.Clear(umbrellas, 0, umbrellas.Length); System.Array.Clear(beanies, 0, beanies.Length); System.Array.Clear(scarves, 0, scarves.Length); }
+        static void ResetStatics() { Force = null; ForceSeason = null; System.Array.Clear(umbrellas, 0, umbrellas.Length); System.Array.Clear(beanies, 0, beanies.Length); System.Array.Clear(scarves, 0, scarves.Length); }
 
         /// Saf fonksiyon: gecelerin yaklaşık %30'unda yağış var, ilk 3 gece kuru. UnityEngine.Random ve G.Dice kullanmaz.
         public static bool Falls(int night)
@@ -39,6 +40,9 @@ namespace Casino.Tycoon
         }
         /// Oyun sonbaharda başlar, her mevsim Tuning.SeasonNights gece sürer.
         public static Season SeasonOf(int night) => (Season)((Mathf.Max(night, 1) - 1) / Tuning.SeasonNights % 4);
+        /// Geçerli mevsim: HotSummer zorluğunda hep yazdır.
+        public static Season CurrentSeason(Game g) => ForceSeason ?? (g != null && g.Core.difficulty == Level.HotSummer ? Season.Summer : SeasonOf(g?.Night ?? 1));
+        public static Season SeasonNow => Game.I is { } g ? CurrentSeason(g) : Season.Autumn;
         /// Gecenin havası: kışın yağan yağış kardır.
         public static Sky SkyOf(int night, bool winter) => !Falls(night) ? Sky.Clear : winter ? Sky.Snow : Sky.Rain;
         static bool WinterOf(Game g) => SeasonOf(g.Night) == Season.Winter && g.Core.difficulty != Level.HotSummer; // "Hot summer" zorluğunda hep yaz
