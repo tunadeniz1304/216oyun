@@ -205,7 +205,7 @@ namespace Casino
             if (CopyAsked) { hoverMark.Hide(); mark.Hide(); CopyInput(m, ui, mp); return; }
             if (CanGroup && GroupInput(m, ui, mp, ray, over)) return;
             if (over && over != selected && !m.leftButton.isPressed) hoverMark.Show(over, Hover, .06f); else hoverMark.Hide(); if (selected) mark.Show(selected, Sel, .1f); else mark.Hide();
-            if (m.leftButton.wasPressedThisFrame && !ui) { Select(over); press = over; pressAt = mp; if (over && !over.def.wall && Ground(ray, over.transform.position.y, out var g)) grabOffset = new Vector2(over.data.x - g.x, over.data.z - g.z); }
+            if (m.leftButton.wasPressedThisFrame && !ui) { var prev = selected; Select(over); if (over && over != prev) Sfx.Play("click"); press = over; pressAt = mp; if (over && !over.def.wall && Ground(ray, over.transform.position.y, out var g)) grabOffset = new Vector2(over.data.x - g.x, over.data.z - g.z); }
             if (press && m.leftButton.isPressed && (mp - pressAt).sqrMagnitude > 90) { press = null; BeginMove(true); } if (!m.leftButton.isPressed) press = null;
         }
 
@@ -222,7 +222,7 @@ namespace Casino
         {
             if (Tycoon.TycoonHud.I && Tycoon.TycoonHud.I.Blocks || StoryUI.I && StoryUI.I.KeyAdvance(kb)) return; bool build = GameMode.Building; if (Story.InNight && kb.lKey.wasPressedThisFrame) Story.I.ToggleLights(); if (Story.InNight && kb.hKey.wasPressedThisFrame && Story.I.AnyRig) { Story.I.AllHonest(); Sfx.Play("turn"); }
             bool ctrl = kb.ctrlKey.isPressed, shift = kb.shiftKey.isPressed; if (Hud.I.Typing) return;
-            if (ctrl) { if (!build) return; if (kb.zKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); if (shift) W.Redo(); else W.Undo(); } if (kb.yKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); W.Redo(); } if (kb.dKey.wasPressedThisFrame) Duplicate(); return; }
+            if (ctrl) { if (!build) return; if (kb.zKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); if (shift ? W.Redo() : W.Undo()) Sfx.Play("lift"); } if (kb.yKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); if (W.Redo()) Sfx.Play("lift"); } if (kb.dKey.wasPressedThisFrame) Duplicate(); return; }
             if (Keymap.Pressed(kb, KeyAct.RotateLeft)) Rotate(-1, shift); if (Keymap.Pressed(kb, KeyAct.RotateRight)) Rotate(1, shift); if (Keymap.Pressed(kb, KeyAct.Sell, 0) || GroupCount == 0 && Keymap.Pressed(kb, KeyAct.Sell, 1)) Delete(); if (kb.escapeKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); else if (CopyAsked) DropCopy(); else if (selected || GroupActive) Select(null); else Hud.I.ClosePanels(); }
             if (Keymap.Pressed(kb, KeyAct.TurnLeft)) IsoCamera.I.Turn(-1); if (Keymap.Pressed(kb, KeyAct.TurnRight)) IsoCamera.I.Turn(1); if (Keymap.Pressed(kb, KeyAct.Walls)) W.ToggleWalls(); if (Keymap.Pressed(kb, KeyAct.FitHall)) IsoCamera.I.Frame(); if (SpeedKeysAllowed) { if (Keymap.Pressed(kb, KeyAct.Pause)) Hud.I.TogglePause(); if (GameMode.HouseEdge) SpeedKeys(kb); } if (Keymap.Pressed(kb, KeyAct.Snap)) ToggleSnap();
         }

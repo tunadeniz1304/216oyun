@@ -84,6 +84,9 @@ namespace Casino.Tycoon
             return s;
         }
 
+        /// Kapanışta tıklayıp geçince müzik tek karede kesilmesin diye yumuşak iner (#1280).
+        public static float StepNightShare(float current, float target, float dt) =>
+            target < current ? Mathf.MoveTowards(current, target, dt * 4.5f) : Mathf.MoveTowards(current, target, dt * .4f);
         /// Gece atlanırken ve ışıklar kapalıyken susar. Kartta, baskında ve menüde kısılır.
         bool Silent => game.Skipping || game.LightsOff;
         bool Busy => PauseMenu.On || RaidMoment.On || Patrol.Outside || game.Find<Events>()?.Card != null;
@@ -98,7 +101,7 @@ namespace Casino.Tycoon
             share = Mathf.MoveTowards(share, Share(Silent, Busy), dt * (Silent ? 3 : 1.2f));
             look = Mathf.MoveTowards(look, TableLook.Focus, dt * HallHum.LookSpeed);
             float left = NightShare(game.Phase, game.Dawn, ClosingLights.Sound(ClosingSound.Music));
-            night = left < night ? left : Mathf.MoveTowards(night, left, dt * .4f); // suskunluktan sonra yavaşça döner
+            night = StepNightShare(night, left, dt); // suskunluktan sonra yavaşça döner, skip'te tek karede kesilmez
             // tek şarkı kendisiyle üst üste binmez: söner, biter, baştan başlar
             if (songs.Length > 0 && (!now.isPlaying || songs.Length > 1 && now.clip.length - now.time <= FadeOf(now.clip.length))) Next();
 

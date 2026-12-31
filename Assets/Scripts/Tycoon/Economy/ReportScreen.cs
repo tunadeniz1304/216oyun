@@ -450,15 +450,42 @@ namespace Casino.Tycoon
             return Fold(list, head);
         }
 
+        /// Gece raporu açılışında kâr/sonuç sayı sayma değeri (#1280).
+        public static int CountUpValue(int target, float progress)
+        {
+            float p = Mathf.Clamp01(progress);
+            float ease = 1f - Mathf.Pow(1f - p, 3f);
+            return Mathf.RoundToInt(target * ease);
+        }
+
         /// Defterin başı: gecenin sonucu büyük, kasa yanında küçük (#676). Gündüz ve borç kendi bölümlerinde yazar.
         static void Top(VisualElement top, ReportSheet s, NightReport r)
         {
             bool lost = s.Tonight < 0;
             var night = TycoonHud.Box("rp-result", top);
             night.Add(Hud.Text(lost ? "Loss of the night" : "Profit of the night", "rp-sum-name"));
-            var sum = Hud.Text(Signed(s.Tonight), "rp-total");
+            bool animate = s.Tonight != 0 && Game.I is not { Skipping: true };
+            var sum = Hud.Text(Signed(animate ? 0 : s.Tonight), "rp-total");
             sum.EnableInClassList("neg", lost);
             night.Add(sum);
+            if (animate)
+            {
+                const float duration = .6f;
+                float start = Time.unscaledTime, nextTick = start;
+                sum.schedule.Execute(() =>
+                {
+                    float now = Time.unscaledTime;
+                    float progress = Mathf.Clamp01((now - start) / duration);
+                    sum.text = Signed(CountUpValue(s.Tonight, progress));
+                    if (progress < 1f && now >= nextTick) { nextTick = now + .09f; Sfx.Play("chip"); }
+                    if (progress >= 1f)
+                    {
+                        sum.text = Signed(s.Tonight);
+                        if (s.Tonight > 0) Sfx.Play("cash");
+                        else if (lost) Sfx.Play("no");
+                    }
+                }).Every(16).Until(() => Time.unscaledTime - start >= duration + .02f);
+            }
 
             var stamp = Hud.Text(lost ? "IN THE RED" : "IN THE BLACK", "rp-stamp");
             stamp.EnableInClassList("neg", lost);
