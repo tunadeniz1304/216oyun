@@ -63,6 +63,10 @@ namespace Casino.Tycoon
             ("10.1", "hang", Trait.Fair), ("10.1", "keep", Trait.Generous), ("10.1", "sell", Trait.Greedy),
             ("10.2", "chair", Trait.Generous), ("10.2", "listen", Trait.Fair), ("10.2", "play", Trait.Greedy),
             ("10.3", "give", Trait.Generous), ("10.3", "frame", Trait.Bold), ("10.3", "leave", Trait.Careful),
+            ("11.1", "coffee", Trait.Generous), ("11.1", "turnaway", Trait.Greedy),
+            ("11.2", "protect", Trait.Generous), ("11.2", "fire", Trait.Careful),
+            ("11.3", "welcome", Trait.Bold), ("11.3", "refuse", Trait.Careful),
+            ("11.4", "accept", Trait.Greedy), ("11.4", "refuse", Trait.Fair),
         };
 
         public static Trait? Of(string card, string option)

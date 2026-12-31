@@ -434,6 +434,32 @@ namespace Casino.Tycoon
                 Opt("give", "Give it to Hasan Amca", "Hasan Amca reads it twice and folds it away. By morning every shop on the street has heard."),
                 Opt("frame", "Hang it on your wall", "It hangs where everyone can see it, stamped and signed. Guests feel at home in a place with a past."),
                 Opt("leave", "Let him keep it", "Rıza folds it back into his coat. He is a patient man, he says.")),
+
+            // 11. Hikâye olayları (#1292)
+            Card("11.1", "A soaked sailor", Speaker.Stranger,
+                Says("Rain is pouring outside and my pockets are nearly empty. Spare {cost} for hot coffee and a dry corner?",
+                     "The harbour wind cut right through me tonight. Could you spare {cost} for coffee until the storm passes?",
+                     "I am soaked to the bone and have no luck left. Let me warm up with a {cost} coffee?"),
+                Opt("coffee", "Give coffee ({cost})", "He drinks the hot coffee slowly, nods in thanks, and says he will remember your kindness."),
+                Opt("turnaway", "Turn him away", "He pulls his wet coat tighter and steps back into the rain.")),
+            Card("11.2", "Debtors at the door", Speaker.Gang,
+                Says("{name} owes us {cost} and stopped answering the door. Pay it now or hand them over.",
+                     "Tell {name} to step outside, or put {cost} in our hands right now.",
+                     "{name} ran up a {cost} debt on our street. Either you cover it or they leave with us."),
+                Opt("protect", "Pay debt ({cost})", "You hand over the cash and tell them to leave {name} alone. The team watches quietly."),
+                Opt("fire", "Fire {name}", "You fire {name} on the spot and wash your hands of it. The rest of the staff looks away.")),
+            Card("11.3", "Last chance whale", Speaker.Guest,
+                Says("Word is your cash is running dry. I brought an old high roller who plays big and might turn your night around.",
+                     "Heard the house is on thin ice. My friend plays for heavy stakes if you are bold enough to seat him.",
+                     "A rough patch, boss. I know a big spender looking for action tonight, though he can hit hard too."),
+                Opt("welcome", "Let him play", "The high roller takes a seat and reaches for a thick stack of chips."),
+                Opt("refuse", "Too risky, turn away", "You decide the house cannot risk a big loss tonight and turn them away.")),
+            Card("11.4", "The smuggler offer", Speaker.Stranger,
+                Says("You look short on cash. Give me a quiet back-room table for {cost} upfront, and your debts vanish.",
+                     "Need {cost} fast? Let my crew run a private table in the back, and we clear what you owe.",
+                     "I have {cost} in cash and a way to wipe your debts clean. All I need is a quiet table."),
+                Opt("accept", "Take {cost}, give a table", "You take the cash and clear your debts. Police eyes turn your way, and clean guests stay away."),
+                Opt("refuse", "Refuse the smuggler", "He smiles coldly and promises his men will scare guests off your door all week.")),
         };
 
         static readonly Dictionary<string, EventText> byId = all.ToDictionary(e => e.id);
