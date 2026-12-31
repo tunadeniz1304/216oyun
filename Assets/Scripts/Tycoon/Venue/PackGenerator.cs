@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         {
             cat = PackWords.Equipment,
             a = new Swatch(PackWords.Body, Palette.Machines, 2),
-            build = Build
+            build = Shapes.Generator
         };
 
         public override ItemStat MakeStats() => new()
@@ -26,13 +26,5 @@ namespace Casino.Tycoon
             security = 1,
             breaks = true
         };
-
-        static void Build(Shape s)
-        {
-            s.k.Model(ModelFile.Get(KeyName), name => Shapes.ModelColour(s, name));
-            s.Light(new Vector3(.12f, .44f, -.32f), Pal.GlowGreen, 1.4f, .9f);
-            s.Foot(.92f, .64f);
-            s.o.height = 1f;
-        }
     }
 }

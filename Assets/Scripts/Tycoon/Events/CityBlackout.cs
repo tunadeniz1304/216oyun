@@ -172,8 +172,8 @@ namespace Casino.Tycoon
                     else
                     {
                         var gen = Catalog.Get(GeneratorPack.KeyName).NewData();
-                        G.Venue.hall.items.Add(gen);
-                        World.I?.Place(gen);
+                        if (World.I && World.I.data == G.Venue.hall) World.I.Extend(l => l.items.Add(gen));
+                        else G.Venue.hall.items.Add(gen);
                     }
                 }
                 if (G.Phase == Phase.Night) BeginBlackout();
