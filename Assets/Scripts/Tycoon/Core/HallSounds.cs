@@ -134,8 +134,11 @@ namespace Casino.Tycoon
         readonly System.Random dice = new(898); // oyunun zarını (G.Dice) ve UnityEngine.Random'ı hiç kullanmaz
         string later;
         float laterAt, loud, roomLoud, pitch = 1, dip = 1, cheer = 1, humFade = 1, roomFade = 1;
-        float hushWait = 2.5f, hushLeft, nextClockScan, nextClockTick;
+        float hushWait = 2.5f, hushLeft, cueLeft, nextClockScan, nextClockTick;
         bool tickTock;
+
+        /// Yaklaşan polis/hileci ipucunda ortam sesi kısa süreliğine ağırlaşır (#1293).
+        public const float CuePitchShare = .92f, CueDip = .62f;
 
         /// Şu anki uğultu yüksekliği, 0-1.
         public float Loud => loud;
@@ -145,6 +148,14 @@ namespace Casino.Tycoon
         public float Pitch => pitch;
         /// Gerginlik kısılması şu an sürüyor mu?
         public bool Hushing => hushLeft > 0;
+        /// Yaklaşma ipucu ağırlaşması şu an sürüyor mu?
+        public bool Cueing => cueLeft > 0;
+        /// Ortam sesini kısa süreliğine ağırlaştırır (#1293).
+        public void CueHeavy(float seconds = 3.2f) => cueLeft = Mathf.Max(cueLeft, seconds);
+        /// Yaklaşma ipucu varken uğultunun hedef perdesi.
+        public static float ApproachPitch(float basePitch, float cueSeconds) => cueSeconds > 0 ? Mathf.Min(basePitch, basePitch * CuePitchShare) : basePitch;
+        /// Yaklaşma ipucu varken uğultunun hedef kısılması.
+        public static float ApproachDip(float baseDip, float cueSeconds) => cueSeconds > 0 ? Mathf.Min(baseDip, CueDip) : baseDip;
         /// Salonda gerçekten Saat eşyası var mı?
         public bool HasClock => clockItem && clockItem.data != null && clockItem.data.type == ClockKey;
 
@@ -344,6 +355,7 @@ namespace Casino.Tycoon
             {
                 loud = roomLoud = 0;
                 hushLeft = 0;
+                cueLeft = 0;
                 dip = 1;
             }
             else
@@ -353,8 +365,11 @@ namespace Casino.Tycoon
                 roomLoud = Mathf.MoveTowards(roomLoud, wantRoom, dt * speed);
             }
 
+            if (cueLeft > 0) cueLeft = Mathf.Max(0, cueLeft - dt);
+
             // gerginlikte yumuşak perde kayması ve arada 0,4-0,8 sn kısılma
-            pitch = Mathf.MoveTowards(pitch, tone.pitch, dt * .12f);
+            float wantPitch = ApproachPitch(tone.pitch, cueLeft);
+            pitch = Mathf.MoveTowards(pitch, wantPitch, dt * (cueLeft > 0 ? .28f : .14f));
             float wantDip = 1f;
             if (tone.hush > 0 && gate >= 1f && loud > .04f && !TableLook.On)
             {
@@ -376,6 +391,7 @@ namespace Casino.Tycoon
                 hushLeft = 0;
                 if (tone.hush <= 0) hushWait = 2.5f;
             }
+            wantDip = ApproachDip(wantDip, cueLeft);
             dip = Mathf.MoveTowards(dip, wantDip, dt * 2.2f);
 
             // şafakta kısılır; kapanışta uğultu barla, odanın sesi müzikle birlikte susar (#917). Skip edilince tek karede kesilmez (#1280).

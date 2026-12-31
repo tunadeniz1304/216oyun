@@ -183,8 +183,8 @@ namespace Casino
         const float OfficeAlert = 6;
         float bright;
         static Material tube;
-        static float flicker;
-        const float FlickerTime = 1.7f;
+        static float flicker, subtleFlicker;
+        const float FlickerTime = 1.7f, SubtleTime = 2.4f;
 
         /// Boruların malzemesi: eşyaların ışıyan parçalarından ayrı, birlikte sönmesinler.
         internal static Material Tube => tube ? tube : tube = Instantiate(Resources.Load<Material>("Mats/Glow"));
@@ -192,6 +192,16 @@ namespace Casino
         float shown = -1;
 
         public static void Flicker() => flicker = FlickerTime;
+        /// Polis veya hileci yaklaşırken kapı neonu hafifçe titrer (#1293): açılış kadar sert değil, doğal ve düşük dozlu.
+        public static void SubtleFlicker(float seconds = SubtleTime) => subtleFlicker = Max(subtleFlicker, seconds);
+
+        /// Kalan süreye göre hafif titreşim çarpanı (0.52-1.0). Testler doğrudan okuyabilir.
+        public static float SubtleFlickerFactor(float remaining)
+        {
+            if (remaining <= 0) return 1f;
+            float wave = Repeat(remaining * 6.7f, 1f) + Repeat(remaining * 2.9f, 1f);
+            return wave < .42f ? .52f : wave < .78f ? .78f : 1f;
+        }
 
         void Update()
         {
@@ -200,6 +210,11 @@ namespace Casino
             {
                 flicker -= Time.unscaledDeltaTime;
                 on *= Repeat(flicker * 7.3f, 1) + Repeat(flicker * 3.1f, 1) > .55f + flicker / FlickerTime * .6f ? 1 : .12f;
+            }
+            else if (subtleFlicker > 0)
+            {
+                subtleFlicker = Max(0, subtleFlicker - Time.unscaledDeltaTime);
+                on *= SubtleFlickerFactor(subtleFlicker);
             }
             float want = office > 0 && Game.I is { } g && StaffAlert.Tense(g) ? 1 : 0;
             if (bright != want) { bright = MoveTowards(bright, want, Time.unscaledDeltaTime * .8f); lights[office - 1].light.intensity = OfficePower * on; }

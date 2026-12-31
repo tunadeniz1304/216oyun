@@ -196,7 +196,7 @@ namespace Casino
         /// Shaker sağ elde, tezgâhın üstünde durur; ara ara ve sipariş gelince çalkalar, bardağa döker, bardağı uzatır.
         void TendBar(ref Pose o, float cyc)
         {
-            float idle = Bump(Repeat(cyc, 8), 1, 1.4f, 4.2f, 4.6f), shake = Mixing ? Bump(gestureAt, ShakeStart, .55f, ShakeEnd - .2f, ShakeEnd) : idle * .999f;
+            float idle = barPause > 0 ? 0 : Bump(Repeat(cyc, 8), 1, 1.4f, 4.2f, 4.6f), shake = Mixing ? Bump(gestureAt, ShakeStart, .55f, ShakeEnd - .2f, ShakeEnd) : idle * .999f;
             float pour = Mixing ? Bump(gestureAt, ShakeEnd, ShakeEnd + .25f, PourEnd - .15f, PourEnd + .1f) : 0, give = Mixing ? Bump(gestureAt, PourEnd, ServeAt - .1f, ServeAt + .1f, MixSeconds) : 0;
             float lift = StepUp / Max(.3f, transform.lossyScale.y);
             float beat = Sin(t * 15) * .06f;
