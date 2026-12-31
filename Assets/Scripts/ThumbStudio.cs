@@ -389,12 +389,12 @@ namespace Casino
 
             public Lights(float yaw, bool keepReusable = false)
             {
+                if (!keepReusable) Begin(yaw);
                 set = new GameObject("ThumbLights");
                 lamps[0] = Lamp(Warm, 1.35f, 48, yaw + 42, true);
                 lamps[1] = Lamp(Cool, .4f, 18, yaw - 58, false);
                 lamps[2] = Lamp(White, .9f, 34, yaw + 158, false);
                 if (keepReusable) set.SetActive(false);
-                else Begin(yaw);
             }
 
             public void Begin(float yaw)
@@ -404,12 +404,12 @@ namespace Casino
                     hall = RenderSettings.sun; lit = hall && hall.enabled; if (lit) hall.enabled = false;
                     before = (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor);
                     (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = (AmbientMode.Trilight, Sky, Middle, Low);
-                    set.SetActive(true);
+                    if (set) set.SetActive(true);
                     active = true;
                 }
-                lamps[0].transform.rotation = Quaternion.Euler(48, yaw + 42, 0);
-                lamps[1].transform.rotation = Quaternion.Euler(18, yaw - 58, 0);
-                lamps[2].transform.rotation = Quaternion.Euler(34, yaw + 158, 0);
+                if (lamps[0]) lamps[0].transform.rotation = Quaternion.Euler(48, yaw + 42, 0);
+                if (lamps[1]) lamps[1].transform.rotation = Quaternion.Euler(18, yaw - 58, 0);
+                if (lamps[2]) lamps[2].transform.rotation = Quaternion.Euler(34, yaw + 158, 0);
             }
 
             public void End()
