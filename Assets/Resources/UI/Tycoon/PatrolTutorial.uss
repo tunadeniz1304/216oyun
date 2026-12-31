@@ -1,0 +1,17 @@
+/* 1. mekân polis devriyesi ışık kapama tutorial'ı: bölge etiketleri ve alt bilgi kartı */
+
+.pt-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.pt-zones { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+
+.pt-tag { position: absolute; padding: 5px 12px; border-radius: 8px; background-color: var(--slate-deep); border-width: 2px; }
+.pt-tag-door { border-color: var(--heat-hot); }
+.pt-tag-safe { border-color: var(--heat-cool); }
+.pt-tag-text { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
+
+.pt-card { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; width: 680px; max-width: 92%; flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 18px; background-color: var(--slate); border-width: 2px; border-color: var(--amber); border-radius: 14px; }
+.pt-body { flex-shrink: 1; margin-right: 16px; }
+.pt-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--amber); margin: 0 0 4px 0; padding: 0; }
+.pt-text { font-size: 18px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
+.btn.pt-ok { flex-shrink: 0; min-height: var(--press); padding: 8px 18px; background-color: var(--amber); border-color: var(--amber-light); border-bottom-color: var(--amber-deep); color: var(--ink); }
+.btn.pt-ok:hover { background-color: var(--amber-light); }
+.pt-ok > .hint-text { font-size: 18px; margin: 0; padding: 0; color: var(--ink); }
