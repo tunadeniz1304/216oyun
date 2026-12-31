@@ -113,7 +113,7 @@ namespace Casino.Tycoon
         void Update()
         {
             SaveUI.HandleKeys();
-            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look is CasinoVenue.Look or RiverBoat.Look; Mood.I.hush = Mathf.Max(closing.Hush, CarRaffle.Dim); Mood.I.dawn = G.Dawn; } MoveFeel.Step(G.Find<NightMoves>()?.Running, G.LightsOff, Sim.Dt > 0 ? Time.unscaledDeltaTime : 0); if (G.Phase == Phase.Closing) { closing.Step(Sim.Dt); if (Sim.Dt > 0 && UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true && !Hud.I.PointerOverUI) closing.Skip(); } G.Tick(Sim.Dt);
+            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff || CityBlackout.SalonDark; Mood.I.blackout = CityBlackout.StreetDark; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look is CasinoVenue.Look or RiverBoat.Look; Mood.I.hush = Mathf.Max(closing.Hush, CarRaffle.Dim); Mood.I.dawn = G.Dawn; } MoveFeel.Step(G.Find<NightMoves>()?.Running, G.LightsOff, Sim.Dt > 0 ? Time.unscaledDeltaTime : 0); if (G.Phase == Phase.Closing) { closing.Step(Sim.Dt); if (Sim.Dt > 0 && UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true && !Hud.I.PointerOverUI) closing.Skip(); } G.Tick(Sim.Dt);
         }
         void OnApplicationQuit() => G?.Save();
 

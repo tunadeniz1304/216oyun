@@ -309,8 +309,9 @@ namespace Casino.Tycoon
             }
             ShowCaps();
             int step = ForceStep ?? (Game.I != null ? Step(Game.I.Get(Stat.Reputation)) : 0);
-            float lamp = night * (1 - dawn); // sokak lambaları şafakta söner
-            var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, lamp));
+            bool streetOut = CityBlackout.StreetDark;
+            float lamp = streetOut ? 0 : night * (1 - dawn); // sokak lambaları şafakta ve şehir kesintisinde söner
+            var lit = streetOut ? Color.black : glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, lamp));
             glow.SetColor(Base, lit);
             if (life) life.Light(lit, lamp, dawn);
             if (life && life.Kiosk) life.ShowPlaza(lamp, Rain.Active, Rain.Winter);

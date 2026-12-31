@@ -23,7 +23,7 @@ namespace Casino.Tycoon
 
         /// docs/OLAYLAR.md'deki numara, örn. "3.1". Yazıları EventTexts'te.
         public abstract string Id { get; }
-        public EventText Text => EventTexts.Get(Id);
+        public virtual EventText Text => EventTexts.Get(Id);
 
         public virtual int MinTier => 1;
         /// Rastgele olarak tekrar gelmeden önce geçecek gece; her gelişinde uzar (Events.Rested).

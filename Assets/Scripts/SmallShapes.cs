@@ -11,6 +11,8 @@ namespace Casino
 
         public static void TulipSconce(Shape s) { FromFile(s, "tulipsconce"); s.Light(V(0, .06f, -.42f), Pal.GlowWarm, 3f, 1.7f); s.Foot(.36f, .32f); }
 
+        public static void Generator(Shape s) { FromFile(s, "generator"); s.Light(V(.12f, .44f, -.32f), Pal.GlowGreen, 1.4f, .9f); s.Foot(.92f, .64f); s.o.height = 1f; }
+
         public static void MarbleTable(Shape s)
         {
             FromFile(s, "marbletable"); const float r = .4f;
