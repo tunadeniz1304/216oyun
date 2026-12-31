@@ -292,6 +292,16 @@ namespace Casino.Tycoon
                      "Same offer, new bag. It is very generous, if you do not ask where it grew."),
                 Opt("accept", "Take the deal", "The money goes through your books. It pays well, and people start to talk."),
                 Opt("refuse", "Refuse", "The stranger zips the bag and leaves as if you never met.")),
+            Card("7.4", "Shattered window", Speaker.Staff,
+                Says("The front glass is full of bullet holes from last night. Do we fit armored glass or leave them as a warning?",
+                     "Sweepers finished the floor, but the window still shows every shot. Armored glass or keep the holes?",
+                     "People are staring at the shot-up front window. Replace it with armored glass or keep it as a scar?"),
+                Opt("armored", "Fit armored glass", "Thick laminated glass goes in. Next time the street shoots, the hall stays safe."),
+                Opt("keep", "Leave the bullet holes", "You leave the scarred glass up. Word spreads that this house does not flinch.")),
+            Instant("7.5", "Sledgehammer crew",
+                "Mafia thugs with a sledgehammer are heading for a table. Click to send a bouncer.",
+                "Your bouncer meets them at the door and sends them packing.",
+                "A heavy sledgehammer crashes down on a table before anyone stops them."),
 
             // 8. Rakipler
             Card("8.1", "Rival price cut", Speaker.VelvetBoss,

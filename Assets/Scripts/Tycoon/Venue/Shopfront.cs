@@ -17,10 +17,11 @@ namespace Casino.Tycoon
 
         public int Tier { get; private set; }
         public Poster Shown { get; private set; }
-        GameObject sheet, shine;
+        GameObject sheet, shine, bulletObj, shutterObj, curtainObj;
         Mesh sheetMesh, shineMesh;
         Material light;
-        float check;
+        float check, curtainT;
+        bool shownBullets, shownShutter;
 
         /// Kapı duvarının önüne kurar. free: kapı öne taşan dükkândadır, kanopinin arkasında duvar yoktur.
         public static Shopfront Of(Transform root, LayoutData l, HallState fix)
@@ -40,6 +41,7 @@ namespace Casino.Tycoon
             Shapes.ShopWindow(window, tier, style);
             Mats.Spawn("ShopWindow", window, g.transform);
             s.Shine();
+            s.RefreshMafia();
             s.Step();
             return s;
         }
@@ -86,6 +88,14 @@ namespace Casino.Tycoon
 
         void Update()
         {
+            if (curtainObj)
+            {
+                bool closed = Game.I?.Find<MafiaRetaliation>()?.ShowShutterClosed == true;
+                curtainT = Mathf.MoveTowards(curtainT, closed ? 1f : 0f, Time.unscaledDeltaTime * 5.5f);
+                curtainObj.SetActive(curtainT > .02f);
+                var (_, wide, _) = Case(Tier);
+                curtainObj.transform.localScale = new Vector3(wide / 2.04f, Mathf.Max(.05f, curtainT), 1f);
+            }
             if (Time.unscaledTime < check) return;
             check = Time.unscaledTime + .5f;
             Step();
@@ -94,6 +104,7 @@ namespace Casino.Tycoon
         {
             bool dark = Mood.I && !Mood.I.day;
             if (shine.activeSelf != dark) shine.SetActive(dark);
+            RefreshMafia();
             if (Tier != 2) return;
             var tonight = Game.I?.Find<NightPoster>()?.Data.tonight ?? Poster.None;
             if (sheet && tonight == Shown) return;
@@ -107,7 +118,57 @@ namespace Casino.Tycoon
             sheet.transform.localRotation = Quaternion.Euler(0, 90, 0);
         }
 
-        void OnDestroy() { Kill(sheetMesh); Kill(shineMesh); if (light) { Kill(light.mainTexture); Kill(light); } }
+        void RefreshMafia()
+        {
+            var mafia = Game.I?.Find<MafiaRetaliation>()?.Data;
+            bool bullets = mafia is { bulletHoles: true, armoredGlass: false };
+            bool shutter = mafia is { steelShutter: true };
+            var (at, wide, deep) = Case(Tier);
+            float sill = Tier == 1 ? .5f : .42f, top = Tier == 1 ? 1.16f : 1.46f;
+            float sx = wide / 2.04f;
+
+            if (bullets != shownBullets)
+            {
+                shownBullets = bullets;
+                Kill(bulletObj); bulletObj = null;
+                if (bullets && ModelFile.Get("bulletglass") is { } mf)
+                {
+                    var k = new MeshKit();
+                    k.Model(mf, n => Enum.TryParse<Pal>(n, out var p) ? p : Pal.Gold);
+                    bulletObj = Mats.Spawn("BulletGlass", k, transform, new Vector3(-deep - .015f, sill, at), false);
+                    bulletObj.transform.localRotation = Quaternion.Euler(0, 90, 0);
+                    bulletObj.transform.localScale = new Vector3(sx, (top - sill) / 1.02f, 1f);
+                }
+            }
+            if (shutter != shownShutter)
+            {
+                shownShutter = shutter;
+                Kill(shutterObj); shutterObj = null;
+                Kill(curtainObj); curtainObj = null;
+                if (shutter)
+                {
+                    if (ModelFile.Get("steelshutter") is { } sf)
+                    {
+                        var k = new MeshKit();
+                        k.Model(sf, n => Enum.TryParse<Pal>(n, out var p) ? p : Pal.Steel);
+                        shutterObj = Mats.Spawn("SteelShutter", k, transform, new Vector3(-deep - .03f, 0, at), false);
+                        shutterObj.transform.localRotation = Quaternion.Euler(0, 90, 0);
+                        shutterObj.transform.localScale = new Vector3(sx, top / 1.48f, 1f);
+                    }
+                    if (ModelFile.Get("shuttercurtain") is { } cf)
+                    {
+                        var k = new MeshKit();
+                        k.Model(cf, n => Enum.TryParse<Pal>(n, out var p) ? p : Pal.Steel);
+                        curtainObj = Mats.Spawn("ShutterCurtain", k, transform, new Vector3(-deep - .03f, 0, at), false);
+                        curtainObj.transform.localRotation = Quaternion.Euler(0, 90, 0);
+                        curtainObj.transform.localScale = new Vector3(sx, .05f, 1f);
+                        curtainObj.SetActive(false);
+                    }
+                }
+            }
+        }
+
+        void OnDestroy() { Kill(sheetMesh); Kill(shineMesh); Kill(bulletObj); Kill(shutterObj); Kill(curtainObj); if (light) { Kill(light.mainTexture); Kill(light); } }
         static void Kill(UnityEngine.Object o)
         {
             if (!o) return;

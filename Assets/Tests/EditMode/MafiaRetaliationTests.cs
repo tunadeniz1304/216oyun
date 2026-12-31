@@ -1,0 +1,184 @@
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+
+namespace Casino.Tests
+{
+    /// Mafya misillemesi (#1262): geçen arabanın farları, balyoz gecesi, çelik kepenk ve dış fedai kulübesi.
+    public class MafiaRetaliationTests
+    {
+        Game g;
+        MafiaRetaliation mafia;
+        Events events;
+        Staff staff;
+
+        [TearDown]
+        public void Down()
+        {
+            Game.Close();
+            Sim.Hold = false;
+        }
+
+        void Open(int tier = 1, int cash = 10000)
+        {
+            mafia = new MafiaRetaliation();
+            staff = new Staff();
+            events = new Events(new GangEvent(), new DriveByAftermathEvent(), new SledgehammerEvent());
+            g = Make.Map(mafia, staff, events);
+            g.Core.seed = 42;
+            g.MoveIn(Make.Room(tier), 0);
+            g.Set(Stat.Cash, cash, "test");
+            var table = Catalog.Get("blackjack").NewData();
+            table.id = g.Venue.hall.nextId++;
+            g.Venue.hall.items.Add(table);
+        }
+
+        [Test]
+        public void DriveBy_shatters_glass_cuts_lights_and_triggers_morning_choice()
+        {
+            Open();
+            Assert.IsTrue(g.OpenNight());
+            float joyBefore = g.Get(Stat.Satisfaction);
+            float heatBefore = g.Get(Stat.Heat);
+            float repBefore = g.Get(Stat.Reputation);
+
+            Assert.IsTrue(mafia.TriggerDriveBy());
+            Assert.IsTrue(mafia.DriveByActive);
+
+            // Kurşunlama anına kadar ilerlet
+            g.Tick(MafiaNumbers.DriveByShotTime + .1f);
+            Assert.IsTrue(g.LightsOff);
+            Assert.IsTrue(mafia.Data.bulletHoles);
+            Assert.IsTrue(mafia.Data.aftermathPending);
+            Assert.AreEqual(joyBefore - MafiaNumbers.DriveBySatisfactionLoss, g.Get(Stat.Satisfaction), .01f);
+            Assert.AreEqual(heatBefore + MafiaNumbers.DriveByHeat, g.Get(Stat.Heat), .01f);
+            Assert.AreEqual(repBefore - MafiaNumbers.DriveByReputationLoss, g.Get(Stat.Reputation), .01f);
+
+            // Işıklar geri gelir
+            g.Tick(MafiaNumbers.DriveByLightsOutTime + .1f);
+            Assert.IsFalse(g.LightsOff);
+
+            // Ertesi sabah 7.4 kartı açılır
+            g.CloseEarly();
+            g.NextDay();
+            events.Step();
+            Assert.IsNotNull(events.Card);
+            Assert.AreEqual("7.4", events.Card.what.Id);
+
+            // Zırhlı cam taktır
+            int cashBefore = g.Cash;
+            events.Pick("armored");
+            events.Continue();
+            Assert.IsTrue(mafia.Data.armoredGlass);
+            Assert.IsFalse(mafia.Data.bulletHoles);
+            Assert.IsFalse(mafia.Data.aftermathPending);
+            Assert.AreEqual(cashBefore - mafia.ArmoredGlassCost, g.Cash);
+
+            // Zırhlı cam varken ikinci kurşunlama camı kırmaz
+            Assert.IsTrue(g.OpenNight());
+            Assert.IsTrue(mafia.TriggerDriveBy());
+            g.Tick(MafiaNumbers.DriveByShotTime + .1f);
+            Assert.IsFalse(g.LightsOff);
+            Assert.IsFalse(mafia.Data.bulletHoles);
+            Assert.IsFalse(mafia.Data.aftermathPending);
+        }
+
+        [Test]
+        public void Keeping_bullet_holes_gives_reputation_and_keeps_visual_flag()
+        {
+            Open();
+            Assert.IsTrue(g.OpenNight());
+            mafia.TriggerDriveBy();
+            g.Tick(MafiaNumbers.DriveByShotTime + .1f);
+            g.CloseEarly();
+            g.NextDay();
+            events.Step();
+
+            float repBefore = g.Get(Stat.Reputation);
+            float heatBefore = g.Get(Stat.Heat);
+            events.Pick("keep");
+            events.Continue();
+
+            Assert.IsTrue(mafia.Data.bulletHoles);
+            Assert.IsFalse(mafia.Data.armoredGlass);
+            Assert.IsFalse(mafia.Data.aftermathPending);
+            Assert.AreEqual(repBefore + MafiaNumbers.BulletHolesKeepReputation, g.Get(Stat.Reputation), .01f);
+            Assert.AreEqual(heatBefore + MafiaNumbers.BulletHolesKeepHeat, g.Get(Stat.Heat), .01f);
+        }
+
+        [Test]
+        public void Steel_shutter_blocks_drive_by_and_closes_curtain()
+        {
+            Open();
+            Assert.IsTrue(mafia.BuySteelShutter());
+            Assert.IsTrue(mafia.Data.steelShutter);
+            Assert.AreEqual(MafiaNumbers.ShutterPrivacyBonus, g.Value(Mod.Privacy), .01f);
+
+            Assert.IsTrue(g.OpenNight());
+            float joyBefore = g.Get(Stat.Satisfaction);
+            mafia.TriggerDriveBy();
+            g.Tick(MafiaNumbers.DriveByShotTime + .1f);
+
+            Assert.IsTrue(mafia.ShutterClosed);
+            Assert.IsFalse(g.LightsOff);
+            Assert.IsFalse(mafia.Data.bulletHoles);
+            Assert.IsFalse(mafia.Data.aftermathPending);
+            Assert.AreEqual(joyBefore, g.Get(Stat.Satisfaction), .01f);
+
+            g.Tick(MafiaNumbers.DriveByDuration);
+            Assert.IsFalse(mafia.ShutterClosed);
+            Assert.IsFalse(mafia.DriveByActive);
+        }
+
+        [Test]
+        public void Guard_booth_adds_security_and_resisting_gang_raises_hostility()
+        {
+            Open();
+            Assert.IsTrue(mafia.BuyGuardBooth());
+            Assert.IsTrue(mafia.Data.guardBooth);
+            Assert.AreEqual(MafiaNumbers.BoothSecurityBonus, g.Value(Mod.Security), .01f);
+
+            staff.ForceHire(Role.Guard);
+            events.Try("7.1");
+            events.Pick("resist");
+            events.Continue();
+            Assert.GreaterOrEqual(mafia.Data.hostility, 1);
+            Assert.IsTrue(mafia.Data.driveByPending);
+        }
+
+        [Test]
+        public void Sledgehammer_event_breaks_table_when_missed_and_saves_when_solved()
+        {
+            Open();
+            Assert.IsTrue(g.OpenNight());
+            var live = events.Start("7.5");
+            Assert.IsNotNull(live);
+            Assert.IsNotNull(live.item);
+
+            // Durdurulursa masa sağlam kalır
+            events.Solve(live);
+            Assert.IsFalse(live.item.broken);
+            Assert.AreEqual(1, g.CountOf("fights"));
+
+            // Kaçırılırsa masa kırılır
+            var live2 = events.Start("7.5");
+            Assert.IsNotNull(live2);
+            events.Miss(live2);
+            Assert.IsTrue(live2.item.broken);
+        }
+
+        [TestCase("mafiacar")]
+        [TestCase("guardbooth")]
+        [TestCase("steelshutter")]
+        [TestCase("shuttercurtain")]
+        [TestCase("bulletglass")]
+        public void Blender_models_load_with_valid_geometry(string name)
+        {
+            var m = ModelFile.Get(name);
+            Assert.IsNotNull(m, name + " yüklenemedi");
+            Assert.Greater(m.points.Length, 10);
+            Assert.Greater(m.corners.Length, 10);
+            Assert.Greater(m.slots.Length, 0);
+        }
+    }
+}

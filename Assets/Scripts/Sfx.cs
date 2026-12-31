@@ -50,7 +50,7 @@ namespace Casino
             Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave chime cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap ooh walk step vinyl cheer engine talk vip gull ferry firstcar");
             Are(SoundPart.Crowd, "cloche curtain revolving thud aquarium");
             Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
-            Are(SoundPart.Warnings, "crate");
+            Are(SoundPart.Warnings, "crate gunshot glassbreak sledgehammer");
             Are(SoundPart.Crowd, "canary");
         }
         /// Yeni ses yukarıdaki listelerden birine yazılır; yazılmazsa yalnız genel sese bağlı kalır.
