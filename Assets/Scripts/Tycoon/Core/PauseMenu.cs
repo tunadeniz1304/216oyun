@@ -72,7 +72,7 @@ namespace Casino.Tycoon
         }
 
         /// Esc'i bekleyen başka bir şey var mı? Varsa önce o kapanır.
-        static bool EscTaken => DevMenu.On || VenueIntro.Playing || Narrator.Busy || WhaleLuckyMoment.On || BossTributeScene.On || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected || BuildController.I.GroupActive || PhotoMode.On;
+        static bool EscTaken => SaveUI.EscTaken || DevMenu.On || VenueIntro.Playing || Narrator.Busy || WhaleLuckyMoment.On || BossTributeScene.On || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected || BuildController.I.GroupActive || PhotoMode.On;
         internal static bool IsEscTaken => EscTaken;
 
         void FitText()
@@ -139,7 +139,7 @@ namespace Casino.Tycoon
         {
             if (GameRunner.I.SaveToSlot(slot, out var error))
             {
-                Hud.I.Toast($"Saved to Slot {slot}", true);
+                Hud.I.Toast(error ?? $"Saved to Slot {slot}", error == null);
                 DrawSlotPage(true);
                 return;
             }

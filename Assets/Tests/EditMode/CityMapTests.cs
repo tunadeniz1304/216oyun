@@ -219,6 +219,24 @@ namespace Casino.Tests
             Assert.IsNull(page.Q(className: "map-back"), "mekân yokken dönülecek yer yok"); Assert.AreEqual(6, page.Query(className: "map-pin").ToList().Count);
         }
 
+        [Test] public void The_first_venue_buy_button_requires_two_clicks()
+        {
+            var g = New(); Page();
+            var btn = map.Card.Q(className: "map-buy");
+            Assert.IsNotNull(btn);
+            ((System.Action)btn.userData)();
+            Assert.AreEqual(Phase.Map, g.Phase);
+            Assert.IsNull(g.Venue);
+            Assert.IsTrue(btn.ClassListContains("ask"));
+            Assert.AreEqual("Sure? Buy for $1,500", btn.Q<Label>().text);
+
+            ((System.Action)btn.userData)();
+            Assert.AreEqual(Phase.Day, g.Phase);
+            Assert.IsNotNull(g.Venue);
+            Assert.AreEqual(1, g.Venue.tier);
+            Assert.AreEqual(1500, g.Cash);
+        }
+
         [Test] public void The_locked_card_writes_what_is_missing_and_has_no_buy_button()
         {
             WithFirst(); var page = Page(); map.Select(CityDrawing.Place.Nightclub); var card = Texts(map.Card);
