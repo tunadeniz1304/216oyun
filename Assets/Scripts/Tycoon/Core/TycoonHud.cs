@@ -603,7 +603,7 @@ namespace Casino.Tycoon
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
             // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
-            var sideVis = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
+            StyleEnum<Visibility> sideVis = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
             menu.style.visibility = sideVis;
             actions.style.visibility = sideVis;
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;

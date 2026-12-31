@@ -102,7 +102,7 @@ namespace Casino.Tycoon
         int drawnOnSaleCount;
         float drawnW, drawnD;
         readonly List<string> drawnWorks = new();
-        readonly List<(RoomKind room, float x, float z, float w)> drawnRooms = new();
+        readonly List<(string room, float x, float z, float w)> drawnRooms = new();
 
         /// Şu an salonda görünen yerler.
         public IEnumerable<RoomPlace> Shown => marks.Select(m => m.place);
