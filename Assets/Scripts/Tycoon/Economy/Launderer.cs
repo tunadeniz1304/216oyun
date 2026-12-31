@@ -10,8 +10,8 @@ namespace Casino.Tycoon
     public class Launderer : GameSystem<Launderer.Save>
     {
         public const int VenueTier = 2;
-        public const int NightlyFee = 180;
-        public const int HeatDrop = 4;
+        public const int NightlyFee = 250;
+        public const int HeatDrop = 2;
 
         [Serializable]
         public class Save
@@ -24,8 +24,8 @@ namespace Casino.Tycoon
         VisualElement panel, toggleBtn;
         Label statusText;
 
-        /// Costs (Order 40)'tan önce çalışır: gece sonunda önce çamaşırcı işler.
-        public override int Order => 35;
+        /// Debt (Order 38) ve Costs (Order 40)'tan sonra çalışır: önce taksit ve giderler ödenir, kalan parayla çamaşırcı işler.
+        public override int Order => 41;
 
         /// Yalnız 2. mekânda (gece kulübü) kullanılabilir.
         public bool Available => G?.Venue?.tier == VenueTier;
@@ -65,7 +65,7 @@ namespace Casino.Tycoon
         void RefreshUI()
         {
             if (panel == null) return;
-            panel.style.display = Available ? DisplayStyle.Flex : DisplayStyle.None;
+            panel.style.display = Available && G?.Phase == Phase.Day ? DisplayStyle.Flex : DisplayStyle.None;
             if (!Available) return;
             if (statusText != null)
                 statusText.text = Data.active
@@ -77,7 +77,7 @@ namespace Casino.Tycoon
 
         public override void BuildUI(TycoonHud hud)
         {
-            panel = hud.Panel("Laundromat", Slot.Right, When.Day, "Laundromat");
+            panel = hud.Panel("Laundromat", Slot.Right, When.Day, "Laundromat", () => Available);
             panel.Add(Hud.Text("LAUNDROMAT", "stat-name"));
             panel.Add(statusText = Hud.Text("", "laundry-status"));
             toggleBtn = Hud.Btn(Ico.Heat, "Pause front", Toggle, "Front laundry cools Heat at night end.", "laundry-btn");
@@ -89,7 +89,7 @@ namespace Casino.Tycoon
         {
             m.Row("Laundromat (Venue 2)", () => !Available ? "Locked (Venue 2)" : Data.active ? "Active" : "Paused",
                 ("Toggle", Toggle));
-            m.Button("Wash cash now (-4 Heat, -$180)", () =>
+            m.Button($"Wash cash now (-{HeatDrop} Heat, -{Lang.Money(NightlyFee)})", () =>
             {
                 if (!Available) return;
                 if (G.Get(Stat.Heat) <= 0) G.Set(Stat.Heat, 10, "Dev menu");

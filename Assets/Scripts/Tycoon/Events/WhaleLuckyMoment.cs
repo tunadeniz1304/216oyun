@@ -51,10 +51,11 @@ namespace Casino.Tycoon
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
             layer.BringToFront();
 
+            int winPct = Mathf.RoundToInt(WhaleLuckyTuning.HouseWinChance * 100f);
             card = TycoonHud.Box("wl-card", layer);
             card.Add(Hud.Text("HIGH-STAKES ROULETTE", "wl-kicker"));
             card.Add(Hud.Text($"Lucky Number: {sys.NumberLabel}", "wl-title"));
-            card.Add(Hud.Text($"House wins {Lang.Money(sys.WinAmount)}  •  Whale hits -{Lang.Money(sys.LossAmount)}", "wl-stakes"));
+            card.Add(Hud.Text($"House {winPct}% (+{Lang.Money(sys.WinAmount)})  •  Whale {100 - winPct}% (-{Lang.Money(sys.LossAmount)})", "wl-stakes"));
 
             var track = TycoonHud.Box("wl-track", card);
             wheelBar = TycoonHud.Box("wl-wheel", track);
@@ -92,11 +93,16 @@ namespace Casino.Tycoon
         {
             if (sys == null) return;
             Sim.Scene = true;
+            // Duraklatma menüsü açıksa sahne sayacı ve topun otomatik düşüşü bekler.
+            if (PauseMenu.On) return;
             float dt = Time.unscaledDeltaTime;
             timer += dt;
 
-            if (Keyboard.current is { } kb && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))
-                Drop();
+            if (Keyboard.current is { } kb)
+            {
+                if (phase == Phase.Result && kb.escapeKey.wasPressedThisFrame) { Finish(); return; }
+                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) Drop();
+            }
 
             if (phase == Phase.Ready)
             {

@@ -15,6 +15,10 @@ namespace Casino.Tycoon
         public const int DriveBySatisfactionLoss = 10;
         public const int DriveByHeat = 4;
 
+        public const int ShutterMaxHits = 2;
+        public const int ShutterDriveByHeat = 2;
+        public const int ShutterDriveBySatisfactionLoss = 3;
+
         public const int BulletHolesKeepReputation = 2;
         public const int BulletHolesKeepHeat = 2;
 
@@ -52,6 +56,7 @@ namespace Casino.Tycoon
             public bool guardBooth;
             public int driveByCount;
             public int sledgehammerCount;
+            public int shutterHits;
         }
 
         public override int Order => 25; // Events (20) PlanDay sonrasında çalışsın
@@ -65,15 +70,32 @@ namespace Casino.Tycoon
         bool shotFired;
         bool lightsCutByUs;
         float scheduledAt = -1f;
+        UnityEngine.UIElements.VisualElement hudPanel;
+        UnityEngine.UIElements.Label hudHostility, hudProt;
 
         public int ArmoredGlassCost => MafiaNumbers.ByTier(MafiaNumbers.ArmoredGlassPrice, G.Venue?.tier ?? 1);
         public int SteelShutterCost => MafiaNumbers.ByTier(MafiaNumbers.SteelShutterPrice, G.Venue?.tier ?? 1);
         public int GuardBoothCost => MafiaNumbers.ByTier(MafiaNumbers.GuardBoothPrice, G.Venue?.tier ?? 1);
 
+        public override void Loaded()
+        {
+            // Eski kayitlarda celik kepenk varken hak sayaci yoksa 1 hak taninir
+            if (Data.steelShutter && Data.shutterHits <= 0) Data.shutterHits = 1;
+        }
+
         public void AddHostility(int amount)
         {
             Data.hostility = Mathf.Max(0, Data.hostility + amount);
             if (Data.hostility >= 1) Data.driveByPending = true;
+            else Data.driveByPending = false;
+            RefreshHud();
+        }
+
+        /// Misilleme gerceklestiginde veya harac odendiginde mafya dusmanligi azalir.
+        public void CoolHostility(int amount = 1)
+        {
+            if (amount <= 0) return;
+            AddHostility(-amount);
         }
 
         public bool BuySteelShutter()
@@ -81,7 +103,9 @@ namespace Casino.Tycoon
             if (G.Phase != Phase.Day || Data.steelShutter || G.Cash < SteelShutterCost) return false;
             G.Add(Stat.Cash, -SteelShutterCost, "Steel shutter");
             Data.steelShutter = true;
+            Data.shutterHits = MafiaNumbers.ShutterMaxHits;
             Sfx.Play("shutter");
+            RefreshHud();
             return true;
         }
 
@@ -91,6 +115,7 @@ namespace Casino.Tycoon
             G.Add(Stat.Cash, -GuardBoothCost, "Bouncer booth");
             Data.guardBooth = true;
             Sfx.Play("place");
+            RefreshHud();
             return true;
         }
 
@@ -180,7 +205,7 @@ namespace Casino.Tycoon
         {
             shotFired = true;
             Data.driveByCount++;
-            Data.driveByPending = false;
+            CoolHostility(1);
             if (!G.Skipping) Sfx.Play("gunshot");
 
             if (Data.steelShutter)
@@ -188,12 +213,23 @@ namespace Casino.Tycoon
                 ShutterClosed = true;
                 if (!G.Skipping) Sfx.Play("shutter");
                 DuckCrowd(1.0f);
+                // Kepenk cami korur ama sokaktaki silah sesi yine de isi ve korku yaratir, kepenk yipranir
+                G.Add(Stat.Heat, MafiaNumbers.ShutterDriveByHeat, "Drive-by on shutter");
+                G.Add(Stat.Satisfaction, -MafiaNumbers.ShutterDriveBySatisfactionLoss, "Drive-by on shutter");
+                if (Data.shutterHits > 0) Data.shutterHits--;
+                if (Data.shutterHits <= 0)
+                {
+                    Data.steelShutter = false;
+                    Hud.I?.Toast("Steel shutter was wrecked by gunfire!", false);
+                }
+                RefreshHud();
                 return;
             }
             if (Data.armoredGlass)
             {
                 if (!G.Skipping) Sfx.Play("knock");
                 DuckCrowd(1.2f);
+                RefreshHud();
                 return;
             }
 
@@ -210,6 +246,7 @@ namespace Casino.Tycoon
             G.Add(Stat.Satisfaction, -MafiaNumbers.DriveBySatisfactionLoss, "Drive-by shooting");
             G.Add(Stat.Heat, MafiaNumbers.DriveByHeat, "Drive-by shooting");
             G.Add(Stat.Reputation, -MafiaNumbers.DriveByReputationLoss, "Drive-by shooting");
+            RefreshHud();
         }
 
         internal static void DuckCrowd(float seconds)
@@ -227,10 +264,45 @@ namespace Casino.Tycoon
             if (Data.armoredGlass) m.Add(Mod.Security, MafiaNumbers.ArmoredSecurityBonus, "Armored glass");
         }
 
+        public override void BuildUI(TycoonHud hud)
+        {
+            hudPanel = hud.Panel("MafiaStatus", Slot.Right, When.Always, "BossTribute");
+            hudPanel.AddToClassList("mafia-panel");
+            hudPanel.Add(Hud.Text("MAFIA", "mafia-title"));
+            hudPanel.Add(hudHostility = Hud.Text("", "mafia-hostile"));
+            hudPanel.Add(hudProt = Hud.Text("", "mafia-prot"));
+            RefreshHud();
+        }
+
+        internal void RefreshHud()
+        {
+            if (hudPanel == null) return;
+            bool show = Data.hostility > 0 || Data.steelShutter || Data.guardBooth || Data.armoredGlass;
+            hudPanel.style.display = show ? UnityEngine.UIElements.DisplayStyle.Flex : UnityEngine.UIElements.DisplayStyle.None;
+            if (!show) return;
+
+            if (hudHostility != null)
+            {
+                hudHostility.text = Data.hostility > 0 ? $"Hostility: {Data.hostility}" : "Hostility: 0 (Calm)";
+                hudHostility.EnableInClassList("mafia-hostile", Data.hostility > 0);
+                hudHostility.EnableInClassList("mafia-calm", Data.hostility == 0);
+            }
+            if (hudProt != null)
+            {
+                var parts = new List<string>(3);
+                if (Data.steelShutter) parts.Add($"Shutter ({Data.shutterHits}/{MafiaNumbers.ShutterMaxHits})");
+                if (Data.guardBooth) parts.Add("Bouncer booth");
+                if (Data.armoredGlass) parts.Add("Armored glass");
+                hudProt.text = parts.Count > 0 ? string.Join(" · ", parts) : "No street protection";
+            }
+        }
+
         public override void Dev(DevMenu m)
         {
             m.Row("Mafia hostility", () => $"{Data.hostility} (drive-bys: {Data.driveByCount}, balyoz: {Data.sledgehammerCount})");
-            m.Row("Protection", () => $"Shutter={Data.steelShutter} Booth={Data.guardBooth} Armored={Data.armoredGlass} Holes={Data.bulletHoles}");
+            m.Row("Protection", () => $"Shutter={Data.steelShutter}({Data.shutterHits}) Booth={Data.guardBooth} Armored={Data.armoredGlass} Holes={Data.bulletHoles}");
+            m.Button("Hostility +1", () => AddHostility(1));
+            m.Button("Hostility -1", () => CoolHostility(1));
             m.Button("Trigger drive-by shooting", () =>
             {
                 if (G.Phase != Phase.Night) { Hud.I?.Toast("Open the doors for night first"); return; }
@@ -249,15 +321,18 @@ namespace Casino.Tycoon
             m.Button("Toggle Steel Shutter", () =>
             {
                 Data.steelShutter = !Data.steelShutter;
+                Data.shutterHits = Data.steelShutter ? MafiaNumbers.ShutterMaxHits : 0;
                 if (!Data.steelShutter) PreviewShutter = false;
+                RefreshHud();
             });
             m.Button("Preview Shutter Down", () =>
             {
-                if (!Data.steelShutter) Data.steelShutter = true;
+                if (!Data.steelShutter) { Data.steelShutter = true; Data.shutterHits = MafiaNumbers.ShutterMaxHits; }
                 PreviewShutter = !PreviewShutter;
                 Sfx.Play("shutter");
+                RefreshHud();
             });
-            m.Button("Toggle Bouncer Booth", () => Data.guardBooth = !Data.guardBooth);
+            m.Button("Toggle Bouncer Booth", () => { Data.guardBooth = !Data.guardBooth; RefreshHud(); });
             m.Button("Toggle Bullet-Hole Glass", () => Data.bulletHoles = !Data.bulletHoles);
             m.Button("Toggle Armored Glass", () =>
             {
@@ -308,6 +383,15 @@ namespace Casino.Tycoon
         public override Ico Icon => Ico.Alarm;
         public override float IconHeight => 1.9f;
         public override float Seconds => MafiaNumbers.SledgehammerSeconds;
+        public override float Chance
+        {
+            get
+            {
+                if (Mafia == null || Mafia.Data.hostility <= 0) return 0f;
+                float baseChance = Mathf.Min(0.55f, 0.18f + Mafia.Data.hostility * 0.12f);
+                return Mafia.Data.guardBooth ? baseChance * 0.5f : baseChance;
+            }
+        }
         public override Role[] Helpers => guard;
         public override float WorkSeconds => 2.5f;
 
@@ -358,6 +442,7 @@ namespace Casino.Tycoon
             G.Add(Stat.Reputation, 1, "Stopped mafia thugs");
             G.Add(Stat.Heat, 3, "Fought off mafia thugs");
             G.Count("fights");
+            Mafia?.CoolHostility(1);
             Leave();
         }
 
@@ -369,6 +454,7 @@ namespace Casino.Tycoon
             G.Add(Stat.Satisfaction, -MafiaNumbers.SledgehammerSatisfactionLoss, "Sledgehammer attack");
             G.Add(Stat.Heat, MafiaNumbers.SledgehammerHeat, "Sledgehammer attack");
             G.Add(Stat.Reputation, -MafiaNumbers.SledgehammerReputationLoss, "Sledgehammer attack");
+            Mafia?.CoolHostility(1);
             Leave();
         }
 

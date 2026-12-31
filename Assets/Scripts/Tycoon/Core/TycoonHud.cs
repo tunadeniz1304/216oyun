@@ -29,7 +29,7 @@ namespace Casino.Tycoon
         string windowOf, themeClass, lastOpenTitle, lastOpenSub;
         int cachedCapacity, cachedInside, lastCashKey = int.MinValue, lastNight = -1, lastMinutes = -1;
         bool lastCashTight, lastCashMillion, lastCashLow, lastDark, lastPastEnd;
-        readonly List<(VisualElement e, When when)> timed = new();
+        readonly List<(VisualElement e, When when, Func<bool> show)> timed = new();
         readonly Dictionary<string, Label> badges = new();
         static Game G => Game.I;
 
@@ -89,10 +89,10 @@ namespace Casino.Tycoon
         /// Fotoğraf modunda bütün oyun arayüzünü gizler ya da geri açar.
         public void SetPhotoHidden(bool hide) { Unhint(); HideTip(); if (layer != null) Show(layer, !hide); if (front != null) Show(front, !hide); }
 
-        /// Yeni panel açar. uss: Resources/UI/Tycoon içindeki dosyanın adı.
-        public VisualElement Panel(string name, Slot slot, When when = When.Always, string uss = null)
+        /// Yeni panel açar. uss: Resources/UI/Tycoon içindeki dosyanın adı. show: ek görünürlük şartı.
+        public VisualElement Panel(string name, Slot slot, When when = When.Always, string uss = null, Func<bool> show = null)
         {
-            var p = Box("panel he-panel", slot == Slot.Right ? right : bottom, true); p.name = name; if (uss != null) AddStyle(p, uss); timed.Add((p, when)); ShowTimed(); return p;
+            var p = Box("panel he-panel", slot == Slot.Right ? right : bottom, true); p.name = name; if (uss != null) AddStyle(p, uss); timed.Add((p, when, show)); ShowTimed(); return p;
         }
         /// Üst göstergelerin yanına yalnız simgeli düğme (#974'ün kutusu). tip: üstüne gelince yazan cümle, her seferinde sorulur.
         public VisualElement TopButton(Ico icon, string name, Func<string> tip, Action act)
@@ -123,7 +123,7 @@ namespace Casino.Tycoon
                 menu.Insert(at, b);
             }
             else lastBox.Add(b);
-            timed.Add((b, when));
+            timed.Add((b, when, null));
             ShowTimed();
             return b;
         }
@@ -494,7 +494,7 @@ namespace Casino.Tycoon
             var page = Page("he-dim"); foreach (var s in G.Systems) if (s.DrawPage(G.Phase, page)) return;
             if (G.Phase == Phase.Map) CorePages.Map(page); else if (G.Phase == Phase.Report) CorePages.Report(page, G.Report); else CorePages.Over(page);
         }
-        void ShowTimed() { if (G == null) return; foreach (var (e, when) in timed) Show(e, !GameMode.FullScreen && (when == When.Always || (when == When.Day ? G.Phase == Phase.Day : G.Phase is Phase.Night or Phase.Closing))); }
+        void ShowTimed() { if (G == null) return; foreach (var (e, when, show) in timed) Show(e, !GameMode.FullScreen && (when == When.Always || (when == When.Day ? G.Phase == Phase.Day : G.Phase is Phase.Night or Phase.Closing)) && (show == null || show())); }
         VisualElement Page(string cls) { ClearPage(); HideTip(); return scrim = Box("scrim " + cls, layer, true); }
         void ClearPage() { scrim?.RemoveFromHierarchy(); scrim = null; }
 
