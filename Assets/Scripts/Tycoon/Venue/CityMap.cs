@@ -434,7 +434,33 @@ namespace Casino.Tycoon
 
             var check = CanBuy(v);
             if (check.owned) return;
-            if (check.Ok) { card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => { if (Tier == 0) Buy(v); else MoveView.Open(view, this, v); }, null, "map-go map-buy")); if (Tier > 0) card.Add(Hud.Text(MoveNumbers.BribeLine(G, v), "map-say" + (MoveNumbers.BribeShort(G, v) ? " map-warn" : ""))); return; }
+            if (check.Ok)
+            {
+                if (Tier == 0)
+                {
+                    string buyText = $"Buy for {Lang.Money(v.price)}";
+                    VisualElement btn = null;
+                    Action act = () =>
+                    {
+                        if (!btn.ClassListContains("ask"))
+                        {
+                            btn.AddToClassList("ask");
+                            btn.Q<Label>().text = $"Sure? {buyText}";
+                            return;
+                        }
+                        Buy(v);
+                    };
+                    btn = Hud.Btn(Ico.Door, buyText, act, null, "map-go map-buy");
+                    btn.userData = act;
+                    card.Add(btn);
+                }
+                else
+                {
+                    card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => MoveView.Open(view, this, v), null, "map-go map-buy"));
+                    card.Add(Hud.Text(MoveNumbers.BribeLine(G, v), "map-say" + (MoveNumbers.BribeShort(G, v) ? " map-warn" : "")));
+                }
+                return;
+            }
 
             if (check.DemoEnds)
             {

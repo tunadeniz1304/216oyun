@@ -141,3 +141,91 @@
     font-size: 18px;
     color: #F6F3EC;
 }
+
+.bt-btn-ask {
+    background-color: var(--ask);
+    border-color: var(--ask-line);
+}
+
+.bt-btn-ask:hover {
+    background-color: var(--ask-light);
+}
+
+.bt-offer {
+    padding: 10px 14px;
+    min-width: 240px;
+}
+
+.bt-offer-title {
+    font-size: 18px;
+    color: var(--amber);
+    margin: 0 0 4px 0;
+    padding: 0;
+}
+
+.bt-offer-sub {
+    font-size: 16px;
+    color: var(--text-soft);
+    margin: 0 0 8px 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.bt-offer-row {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.btn.bt-offer-btn {
+    height: 34px;
+    margin: 0 0 0 6px;
+    padding: 0 12px;
+    background-color: var(--card);
+    border-color: var(--line-strong);
+    border-bottom-color: var(--card-edge);
+}
+
+.btn.bt-offer-btn .hint-text {
+    font-size: 16px;
+    color: var(--text);
+}
+
+.btn.bt-offer-main {
+    background-color: var(--ruby);
+    border-color: var(--amber);
+    border-bottom-color: var(--ruby-deep);
+}
+
+.mafia-panel {
+    padding: 8px 12px;
+    min-width: 210px;
+}
+
+.mafia-title {
+    font-size: 16px;
+    color: var(--amber);
+    margin: 0 0 2px 0;
+    padding: 0;
+}
+
+.mafia-hostile {
+    font-size: 18px;
+    color: var(--alarm);
+    margin: 0;
+    padding: 0;
+}
+
+.mafia-calm {
+    font-size: 18px;
+    color: var(--good);
+    margin: 0;
+    padding: 0;
+}
+
+.mafia-prot {
+    font-size: 15px;
+    color: var(--text-soft);
+    margin: 2px 0 0 0;
+    padding: 0;
+    white-space: normal;
+}

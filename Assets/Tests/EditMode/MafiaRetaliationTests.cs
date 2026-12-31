@@ -108,15 +108,17 @@ namespace Casino.Tests
         }
 
         [Test]
-        public void Steel_shutter_blocks_drive_by_and_closes_curtain()
+        public void Steel_shutter_blocks_drive_by_and_wears_down_after_max_hits()
         {
             Open();
             Assert.IsTrue(mafia.BuySteelShutter());
             Assert.IsTrue(mafia.Data.steelShutter);
+            Assert.AreEqual(MafiaNumbers.ShutterMaxHits, mafia.Data.shutterHits);
             Assert.AreEqual(MafiaNumbers.ShutterPrivacyBonus, g.Value(Mod.Privacy), .01f);
 
             Assert.IsTrue(g.OpenNight());
             float joyBefore = g.Get(Stat.Satisfaction);
+            float heatBefore = g.Get(Stat.Heat);
             mafia.TriggerDriveBy();
             g.Tick(MafiaNumbers.DriveByShotTime + .1f);
 
@@ -124,11 +126,57 @@ namespace Casino.Tests
             Assert.IsFalse(g.LightsOff);
             Assert.IsFalse(mafia.Data.bulletHoles);
             Assert.IsFalse(mafia.Data.aftermathPending);
-            Assert.AreEqual(joyBefore, g.Get(Stat.Satisfaction), .01f);
+            Assert.AreEqual(joyBefore - MafiaNumbers.ShutterDriveBySatisfactionLoss, g.Get(Stat.Satisfaction), .01f);
+            Assert.AreEqual(heatBefore + MafiaNumbers.ShutterDriveByHeat, g.Get(Stat.Heat), .01f);
+            Assert.AreEqual(MafiaNumbers.ShutterMaxHits - 1, mafia.Data.shutterHits);
+            Assert.IsTrue(mafia.Data.steelShutter);
 
             g.Tick(MafiaNumbers.DriveByDuration);
             Assert.IsFalse(mafia.ShutterClosed);
             Assert.IsFalse(mafia.DriveByActive);
+
+            // Ikinci kursunlamada kepenk son hakkini kullanip yikilir
+            mafia.TriggerDriveBy();
+            g.Tick(MafiaNumbers.DriveByShotTime + .1f);
+            Assert.AreEqual(0, mafia.Data.shutterHits);
+            Assert.IsFalse(mafia.Data.steelShutter);
+        }
+
+        [Test]
+        public void Hostility_cools_down_after_retaliation_and_paying_gang()
+        {
+            Open();
+            mafia.AddHostility(2);
+            Assert.AreEqual(2, mafia.Data.hostility);
+
+            // 7.1 harac odemek dusmanligi azaltir
+            Assert.IsTrue(events.Open("7.1"));
+            events.Pick("pay");
+            events.Continue();
+            Assert.AreEqual(1, mafia.Data.hostility);
+
+            // Kursunlama sonrasi dusmanlik 0'a iner
+            Assert.IsTrue(g.OpenNight());
+            mafia.TriggerDriveBy();
+            g.Tick(MafiaNumbers.DriveByShotTime + .1f);
+            Assert.AreEqual(0, mafia.Data.hostility);
+            Assert.IsFalse(mafia.Data.driveByPending);
+        }
+
+        [Test]
+        public void Sledgehammer_event_has_nonzero_chance_when_hostile_and_halved_with_booth()
+        {
+            Open();
+            var sledge = events.Find("7.5") as SledgehammerEvent;
+            Assert.IsNotNull(sledge);
+            Assert.AreEqual(0f, sledge.Chance, .001f);
+
+            mafia.AddHostility(1);
+            float chanceWithoutBooth = sledge.Chance;
+            Assert.Greater(chanceWithoutBooth, 0f);
+
+            Assert.IsTrue(mafia.BuyGuardBooth());
+            Assert.AreEqual(chanceWithoutBooth * 0.5f, sledge.Chance, .001f);
         }
 
         [Test]
