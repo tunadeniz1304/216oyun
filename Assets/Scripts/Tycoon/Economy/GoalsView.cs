@@ -190,7 +190,7 @@ namespace Casino.Tycoon
                 scroll.style.flexShrink = 1;
                 var order = game.Find<DailyOrder>();
                 if (order?.Visible == true) Today(scroll.contentContainer, order);
-                if (!Listing(scroll.contentContainer, next)) scroll.Add(Hud.Text("Every goal is done.", "goals-reward"));
+                if (!Listing(scroll.contentContainer, next, true)) scroll.Add(Hud.Text("Every goal is done.", "goals-reward"));
                 part.Add(scroll);
             }
             else if (check?[(Need)shown] is { } t)
@@ -282,6 +282,7 @@ namespace Casino.Tycoon
             pane.Clear();
             if (Listing(pane.contentContainer, next)) panel.Add(pane);
             else if (next == null) panel.Add(Hud.Text("Every goal is done.", "goals-reward"));
+            if (late != null && late.CanShowGala) Gala(panel, late);
             Pins(pins, check, peek);
             FillPart();
         }
@@ -293,14 +294,14 @@ namespace Casino.Tycoon
             return true;
         }
 
-        /// Açık hedefler, sıradaki hedef ve gala. Yazacak bir şey yoksa false.
-        bool Listing(VisualElement list, VenueDef next)
+        /// Açık hedefler ve sıradaki hedef. withGala true ise gala bölümü de listeye eklenir (pin açılırken). Yazacak bir şey yoksa false.
+        bool Listing(VisualElement list, VenueDef next, bool withGala = false)
         {
             var open = goals.Open;
             var late = game.Find<LateGoals>();
             var lateGoal = late?.Current;
             var finalGoal = late?.FinalGoal;
-            bool showGala = late != null && late.CanShowGala;
+            bool showGala = withGala && late != null && late.CanShowGala;
             if (open.Count == 0 && lateGoal == null && finalGoal == null && !showGala) return false;
             if (open.Count > 0)
             {
@@ -397,11 +398,12 @@ namespace Casino.Tycoon
 
         void Gala(VisualElement list, LateGoals late)
         {
+            var section = TycoonHud.Box("goals-gala-section", list);
             if (late.GalaBooked)
             {
-                list.Add(Hud.Text(late.IsClub ? "Club gala tonight." : "Gala night tonight.", "goals-ready"));
+                section.Add(Hud.Text(late.IsClub ? "Club gala tonight." : "Gala night tonight.", "goals-ready"));
                 if (game.Phase == Phase.Day)
-                    list.Add(Hud.Btn(Ico.Close, late.IsClub ? "Cancel club gala" : "Cancel gala", () =>
+                    section.Add(Hud.Btn(Ico.Close, late.IsClub ? "Cancel club gala" : "Cancel gala", () =>
                     {
                         if (late.CancelGala()) { Sfx.Play("click"); Hud.I.Toast(late.IsClub ? "Club gala cancelled, cash is back" : "Gala cancelled, cash is back", true); drawn = null; Draw(); }
                         else Sfx.Play("no");
@@ -412,15 +414,13 @@ namespace Casino.Tycoon
                 if (late.GalaWait > 0)
                 {
                     string label = late.IsClub ? "Club gala" : "Gala";
-                    list.Add(Hud.Text(late.GalaWait == 1 ? $"{label} ready tomorrow." : $"{label} ready in {late.GalaWait} nights.", "goals-reward"));
+                    section.Add(Hud.Text(late.GalaWait == 1 ? $"{label} ready tomorrow." : $"{label} ready in {late.GalaWait} nights.", "goals-reward"));
                 }
                 else
                 {
-                    var head = Hud.Text(late.IsClub ? "CLUB GALA" : "GALA", "goals-head");
-                    head.style.marginTop = 8;
-                    list.Add(head);
-                    Host(list, late, false);
-                    if (late.SellsGrand) Host(list, late, true);
+                    section.Add(Hud.Text(late.IsClub ? "CLUB GALA" : "GALA", "goals-head"));
+                    Host(section, late, false);
+                    if (late.SellsGrand) Host(section, late, true);
                 }
             }
         }
