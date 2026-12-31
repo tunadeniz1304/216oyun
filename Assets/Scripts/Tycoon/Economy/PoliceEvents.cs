@@ -12,6 +12,8 @@ namespace Casino.Tycoon
         /// Game.Ending: atlatılamayan baskın.
         public const string Ending = "raid";
         const float CarSpeed = 7, CarStop = .5f, CarWaits = 6;
+        /// Baskından kaç saniye önce atmosfer ipucu başlar (sokaksız mekânlar dahil).
+        public const float ApproachLead = 4f;
 
         /// Odası alınmadan denemek için F1'den açılır.
         public bool TestDoor, TestVault;
@@ -34,6 +36,9 @@ namespace Casino.Tycoon
         public float Rumoured { get; private set; } = 1;
         /// Sokaktaki polis arabası baskının, devriyenin değil. Baskın atlatılınca da araba gidene kadar sürer.
         public bool Coming { get; private set; }
+        /// Baskın kapıya ya da saate yaklaşıyor: atmosfer ipucu verilebilir (#1293).
+        public bool Approaching => !Raiding && !Announcing && !Raided &&
+            (Coming || Wanted && raidAt >= 0 && G.Clock >= raidAt - ApproachLead && G.Clock < raidAt);
         /// Baskın anı oynuyor, kart henüz açılmadı (#836).
         public bool Announcing { get; private set; }
         /// Ekran varsa karttan önceki kısa anı oynatır (RaidMoment) ve true döner. Bağlı değilse ya da false ise kart hemen açılır.
