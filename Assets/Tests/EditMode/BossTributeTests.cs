@@ -140,6 +140,7 @@ namespace Casino.Tests
         [TestCase("boss_lamp")]
         [TestCase("boss_ledger")]
         [TestCase("boss_card")]
+        [TestCase("boss_chips")]
         [TestCase("boss_figure")]
         [TestCase("boss_hand")]
         [TestCase("boss_ring")]
