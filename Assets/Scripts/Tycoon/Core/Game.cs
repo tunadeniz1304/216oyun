@@ -35,7 +35,7 @@ namespace Casino.Tycoon
         // ---------- açma ve kapama ----------
         public static Game Open(params GameSystem[] systems) => Open((IEnumerable<GameSystem>)systems);
         public static Game Open(IEnumerable<GameSystem> systems) { Close(); return I = new Game(systems); }
-        public static void Close() => I = null;
+        public static void Close() { BossTributeScene.ForceClose(); I = null; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Close();
 
         Game(IEnumerable<GameSystem> systems)

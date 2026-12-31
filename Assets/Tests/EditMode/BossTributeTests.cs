@@ -1,7 +1,11 @@
 using System;
+using System.IO;
+using System.Text.RegularExpressions;
 using Casino;
 using Casino.Tycoon;
 using NUnit.Framework;
+using UnityEngine;
+using Random = System.Random;
 
 namespace Casino.Tests
 {
@@ -82,6 +86,44 @@ namespace Casino.Tests
             Assert.IsTrue(bt.AcceptDuel());
             Assert.IsFalse(bt.CanAcceptDuel);
             Assert.IsFalse(bt.AcceptDuel());
+        }
+
+        [Test]
+        public void Night_one_never_invites_and_accept_without_invite_fails()
+        {
+            var bt = new BossTribute();
+            var g = Make.Day(bt);
+            float cashBefore = g.Cash;
+
+            Assert.AreEqual(1, g.Night);
+            Assert.IsFalse(bt.CanAcceptDuel);
+            Assert.IsFalse(bt.AcceptDuel());
+            Assert.AreEqual(0, bt.Data.lastVenuePlayed);
+            Assert.AreEqual(cashBefore, g.Cash);
+        }
+
+        [Test]
+        public void ForceClose_and_Game_Close_are_safe_when_scene_is_inactive()
+        {
+            var bt = new BossTribute();
+            Make.Day(bt);
+            BossTributeScene.ForceClose();
+            Assert.IsFalse(BossTributeScene.On);
+            Game.Close();
+            Assert.IsFalse(BossTributeScene.On);
+        }
+
+        [Test]
+        public void BossTribute_buttons_are_at_least_32_pixels_at_720p_and_offer_is_out_of_right_flow()
+        {
+            string uss = File.ReadAllText(Path.Combine(Application.dataPath, "Resources/UI/Tycoon/BossTribute.uss"));
+            var btnMatch = Regex.Match(uss, @"\.bt-btn\s*\{[^}]*min-height:\s*(\d+)px");
+            var offerBtnMatch = Regex.Match(uss, @"\.btn\.bt-offer-btn\s*\{[^}]*min-height:\s*(\d+)px");
+            Assert.IsTrue(btnMatch.Success);
+            Assert.IsTrue(offerBtnMatch.Success);
+            Assert.GreaterOrEqual(int.Parse(btnMatch.Groups[1].Value) * 2 / 3, 32);
+            Assert.GreaterOrEqual(int.Parse(offerBtnMatch.Groups[1].Value) * 2 / 3, 32);
+            Assert.IsTrue(Regex.IsMatch(uss, @"\.bt-offer\s*\{[^}]*position:\s*absolute"));
         }
 
         [Test]
