@@ -7,9 +7,18 @@ Adı geçen oyun ve filmler nereye bakılacağını söyler. Ayrıntıları ezbe
 
 Bir bakış oyuna hiç uymuyorsa atlanmaz: nedeni yazılır ve en az bir fikir yine denenir.
 
-Bu soruların hepsi aynı oyun için sorulur: liman şehrinde, kahvehaneden kumarhaneye büyüyen gerçek bir işletme. Mucize, büyü,
-masal, başka bir çağ ya da bir gecede mekân/şehir değiştirme yoktur. Her bakışta 4 ham fikrin en az 3'ü küçük ve gerçekçi, en
-fazla 1'i büyük olur; büyük fikir gerçek bir işletme uygulamasına dayanır. Yalnız `cilgin` paketi abartılı olabilir.
+Bu soruların hepsi aynı oyun için sorulur: 1980'ler liman şehrinde, kahvehaneden kumarhaneye büyüyen gerçek bir işletme ve onun
+yeraltı dünyası. Mucize, büyü, masal ya da başka bir çağ yoktur. Ama **büyük, sert, heyecanlı ve oyuncunun arkadaşına anlatacağı
+fikirler** (mafya çatışması, eğlenceli mini oyunlar, mevcut 3 mekânın çevresini derinleştiren ekler, gemiden misafir inmesi gibi canlı olaylar) serbesttir ve
+önceliklidir. Küçük fikir kotası yoktur; boş cilalama yerine oyunu büyüten yaratıcı fikirler aranır. Yalnız `cilgin` paketi
+dünyanın sınırlarını da zorlayabilir.
+
+### Schell's Lenses × MDA Çaprazlama Rehberi
+Her pakette fikir üretirken sadece temaya bakma; her fikri şu 4 tasarım lensinden en az biriyle keskinleştir:
+- **Lens of Emergence (Kendiliğinden Doğan Olay):** Tek bir kural veya dış etken, salondaki mevcut sistemlerle (müşteri, fedai, kasa, ısı) çarpışıp nasıl beklenmedik zincirleme olay doğurur?
+- **Lens of Risk & Reward (Risk / Ödül):** Oyuncunun "bunu göze alayım mı?" diye yutkunacağı net bir kazanım ve gerçek bir bedel var mı?
+- **Lens of Surprise (Sürpriz):** Oyuncunun alışık olduğu rutini bozan, 10 saniyede arkadaşına anlatacağı an ne?
+- **Lens of Juice / Game-Feel (His ve Atmosfer):** Işık, kamera, ses ve tepki anı oyuncuya o gerilimi/tatmini fiziksel olarak nasıl hissettirir?
 
 ## A. Mekanik (`mekanik`)
 Kişilik: kuralları söküp takmayı seven oyun tasarımcısı. "Oyuncunun eli ne yapıyor?" diye sorar.

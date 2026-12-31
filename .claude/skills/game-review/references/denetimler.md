@@ -104,6 +104,11 @@ Döküm: her oyun türü, her eşya, her rol. Satır: gerçekte burada ne olur �
 47. **Kalabalık hissi.** Boş gece ile dolu gece arasında fark göze çarpıyor mu? Kapıda, barda, masada yoğunluk doğal mı?
 48. **Ses karşılığı.** Görünen her hareketin sesi var mı, koddan döküm çıkar. Sesin güzel olup olmadığı `sor` listesine.
 
+## J. Kaos, Game-Feel ve Telemetri (`kaos`)
+
+49. **Kaos / Oyunu Kırma (Adversarial).** Normal oyuncu gibi değil, oyunu bozmaya çalışan biri gibi dene: aynı düğmeye art arda hızlı bas, ters sırada pencere aç/kapa, kasa eksiyken veya gece ortasında kayıt/yükleme/F1 geçişi dene, softlock ve ekonomi açığı ara.
+50. **Game-Feel / Juice & Telemetri.** Tıklama-tepki gecikmesi, kamera ağırlığı, ses-animasyon senkronu ve tatmin hissi nasıl? Playtest sırasında varsa FPS düşüşleri, GC takılmaları ve kasa/ısı eğrilerini sayısal kanıt olarak kaydet.
+
 ## Süzgeçler: bütün denetimlerden sonra, sırayla
 
 1. **Doğrula.** Her bulgu ikinci kez, koddan ya da oynayarak. Tersini savun (`kanit.md`).

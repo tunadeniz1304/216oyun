@@ -75,6 +75,10 @@ Bilinmesi gerekenler:
 - Yakın çekimden önce `ui` 0. Yeni gece ya da mekân arayüzü geri getirir.
 - Filmde altı kareyi tek resme dizip bak: `PIL` ile 3×2.
 
+### Deterministik A/B Kıyaslama ve Telemetri
+- Kritik sahneleri (1. mekân liman, 2. mekân kulüp, 3. mekân kumarhane, gece raporu, Staff ekranı) mümkünse aynı sabit kayıt/seed ve aynı kamera açısıyla çek; önceki turun fotoğrafıyla yan yana kıyaslayıp "gerçekten düzeldi mi, başka bir yeri bozdu mu?" kontrolü yap.
+- Playtest sırasında loglanan FPS düşüşü, GC takılması, kasa/ısı eğrisi veya hata sayısı varsa bunu bulguya sayısal telemetri kanıtı olarak ekle.
+
 Bu yol gerçek fareyi ve sesi denemez (`hover` yalnız fare olayını gönderir): sürükleme hissi, imleç, ses ve akıcılık `sor` listesine yazılır.
 
 Başka oyunda: aynı işi yapan küçük bir oynatıcı kurulur ya da oyun masaüstünde açılıp ekran görüntüsü alınır.
