@@ -90,13 +90,22 @@ namespace Casino.Tycoon
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
             panel.Add(line);
             if (d.id == 0 || left > 0) return;
-            var renew = Hud.Btn(null, $"Fresh flowers for {Lang.Money(FreshPrice)}", () =>
+            VisualElement renew = null;
+            System.Action act = () =>
             {
                 if (WhyNot(d) is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
+                if (!renew.ClassListContains("ask"))
+                {
+                    renew.AddToClassList("ask");
+                    renew.Q<Label>().text = $"Sure? {Lang.Money(FreshPrice)}";
+                    return;
+                }
                 if (!Refresh(d)) return;
                 Sfx.Play("place");
                 Hud.I?.Toast("Fresh flowers are in", true);
-            }, null, "wear-repair");
+            };
+            renew = Hud.Btn(null, $"Fresh flowers for {Lang.Money(FreshPrice)}", act, null, "wear-repair");
+            renew.userData = act;
             renew.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Wear"));
             renew.EnableInClassList("off", WhyNot(d) != null);
             panel.Add(renew);

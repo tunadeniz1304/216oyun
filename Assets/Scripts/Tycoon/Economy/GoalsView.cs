@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -20,8 +21,12 @@ namespace Casino.Tycoon
         VisualElement panel, layer, card;
         Label what, gift;
         readonly Queue<Goal> waiting = new();
+        readonly StringBuilder sig = new(256);
         float remaining, nextLook, nextGuess;
         string drawn, guess;
+        bool dirty = true;
+        TextSize lastTextSize;
+        World heardWorld;
 
         /// Kutlama kartı ekranda mı?
         public bool Celebrating => card.ClassListContains("show");
@@ -64,19 +69,40 @@ namespace Casino.Tycoon
             int at = hud.Layer.IndexOf(panel.parent) + 1;
             foreach (var e in new[] { part, pins }) { e.styleSheets.Add(uss); e.style.display = DisplayStyle.None; hud.Layer.Insert(at, e); }
 
-            goals.Reached += waiting.Enqueue;
+            goals.Reached += OnGoalReached;
+            game.Changed += OnGameChanged;
+            game.PhaseChanged += MarkDirty;
+            lastTextSize = Settings.Text;
         }
 
-        void OnDestroy() { if (I == this) I = null; }
+        void OnGoalReached(Goal g) { waiting.Enqueue(g); dirty = true; }
+        void OnGameChanged(Stat s, float amount, string why) => dirty = true;
+        void MarkDirty() => dirty = true;
+
+        void OnDestroy()
+        {
+            if (I == this) I = null;
+            if (goals != null) goals.Reached -= OnGoalReached;
+            if (game != null) { game.Changed -= OnGameChanged; game.PhaseChanged -= MarkDirty; }
+            if (heardWorld) heardWorld.Changed -= MarkDirty;
+        }
 
         void Update()
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); pins.RemoveFromHierarchy(); part.RemoveFromHierarchy(); Destroy(gameObject); return; }
+            if (heardWorld != World.I) { if (heardWorld) heardWorld.Changed -= MarkDirty; heardWorld = World.I; if (heardWorld) { heardWorld.Changed += MarkDirty; dirty = true; } }
+            if (lastTextSize != Settings.Text) { lastTextSize = Settings.Text; dirty = true; }
             panel.EnableInClassList("slim", Hud.I.SideOpen); // yanda eşya paneli varken yalnız ad ve damgalar kalır
             if (!Hud.I.SideOpen) Shorten();
-            if (Time.unscaledTime >= nextLook)
+            // Gece ilerlerken DailyOrder/LateGoals stat dışı da değişebilir; seyrek aralıkla kontrol et.
+            if (!dirty && game.Phase is Phase.Night or Phase.Closing && Time.unscaledTime >= nextLook)
             {
-                nextLook = Time.unscaledTime + .1f;
+                nextLook = Time.unscaledTime + .5f;
+                dirty = true;
+            }
+            if (dirty)
+            {
+                dirty = false;
                 Draw();
             }
             Pins();
@@ -227,15 +253,21 @@ namespace Casino.Tycoon
             int galaFee = late?.GalaFee ?? LateGoalNumbers.GalaFee;
             bool canAffordGala = game.Cash >= galaFee;
 
-            string now = $"{Settings.Text}|{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}|{late?.SellsGrand}|{late?.GalaAsked()}|{late?.GalaAsked(true)}|{Guess(late)}";
-            if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
-            foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
-            if (check?.demo == true) now += "|demo";
+            sig.Clear();
+            sig.Append(Settings.Text).Append('|').Append(goals.Title).Append('|').Append(game.Phase).Append('|').Append(game.Night)
+                .Append('|').Append(nothingLeft).Append('|').Append(lateGoal?.key).Append('|').Append(finalGoal?.key)
+                .Append('|').Append(late?.Earned).Append('|').Append(late?.FinalProgress).Append('|').Append(late?.CanShowGala)
+                .Append('|').Append(late?.GalaBooked).Append('|').Append(late?.GalaWait).Append('|').Append(galaFee)
+                .Append('|').Append(late?.IsClub).Append('|').Append(canAffordGala).Append('|').Append(late?.SellsGrand)
+                .Append('|').Append(late?.GalaAsked()).Append('|').Append(late?.GalaAsked(true)).Append('|').Append(Guess(late));
+            if (check != null) foreach (var t in check.terms) sig.Append('|').Append(t.need).Append(' ').Append(t.now).Append(' ').Append(t.done);
+            foreach (var g in open) sig.Append('|').Append(g.key).Append(' ').Append(goals.Progress(g.key));
+            if (check?.demo == true) sig.Append("|demo");
             var order = game.Find<DailyOrder>();
             bool today = order?.Visible == true;
-            if (today) now += $"|{order.Sentence}|{order.Data.choice}|{order.Progress}";
-            if (now == drawn || game.Venue == null) return;
-            drawn = now;
+            if (today) sig.Append('|').Append(order.Sentence).Append('|').Append(order.Data.choice).Append('|').Append(order.Progress);
+            if (SameText(drawn, sig) || game.Venue == null) return;
+            drawn = sig.ToString();
 
             panel.Clear();
             panel.EnableInClassList("ready", check?.Ok == true);
@@ -253,6 +285,13 @@ namespace Casino.Tycoon
             if (late != null && late.CanShowGala) Gala(panel, late);
             Pins(pins, check, peek);
             FillPart();
+        }
+
+        static bool SameText(string a, StringBuilder b)
+        {
+            if (a == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
         }
 
         /// Açık hedefler ve sıradaki hedef. withGala true ise gala bölümü de listeye eklenir (pin açılırken). Yazacak bir şey yoksa false.

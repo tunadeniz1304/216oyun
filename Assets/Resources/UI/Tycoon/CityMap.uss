@@ -90,3 +90,5 @@
 .map-go .btn-text { font-size: 22px; }
 .btn.map-buy { background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); border-bottom-width: 5px; color: #FFFFFF; }
 .btn.map-buy:hover { background-color: var(--buy-light); border-color: var(--buy-line); }
+.btn.map-buy.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: #FFFFFF; }
+.btn.map-buy.ask:hover { background-color: var(--ask-light); border-color: var(--ask-line); }

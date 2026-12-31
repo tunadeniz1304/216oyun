@@ -62,11 +62,14 @@ namespace Casino.Tycoon
         static VisualElement overlay;
         static Action onEnter, onEscape;
         static bool isReturnSummary;
+        static int escFrame = -1;
 
         public static bool ModalOpen => overlay != null;
+        /// Pencere açıkken ya da bu karede Esc ile kapandıysa Pause menüsü açılmaz.
+        public static bool EscTaken => ModalOpen || escFrame == Time.frameCount;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { overlay = null; onEnter = onEscape = menuBack = null; isReturnSummary = false; MenuCover = 0; }
+        static void ResetStatics() { overlay = null; onEnter = onEscape = menuBack = null; isReturnSummary = false; escFrame = -1; MenuCover = 0; }
 
         public static void CloseOverlay()
         {
@@ -100,6 +103,7 @@ namespace Casino.Tycoon
             }
             else if (kb.escapeKey.wasPressedThisFrame && onEscape != null)
             {
+                escFrame = Time.frameCount;
                 Sfx.Play("click");
                 var act = onEscape;
                 act();

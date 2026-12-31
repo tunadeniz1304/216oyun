@@ -133,7 +133,7 @@ namespace Casino.Tycoon
         PlacedItem clockItem;
         readonly System.Random dice = new(898); // oyunun zarını (G.Dice) ve UnityEngine.Random'ı hiç kullanmaz
         string later;
-        float laterAt, loud, roomLoud, pitch = 1, dip = 1, cheer = 1;
+        float laterAt, loud, roomLoud, pitch = 1, dip = 1, cheer = 1, humFade = 1, roomFade = 1;
         float hushWait = 2.5f, hushLeft, nextClockScan, nextClockTick;
         bool tickTock;
 
@@ -186,6 +186,9 @@ namespace Casino.Tycoon
             return new Tone(hum, dense, room, wantPitch, hush);
         }
 
+        /// Kapanışta tıklayıp geçince ses tek karede kesilmesin diye yumuşak sönümleme (#1280).
+        public static float StepClosingFade(float current, float target, float dt) =>
+            target < current ? Mathf.MoveTowards(current, target, dt * 4.5f) : target;
         /// Faz ve duraklatmaya göre ses kapısı: gündüz, harita, rapor, gece atlama, ışık kapalı, duraklat menüsü, sessiz ve Crowd 0'da 0; kartta 0,45.
         public static float Gate(Phase phase, bool skipping, bool lightsOff, bool pauseMenu, bool paused, bool muted, float crowdLevel)
         {
@@ -375,10 +378,14 @@ namespace Casino.Tycoon
             }
             dip = Mathf.MoveTowards(dip, wantDip, dt * 2.2f);
 
-            // şafakta kısılır; kapanışta uğultu barla, odanın sesi müzikle birlikte susar (#917)
+            // şafakta kısılır; kapanışta uğultu barla, odanın sesi müzikle birlikte susar (#917). Skip edilince tek karede kesilmez (#1280).
             bool closing = game.Phase == Phase.Closing;
-            float dawn = 1 - DawnHush * game.Dawn, humLeft = dawn * (closing ? ClosingLights.Sound(ClosingSound.Bar) : 1), roomLeft = closing ? ClosingLights.Sound(ClosingSound.Music) : 1;
-            humLeft *= MoveFeel.Sound(ClosingSound.Bar); // sessiz saatte uğultu çekilir (#919)
+            float dawn = 1 - DawnHush * game.Dawn;
+            float wantHumLeft = dawn * (closing ? ClosingLights.Sound(ClosingSound.Bar) : 1) * MoveFeel.Sound(ClosingSound.Bar); // sessiz saatte uğultu çekilir (#919)
+            float wantRoomLeft = closing ? ClosingLights.Sound(ClosingSound.Music) : 1;
+            humFade = StepClosingFade(humFade, wantHumLeft, dt);
+            roomFade = StepClosingFade(roomFade, wantRoomLeft, dt);
+            float humLeft = humFade, roomLeft = roomFade;
             cheer = Mathf.MoveTowards(cheer, game.Find<NightFloor>()?.Cheer.Hum ?? 1, dt * 5); // büyük kazançta nefes, sonra kısa bir kabarma (#921)
             float humAll = Sfx.Muted ? 0 : loud * Duck(dip * cheer, look) * Most * crowdLevel * humLeft;
             few.pitch = many.pitch = pitch;

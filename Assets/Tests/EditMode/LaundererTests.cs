@@ -33,5 +33,24 @@ namespace Casino.Tests
             Assert.IsTrue(g.MoveIn(new VenueData { tier = 3, name = "Casino", hall = VenueDefs.Of(3).hall() }, 0));
             Assert.IsFalse(launderer.Available, "3. mekânda çamaşırcı olmaz");
         }
+
+        [Test] public void Launderer_runs_after_debt_so_it_does_not_steal_loan_instalment()
+        {
+            var launderer = new Launderer();
+            var debt = new Debt();
+            var g = Make.Map(launderer, debt);
+            Assert.IsTrue(g.MoveIn(new VenueData { tier = 2, name = "Night club", hall = VenueDefs.Of(2).hall() }, 0));
+            Assert.IsTrue(debt.Borrow(Lender.Shark, 1500));
+            int instalment = debt.Of(Lender.Shark).Instalment;
+            g.Set(Stat.Heat, 20, "Test");
+            g.Set(Stat.Cash, instalment, "Exact instalment");
+
+            Make.PlayNight(g);
+
+            Assert.AreEqual(0, debt.Of(Lender.Shark).misses, "Çamaşırcı borç taksidini kaçırtmamalı");
+            Assert.AreEqual(20, g.Get(Stat.Heat), 0.01f, "Taksit ödendikten sonra para kalmayınca çamaşırcı çalışmamalı");
+            Assert.Greater(launderer.Order, debt.Order);
+            Assert.Greater(launderer.Order, new Costs().Order);
+        }
     }
 }

@@ -115,6 +115,11 @@ namespace Casino.Tycoon
         {
             bool want = Wanted;
             if (!want) { if (root) Clear(); return; }
+            if (guardBooth)
+            {
+                bool wantBooth = Game.I?.Find<MafiaRetaliation>()?.Data.guardBooth == true;
+                if (guardBooth.activeSelf != wantBooth) guardBooth.SetActive(wantBooth);
+            }
             var r = W.data.room;
             float deep = HallPlan.DepthOf(W.data);
             float? dock = W.data.rooms.Find(z => z.Is(RoomKind.LoadingDoor)) is { } door ? door.x : null;

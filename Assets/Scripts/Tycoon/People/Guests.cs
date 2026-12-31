@@ -17,8 +17,8 @@ namespace Casino.Tycoon
         /// Keyfi en az bu olan esnaf arkadaş getirir.
         public const float FriendMood = 60;
         /// Gelişinden sonra bu kadar saniye içinde bütçesinin bu kadarını kaybeden turist kötü söz yayar.
-        public const float FastSeconds = 30, FastLoss = .4f;
-        public const int HurtReputation = 1, HurtMost = 2;
+        public const float FastSeconds = 36, FastLoss = .4f;
+        public const int HurtReputation = 1, HurtTrust = 1, HurtMost = 3;
         /// Açık duran her sevilen oyun türü o tipi bu kadar çeker (#893). Tip başına tavan vardır, aynı türden ikinci masa saymaz.
         public const float CallPerGame = .04f, CallMost = .2f;
         /// Raporda oyunun kısa adı: "Tourists came for the wheel."
@@ -122,6 +122,7 @@ namespace Casino.Tycoon
             if (sim.Time - g.arrive > GuestTuning.FastSeconds || -g.Net < g.budget * GuestTuning.FastLoss) return;
             hurt++;
             G.Add(Stat.Reputation, -GuestTuning.HurtReputation, "Tourist lost too fast");
+            G.Add(Stat.Trust, -GuestTuning.HurtTrust, "Tourists felt burned");
         }
 
         // ---------- rakip patron (#833) ----------
@@ -205,6 +206,7 @@ namespace Casino.Tycoon
             string Show(GuestType t) => G.Value(PullOf(t)).ToString("0.00", CultureInfo.InvariantCulture);
             m.Row("Locals pull", () => Show(GuestType.Local));
             m.Row("Tourists pull", () => Show(GuestType.Tourist));
+            m.Row("Tourist penalties tonight", () => $"{hurt} / {GuestTuning.HurtMost}");
             m.Button("Scare off tourists", () => Data.tourists = GuestTuning.PullFloor);
             m.Button("Happy shopkeepers", () => Data.friends = 1);
             m.Button("Reset guest mix", MovedIn);

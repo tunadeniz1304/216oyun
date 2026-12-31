@@ -34,7 +34,9 @@ namespace Casino.Tycoon
         Label moreLabel, seconds;
         VisualElement timerFill;
         readonly List<StripRow> stripRows = new();
-        bool dirty = true;
+        bool dirty = true, resultPlayed;
+        OpenCard lastCard;
+        string lastLine;
         Choice firstChoice;
         float shownAt;
         public static bool MayAnswer(float shownAt, float now) => now >= shownAt + .5f;
@@ -43,6 +45,8 @@ namespace Casino.Tycoon
         readonly Dictionary<Live, Pin> pins = new();
         readonly List<Live> gone = new();
         readonly List<Vector2> taken = new(); // bu karede ikonların durduğu yerler
+        readonly List<FloorSigns.PinEntry> entries = new();
+        readonly List<Live> lives = new();
 
         public static void Attach(TycoonHud hud, Events events, Game game)
         {
@@ -121,7 +125,10 @@ namespace Casino.Tycoon
             dim = null;
 
             var open = events.Card;
-            if (open == null) return;
+            if (open == null) { lastCard = null; lastLine = null; resultPlayed = false; return; }
+            if (open != lastCard) { lastCard = open; lastLine = open.line; resultPlayed = false; }
+            if (open.result != null && !resultPlayed) { resultPlayed = true; EventSounds.Result(open.outcome); }
+            else if (open.result == null && open.outcome == Outcome.Again && open.line != lastLine) { lastLine = open.line; EventSounds.Result(Outcome.Again); }
             // Kişi listesine geçince de seçenekler yeniden kurulur.
             var first = open.choices.Count > 0 ? open.choices[0] : null;
             if (!wasOpen || first != firstChoice) shownAt = Time.unscaledTime;
@@ -346,6 +353,8 @@ namespace Casino.Tycoon
 
         void DrawPins()
         {
+            if (events.Lives.Count == 0 && pins.Count == 0) return;
+
             gone.Clear();
             foreach (var e in pins.Keys)
                 if (!Contains(e)) gone.Add(e);
@@ -354,6 +363,7 @@ namespace Casino.Tycoon
                 pins[e].root.RemoveFromHierarchy();
                 pins.Remove(e);
             }
+            if (events.Lives.Count == 0) return;
 
             var cam = IsoCamera.I.cam;
             var size = layer.layout.size;
@@ -364,8 +374,8 @@ namespace Casino.Tycoon
             foreach (var pin in pins.Values)
                 pin.root.style.display = DisplayStyle.None;
 
-            var entries = new List<FloorSigns.PinEntry>();
-            var lives = new List<Live>();
+            entries.Clear();
+            lives.Clear();
             foreach (var e in events.Lives)
             {
                 if (e.Quiet) continue; // görevlisi hallediyor
@@ -396,6 +406,7 @@ namespace Casino.Tycoon
                 });
             }
 
+            if (entries.Count == 0) return;
             var clusters = FloorSigns.Cluster(entries);
             float ortho = IsoCamera.I && IsoCamera.I.cam ? IsoCamera.I.cam.orthographicSize : 8.2f;
             foreach (var cluster in clusters)
@@ -482,8 +493,13 @@ namespace Casino.Tycoon
 
         void DrawStrip()
         {
+            if (game.Phase != Phase.Night || events.Lives.Count == 0)
+            {
+                strip.style.display = DisplayStyle.None;
+                return;
+            }
             var picked = EventStrip.Pick(events.Lives);
-            if (game.Phase != Phase.Night || picked.shown.Count == 0)
+            if (picked.shown.Count == 0)
             {
                 strip.style.display = DisplayStyle.None;
                 return;

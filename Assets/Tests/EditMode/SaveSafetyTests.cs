@@ -20,6 +20,7 @@ namespace Casino.Tests
 
         [TearDown] public void Down()
         {
+            SaveUI.CloseOverlay();
             Game.Close();
             Sim.Hold = false;
             Saves.Dir = null;
@@ -206,6 +207,31 @@ namespace Casino.Tests
             Assert.AreEqual(Phase.Day, g.Phase);
             Assert.AreEqual(Tuning.Nights + 1, g.Night);
             Assert.AreEqual(1, g.Venue.hall.items.Count, "61. gecede ikinci kez haciz olmamalı");
+        }
+
+        [Test] public void Saving_to_another_slot_reports_morning_copy_failure()
+        {
+            var g = OpenSaved();
+            Saves.WriteMorning(g.ToSave());
+            Saves.FailWrite = p => p == Saves.MorningPathOf(2);
+
+            Assert.IsTrue(Saves.SaveTo(2, g.ToSave(), out var error));
+            Assert.IsNotNull(error);
+            StringAssert.Contains("morning", error.ToLowerInvariant());
+            Assert.AreEqual(2, Saves.ActiveSlot);
+            Assert.IsTrue(File.Exists(Saves.SlotPath(2)));
+            Assert.IsFalse(File.Exists(Saves.MorningPathOf(2)));
+        }
+
+        [Test] public void SaveUI_EscTaken_tracks_open_modal()
+        {
+            Assert.IsFalse(SaveUI.EscTaken);
+            SaveUI.ShowNewGameConfirm(new UnityEngine.UIElements.VisualElement(), new SlotInfo { slot = 1 }, () => { });
+            Assert.IsTrue(SaveUI.ModalOpen);
+            Assert.IsTrue(SaveUI.EscTaken);
+            SaveUI.CloseOverlay();
+            Assert.IsFalse(SaveUI.ModalOpen);
+            Assert.IsFalse(SaveUI.EscTaken);
         }
     }
 }

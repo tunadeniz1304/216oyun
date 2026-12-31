@@ -89,6 +89,10 @@ namespace Casino.Tycoon
         /// Gece dururken de kımıldar.
         void Move(Agent a) { if (!a.body.real) { a.body.real = true; live.Add(a.body); } }
 
+        /// Altın ışık ve zafer sesinin kamera inişiyle senkron başladığı an (#1280).
+        public const float LightDelay = Down * .85f;
+        /// Kamera bu anda inebilir mi?
+        public static bool CanGo => Free;
         /// Kamera balinaya değil, hilecinin çıkarılışına mı bakıyor?
         public static bool Catching => now && now.cheat is not null;
 
@@ -131,7 +135,7 @@ namespace Casino.Tycoon
             if (Catching) { if (guard) guard.Step(dt); if (cheat) cheat.Step(dt); }
             if (left >= 0) { left += dt; if (left >= back) { End(); return; } }
             else if (t >= down + Stay) Leave(Catching ? CatchUp : Up);
-            if (!landed && !Catching && left < 0 && t >= Down * .85f) { landed = true; HallCheer.Light(seat, game.Find<NightFloor>()?.Cheer.Tier ?? WinTier.Big); }
+            if (!landed && !Catching && left < 0 && t >= LightDelay) { landed = true; HallCheer.Light(seat, game.Find<NightFloor>()?.Cheer.Tier ?? WinTier.Big); Sfx.Play("win"); }
             Draw();
         }
 
@@ -149,6 +153,7 @@ namespace Casino.Tycoon
         void Close()
         {
             if (now != this) return;
+            if (!landed && !Catching && game != null && !game.Skipping) Sfx.Play("win");
             now = null;
             search = null; job = null;
             Sim.Scene = false;
