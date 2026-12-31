@@ -72,6 +72,46 @@ namespace Casino.Tycoon
             string total = works.PaidTotal > 0 ? $"Paid for renovations: {Lang.Money(works.PaidTotal)}. They" : "Renovations";
             head.pickingMode = PickingMode.Position;
             head.tooltip = total + " stay with the building.";
+
+            if (G.Find<MafiaRetaliation>() is { } mafia) MafiaProtection(right, mafia);
+        }
+
+        void MafiaProtection(VisualElement list, MafiaRetaliation mafia)
+        {
+            var head = TycoonHud.Box("vs-works-head", list);
+            head.Add(Hud.Text("Street protection", "vs-works-sum"));
+
+            ProtectionRow(list, "Steel shutter", $"Privacy +{MafiaNumbers.ShutterPrivacyBonus}, blocks {MafiaNumbers.ShutterMaxHits} drive-bys",
+                mafia.Data.steelShutter, $"Installed ({mafia.Data.shutterHits}/{MafiaNumbers.ShutterMaxHits})",
+                mafia.SteelShutterCost, () => mafia.BuySteelShutter());
+
+            ProtectionRow(list, "Bouncer booth", $"Security +{MafiaNumbers.BoothSecurityBonus}, halves sledgehammer risk",
+                mafia.Data.guardBooth, "Installed",
+                mafia.GuardBoothCost, () => mafia.BuyGuardBooth());
+        }
+
+        void ProtectionRow(VisualElement list, string name, string about, bool owned, string ownedText, int price, System.Func<bool> buyAction)
+        {
+            var row = TycoonHud.Box("vs-work" + (owned ? " done" : ""), list, true);
+            row.AddToClassList("compact");
+            row.Add(Hud.Text(name, "vs-name"));
+            TycoonHud.Box("vs-spacer", row);
+            string why = owned ? null : G.Phase != Phase.Day ? "Only by day" : G.Cash < price ? $"{Lang.Money(price - G.Cash)} short" : null;
+            row.tooltip = why != null ? $"{about}\n{why}" : about;
+            if (owned)
+            {
+                row.Add(Hud.Text(ownedText, "vs-done"));
+                return;
+            }
+            var buy = Hud.Btn(null, $"Buy for {Lang.Money(price)}", () =>
+            {
+                if (why != null) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+                if (!buyAction()) { Sfx.Play("no"); return; }
+                Hud.I.Toast($"{name}: installed", true);
+                Fill();
+            }, null, "vs-buy compact");
+            buy.EnableInClassList("off", why != null);
+            row.Add(buy);
         }
 
         void Value(VisualElement list, VenueValue v)

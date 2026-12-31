@@ -46,6 +46,8 @@ namespace Casino.Tycoon
         VisualElement uiLayer, uiRoot, bossCardsBox, actionsBox;
         Label statusLabel, stakeLabel;
         UIDocument uiDoc;
+        BossMove? pendingMove;
+        readonly System.Collections.Generic.Dictionary<BossMove, (VisualElement btn, Label lbl, string baseText)> moveButtons = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void EnsureInstance()
@@ -230,7 +232,7 @@ namespace Casino.Tycoon
             var badge = TycoonHud.Box("bt-badge", top);
             badge.Add(Hud.Text("THE BOSS'S LEDGER", "bt-title"));
             int baseCost = owner != null ? owner.BaseProtection : DebtNumbers.Protection[0];
-            stakeLabel = Hud.Text($"Win: No tribute this venue  |  Lose: {Lang.Money(baseCost * 3)} (3x tribute)", "bt-sub");
+            stakeLabel = Hud.Text($"Win: 50% off tribute  |  Lose: {Lang.Money(baseCost * 3)} (3x tribute)", "bt-sub");
             badge.Add(stakeLabel);
 
             // Alt panel: kartlar + hamleler
@@ -248,13 +250,57 @@ namespace Casino.Tycoon
             center.Add(statusLabel);
 
             actionsBox = TycoonHud.Box("bt-actions", center);
-            AddActionButton("Call", true, () => Choose(BossMove.Call));
-            AddActionButton("Raise (Bluff)", false, () => Choose(BossMove.Bluff));
-            AddActionButton("Fold", false, () => Choose(BossMove.Fold));
+            pendingMove = null;
+            moveButtons.Clear();
+            AddMoveButton(BossMove.Call, "Call", true);
+            AddMoveButton(BossMove.Bluff, "Raise (Bluff)", false);
+            AddMoveButton(BossMove.Fold, "Fold", false);
 
             bossCardsBox = TycoonHud.Box("bt-cards", bottom);
             bossCardsBox.Add(MakeBackCard(false));
             bossCardsBox.Add(MakeBackCard(true));
+        }
+
+        void AddMoveButton(BossMove move, string text, bool main)
+        {
+            var b = new VisualElement();
+            b.AddToClassList("bt-btn");
+            if (main) b.AddToClassList("bt-btn-main");
+            var lbl = Hud.Text(text, "bt-btn-label");
+            b.Add(lbl);
+            moveButtons[move] = (b, lbl, text);
+            b.RegisterCallback<ClickEvent>(_ =>
+            {
+                Sfx.Play("click");
+                OnMoveClick(move);
+            });
+            actionsBox.Add(b);
+        }
+
+        void OnMoveClick(BossMove move)
+        {
+            if (stagePhase != StagePhase.Playing || game == null) return;
+            // Yanlis tiklamayla 3x ceza yememek icin iki adimli onay
+            if (pendingMove != move)
+            {
+                pendingMove = move;
+                foreach (var kv in moveButtons)
+                {
+                    bool asked = kv.Key == move;
+                    kv.Value.btn.EnableInClassList("bt-btn-ask", asked);
+                    kv.Value.lbl.text = asked ? $"Confirm {kv.Value.baseText}?" : kv.Value.baseText;
+                }
+                if (statusLabel != null)
+                {
+                    int baseCost = owner != null ? owner.BaseProtection : DebtNumbers.Protection[0];
+                    statusLabel.text = move == BossMove.Fold
+                        ? $"Click again to Fold and pay {Lang.Money(baseCost)}."
+                        : $"Click again to confirm {moveButtons[move].baseText} (loss costs {Lang.Money(baseCost * 3)}).";
+                }
+                return;
+            }
+            pendingMove = null;
+            Choose(move);
         }
 
         void AddActionButton(string text, bool main, Action onClick)
@@ -314,7 +360,7 @@ namespace Casino.Tycoon
 
             string outcomeTag = result switch
             {
-                BossDuelResult.Won => "YOU WIN — Tribute waived for this venue.",
+                BossDuelResult.Won => "YOU WIN — Venue tribute halved (50% off).",
                 BossDuelResult.Lost => "YOU LOSE — Tribute tripled!",
                 _ => "FOLDED — Standard tribute paid."
             };
@@ -408,6 +454,8 @@ namespace Casino.Tycoon
             uiLayer?.RemoveFromHierarchy();
             uiLayer = uiRoot = bossCardsBox = actionsBox = null;
             statusLabel = stakeLabel = null;
+            pendingMove = null;
+            moveButtons.Clear();
         }
 
         void DestroyStage()

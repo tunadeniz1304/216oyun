@@ -41,3 +41,8 @@
     background-color: var(--ask);
     border-color: var(--ask-line);
 }
+
+.bo-sure {
+    background-color: var(--ruby);
+    border-color: var(--ruby-light);
+}

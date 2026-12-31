@@ -14,8 +14,8 @@ namespace Casino.Tycoon
         public const float TriggerChance = .25f;
         /// Bahis ve ödeme sınırları.
         public const int MinStake = 800, MaxStake = 4000;
-        /// Kasa kazanma ihtimali; kaybettiğinde ödemesi bahsin bu kadarıdır.
-        public const float HouseWinChance = .58f, PayoutRatio = 2.2f;
+        /// Kasa kazanma ihtimali; kaybettiğinde ödemesi bahsin bu kadarıdır (+%10 kasa beklenen değeri).
+        public const float HouseWinChance = .70f, PayoutRatio = 2.0f;
         public const int WhaleWinRep = 1;
     }
 
@@ -174,9 +174,12 @@ namespace Casino.Tycoon
             .Replace("{cost}", Lang.Money(Sys.Stake))
             .Replace("{number}", Sys.NumberLabel);
 
-        public override string Note(string key) => key != "accept" || Sys == null
-            ? null
-            : $"Optional high-stakes spin: win {Lang.Money(Sys.WinAmount)} or pay {Lang.Money(Sys.LossAmount)}.";
+        public override string Note(string key)
+        {
+            if (key != "accept" || Sys == null) return null;
+            int winPct = Mathf.RoundToInt(WhaleLuckyTuning.HouseWinChance * 100f);
+            return $"{winPct}% win {Lang.Money(Sys.WinAmount)} · {100 - winPct}% lose {Lang.Money(Sys.LossAmount)} (+{WhaleLuckyTuning.WhaleWinRep} Rep).";
+        }
 
         public override Outcome Choose(string key)
         {

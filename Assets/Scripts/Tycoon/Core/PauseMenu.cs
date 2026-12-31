@@ -72,7 +72,8 @@ namespace Casino.Tycoon
         }
 
         /// Esc'i bekleyen başka bir şey var mı? Varsa önce o kapanır.
-        internal static bool EscTaken => SaveUI.EscTaken || DevMenu.On || VenueIntro.Playing || Narrator.Busy || BossTributeScene.On || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected || BuildController.I.GroupActive || PhotoMode.On;
+        static bool EscTaken => SaveUI.EscTaken || DevMenu.On || VenueIntro.Playing || Narrator.Busy || WhaleLuckyMoment.On || BossTributeScene.On || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected || BuildController.I.GroupActive || PhotoMode.On;
+        internal static bool IsEscTaken => EscTaken;
 
         void FitText()
         {
