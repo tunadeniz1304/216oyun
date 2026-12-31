@@ -6,6 +6,8 @@ PAKET = {  # ad: (başlık, ilk bakış, son bakış)
     "insanlar": ("İnsanlar", 16, 20), "mekan": ("Mekân", 21, 25), "gorsellik": ("Görsellik", 26, 30),
     "his": ("His", 31, 35), "ses": ("Ses", 36, 40), "hikaye": ("Hikâye", 41, 45),
     "uzun-vade": ("Uzun vade", 46, 50), "disaridan": ("Dışarıdan", 51, 55), "cilgin": ("Çılgın", 56, 60),
+    "yeralti": ("Yeraltı & Mafya", 61, 65), "minigame": ("Mini Oyunlar", 66, 70),
+    "yeni-mekan": ("Yeni Mekânlar", 71, 75), "yasayan-olay": ("Yaşayan Olaylar", 76, 80),
 }
 TUR = {"duyu": "Duyu", "hayal": "Hayal", "hikaye": "Hikâye", "zorluk": "Zorluk", "birliktelik": "Birliktelik",
        "kesif": "Keşif", "ifade": "Kendini ifade", "rahatlama": "Rahatlama"}

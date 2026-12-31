@@ -53,12 +53,13 @@ arayüz M'dir. Emek puanı düşürmez ama yanlış yazılırsa fikir "Yakında 
 
 ## Kullanım
 
-60 bakış, 12 paket: `references/bakislar.md`. Önce o dosya okunur.
+80 bakış, 16 paket: `references/bakislar.md`. Önce o dosya okunur.
 
 | Komut | Paketler |
 |---|---|
-| `/game-enhance <paket>` | Tek paket: `mekanik`, `strateji`, `kumar`, `insanlar`, `mekan`, `gorsellik`, `his`, `ses`, `hikaye`, `uzun-vade`, `disaridan`, `cilgin` |
-| `/game-enhance <konu>` | O konuya değen bütün bakışlar, her paketten: `polis`, `bar`, `son geceler` |
+| `/game-enhance <paket>` | Tek paket: `yeralti`, `minigame`, `yeni-mekan`, `yasayan-olay`, `mekanik`, `strateji`, `kumar`, `insanlar`, `mekan`, `gorsellik`, `his`, `ses`, `hikaye`, `uzun-vade`, `disaridan`, `cilgin` |
+| `/game-enhance yaratici` | Sadece büyük/yaratıcı 4 paket: `yeralti`, `minigame`, `yeni-mekan`, `yasayan-olay` |
+| `/game-enhance <konu>` | O konuya değen bütün bakışlar, her paketten: `mafya`, `minigame`, `polis`, `bar` |
 | `/game-enhance full` | Hepsi, tek sayfada |
 
 Kapsam verilmediyse hangisini istediğini sor.
@@ -96,10 +97,11 @@ Her paket sırayla:
 1. **Bak.** Kendi alanının bugünkü halini oyunda görür, fotoğrafını çeker.
 2. **Araştır.** `references/arastirma.md`. Fikirden önce gelir, sonradan kaynak aranmaz. Kaynak fanteziyi değil gerçek işletme
    pratiğini anlatır.
-3. **Üret.** Bakış başına en az **4 ham fikir**. İlk akla gelen iki fikri yaz ve kenara koy: herkesin bulacağı onlardır. Sonra
-   bakıştaki soruya başka bir kapıdan yeniden gir. Bu aşamada eleme, puanlama ve "yapılamaz" demek yok.
-   - Her bakışta fikirlerin en az üçü küçük ve gerçekçi olur; en fazla biri büyük. Büyük fikir gerçek bir işletme uygulamasına
-     dayanır. `cilgin` dışında masal, büyü, başka çağ ya da bir gecede mekân değiştirme yoktur.
+3. **Üret.** Bakış başına en az **4 ham fikir**. İlk akla gelen iki sıradan fikri yaz ve kenara koy; sonra bakıştaki soruya
+   **"Oyuncunun arkadaşına anlatacağı 10 saniyelik an ne?"** diye yeniden gir. Bu aşamada eleme, puanlama ve "yapılamaz" demek yok.
+   - Küçük fikir kotası yoktur. 1980'ler kumarhane/mafya/liman dünyasında gerçekten olabilecek **büyük, cesur, heyecanlı fikirler**
+     (mafya çatışması, eğlenceli mini oyunlar, yeni mekânlar, gemiden misafir inmesi gibi canlı olaylar) önceliklidir.
+   - `cilgin` dışında masal, büyü, doğaüstü gösteri yoktur.
 4. **Yaz.** `ham.json`, biçimi `references/fikirler.md`.
 
 Kimin çalıştıracağı (tek oturum, alt ajanlar, başka model) skill'in konusu değildir, kullanıcı söyler. Tek oturumda
@@ -146,17 +148,13 @@ Kullanıcı sayfadaki cevapları yapıştırır: `İSTİYORUM`, `BELKİ`, `HAYIR
    "rafta olanı ekleme" dediği için işi alan ajan durur.
 
 ## Neyi arıyoruz
-Önce **oyunu kendiliğinden zenginleştiren, gerçek dünyada mümkün** fikir: hayal kurduran yeni yer (nehir gemisi gibi, masal değil),
-yaşayan dünya, güzel an, tek dokunuşluk his. Ham fikirlerin en az yarısı oyuncudan hiçbir yeni iş istemez. Karar isteyen fikir az,
-büyük ve seyrek olur. Mekaniği ince ayrıntısına kadar kurma: iki cümle yeter, gerisi iş planında çözülür. (Tuna, birinci tur,
-27 Aralık 2026)
+Önce **oyuncunun arkadaşına anlatacağı, heyecanlı ve yaratıcı büyük fikirler**:
+- **Yaşayan büyük olaylar:** nehir gemisinden misafir inmesi gibi dış dünyayı mekâna taşıyan canlı anlar.
+- **Yeraltı ve mafya mekanikleri:** huyuna gitmezsen mekânı kurşunlama, düşman aileler, koruma savaşı, kirli işler gibi gerçek ve sert sonuçlar.
+- **Eğlenceli mini oyunlar:** oyuncunun isteyerek girdiği, kısa, gerilimli ve işletmeyi etkileyen mini oyunlar (angarya değil).
+- **Yeni mekânlar:** oyuna eklenecek yeni şubeler, gizli katlar, yan işletmeler.
 
-İkinci turdan (gemi turu, 27 Aralık 2026) çıkan ders: **abartı, hayal değildir.** Salonu fener kulesine taşımak, buz sarayına
-çevirmek, balinaları geçirmek fikir değil gösteridir. Sevilen şey gerçek bir işletme fikrinin güzel hayalidir. Her bakışta en fazla
-bir büyük fikir olur; büyük iş gerçek bir işletme uygulamasına dayanır. `cilgin` dışında masal yoktur.
-
-İlk turda beğendiğin 24 fikrin 11'i M, 9'u L, 2'si S, 2'si XL'di (nehir gemisi, rakibin binası satılık). Yani büyük iş yasak
-değil; yeter ki gerçek bir işletme fikrine dayansın.
+Yasak olan **büyük iş değil, saçma masaldır** (buz sarayı, denizaltı, büyü). Gerçekçi 1980'ler liman/kumarhane/mafya dünyasına oturan büyük fikirler serbesttir ve önceliklidir. Boş/küçük cilalama fikirleriyle listeyi doldurma. (Tuna, 31 Aralık 2026)
 
 ## Sınırlar
 - Oyunun kodunu değiştirmez. Yapmak ayrı bir iştir.

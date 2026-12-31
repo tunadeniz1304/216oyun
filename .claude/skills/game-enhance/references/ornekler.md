@@ -3,6 +3,16 @@
 Her turdan önce okunur. Yeni cevap geldikçe tek satır eklenir: cevap, fikir, nedeni. Buradaki `HAYIR` aynı biçimiyle yeniden
 önerilmez; nedeni ortadan kalktıysa ya da fikir gerçekten değiştiyse önerilebilir.
 
+## Güncel yön (31 Aralık 2026 — EN SON CEVAP ESASTIR)
+- **Boş/küçük cilalama fikirleri istenmiyor.** Yaratıcı, büyük ve heyecanlı oyun fikirleri isteniyor.
+- **Özellikle istenen 4 yön:**
+  1. **Eğlenceli mini oyunlar:** Patronun bizzat oynadığı kısa, yüksek gerilimli ve işletmeye bağlı mini oyunlar (angarya değil).
+  2. **Mafya / yeraltı mekanikleri:** Bizimle ters düşen mafyanın huyuna gitmezsek mekânı kurşunlaması, sert misillemeler, ittifaklar, yeraltı çatışması.
+  3. **Yeni mekânlar:** Oyuna eklenecek yepyeni mekânlar, gizli katlar, şubeler, yan işletmeler.
+  4. **Yaşayan büyük olaylar:** Gemiden misafir gelmesi gibi dış dünyayı bir anda mekâna taşıyan canlı, unutulmaz olaylar.
+- **Yasak olan hâlâ sadece masal/büyüdür** (buz sarayı, denizaltı, yıldız yağmuru). Gerçekçi 1980'ler kumarhane/mafya/liman dünyasında olabilecek büyük, sert ve yaratıcı fikirler serbesttir ve önceliklidir.
+- Aşağıdaki eski turlardaki "küçük olsun, iş eklemesin, en fazla 2 XL" gibi notlar artık bu yeni yönü **kısıtlamaz**.
+
 ## Skill kurulurken söyledikleri, 27 Aralık 2026
 - İstenen: çok farklı noktadan bakan, tonla öneri. Yeni özellik, yeni mekanik, yeni görsellik.
 - `KARARLAR.md` önemli sayılmayacak, fikirleri sınırlamayacak.
@@ -199,3 +209,25 @@ yetenekle çözüleni ayrı mekanik yapmak ve fazla detay reddedildi.
 - `hileci-yakalama-yakin-cekimi`: seyrek olsun; bouncerlar hileciyi pataklayarak dışarı çıkartsın ve o an da görülsün.
 - `sicak-masa-takviyesi`: yalnız kalabalığın yoğunlaşma olayı; çip tepsisi/takviye kısmı yok.
 - `gorunen-yer-kalabalik-ceker`: oyun içinde bir yerde ipucu (hint/tip) satırı olarak yazılsın.
+
+### Yaratıcı 1 turu (4 yeni paket), 31 Aralık 2026 (sürüm 7a5247c9)
+64 fikir: **10 İSTİYORUM, 54 HAYIR.**
+
+- İSTİYORUM, gecen-arabanin-farlari: Geçen Arabanın Farları.
+- İSTİYORUM, balyoz-gecesi: Balyoz Gecesi.
+- İSTİYORUM, mahallenin-yeni-patronu: Mahallenin Yeni Patronu. Not: çevre düzenlemesi ve çevre mekânlar iyileştirilip bu tarz şeyler eklenebilir, her mekânda biraz farklı olsun.
+- İSTİYORUM, celik-kepenk: Çelik Kepenk. Not: aşırı belli etmesin, dışarıdan tuhaf durmasın; fedai kulübesi de mekânın direkt önünde değil biraz dışta olsun.
+- İSTİYORUM, babayla-tek-el: Babanın Haraç Defteri Masada. Not: karanlık ortamda **FPS modu** mini oyun; etraf karanlık, tek ışık masanın tepesindeki sarı lamba atmosferi, birebir gerçekçi kumar oyunu.
+- İSTİYORUM, balinanin-ugurlu-sayisi: Balina'nın Uğurlu Sayısı. Not: karar kartında kabul edilince, ancak gerçekten büyük bir sayı oynarsa, kullanıcı isteğine bağlı, nadir olay olsun.
+- İSTİYORUM, taksi-duragi: Taksi Durağı: Korna İki Kere Çalar. Not: 1. mekânda olmasın, 2. mekânda taksi durağı olsun, 3. mekânda taksinin yanına VIP araç filosu eklenebilir.
+- İSTİYORUM, camasirci: Çamaşırcı: Para Beyazlasın Diye. Not: **yalnız 2. mekânda** (1. mekân için fazla şaşalı, 3. mekân zaten legal).
+- İSTİYORUM, iskembeci: Sabahçı İşkembeci: Geceyi Kapatan Çorba. Not: işlevli olmasına gerek yok, 1. mekânda çevre düzenlemesi ve canlılık olarak iyi olur.
+- İSTİYORUM, sehir-karanlikta-kalir: Şehir karanlıkta kalır, tek ışık sende. Not: nadir olsun ki değeri olsun; ancak **jeneratör alındığında** yaşanabilsin.
+- HAYIR, sahibi-masaya-cagiran-konuk: Sahibi Masaya Çağıran Konuk. Not: zaten balina var, gerek yok.
+- HAYIR, ilk-kar-gecesi: İlk kar yağınca kimse eve gitmez. Not: olayı sevmedim, tek sevdiğim şehir canlılığı açısından dışarıda **kartopu oynayan gençler** oldu.
+- HAYIR, notsuz: kefalet-gecesi, bos-krupiye-sandalyesi, sadece-su-icen-adamlar, iki-yalan-bir-muhbir, komiserin-masasi, beyaz-onluk-siyah-canta, babanin-kizi-evleniyor, kabadayinin-sandalyesi, emanet-kutular, mahzendeki-vitrin, kara-kalemle-yazilan-isim, kapidaki-kamyonet, gazetecinin-kalemi, ruhsatla-intikam, haydarla-bir-parti-tavla, haydarin-yegeni-kaybetsin, baskinda-kaniti-kap, zarfin-kalinligi, boks-gecesi-sayimda-bahis, eksik-deste, gumrukten-dusen-sandik, mezat-gecesi-cekic, davulun-icindeki-iki-bilet, safakta-iskeleye-torba, vip-ikna-davetiyesi, sahneden-istek-rakibin-sarkisi, gece-vapuru, buyuk-otel, iskele-gazinosu, sarnic-mahzeni, sessiz-salon, tavan-ustu-gecit, teller-odasi, yelken-kulubu, konsesyon-masasi, rehin-dukkani, oto-galeri, yildiz-krupiye, barda-icraat, yan-bina-yangini, kumar-karsiti-vekil, kasa-ustasi, rozet-masaya-duser, tazminat-gecesi, feribot-mahsur-kalir, liman-grevi, kovalama-vitrine-girer, sinirda-aranan-adam, secim-gecesi, sahnede-skandal, boksorun-gecesi, yabanci-liman-patronu.
+
+**Çıkan zevk:** Büyük şube/yeni mekân yerine **mevcut 3 mekânın çevresini ve atmosferini derinleştiren** (1. mekân işkembeci + çevre canlılığı, 2. mekân taksi durağı + çamaşırcı, 3. mekân VIP araç filosu), **sert mafya aksiyonu** (arabadan kurşunlama, balyoz, gizli çelik kepenk) ve **nadir, yüksek atmosferli mini oyunlar** (karanlık FPS tek lamba altında babayla tek el, nadir balina ruleti, jeneratörlü elektrik kesintisi) sevildi.
+
+**Notlardan doğan türev istek:**
+- Kış/kar havasında şehir canlılığı olarak dışarıda **kartopu oynayan gençler** — `ilk-kar-gecesi` notundan.

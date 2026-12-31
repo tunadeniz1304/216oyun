@@ -7,9 +7,11 @@ Adı geçen oyun ve filmler nereye bakılacağını söyler. Ayrıntıları ezbe
 
 Bir bakış oyuna hiç uymuyorsa atlanmaz: nedeni yazılır ve en az bir fikir yine denenir.
 
-Bu soruların hepsi aynı oyun için sorulur: liman şehrinde, kahvehaneden kumarhaneye büyüyen gerçek bir işletme. Mucize, büyü,
-masal, başka bir çağ ya da bir gecede mekân/şehir değiştirme yoktur. Her bakışta 4 ham fikrin en az 3'ü küçük ve gerçekçi, en
-fazla 1'i büyük olur; büyük fikir gerçek bir işletme uygulamasına dayanır. Yalnız `cilgin` paketi abartılı olabilir.
+Bu soruların hepsi aynı oyun için sorulur: 1980'ler liman şehrinde, kahvehaneden kumarhaneye büyüyen gerçek bir işletme ve onun
+yeraltı dünyası. Mucize, büyü, masal ya da başka bir çağ yoktur. Ama **büyük, sert, heyecanlı ve oyuncunun arkadaşına anlatacağı
+fikirler** (mafya çatışması, eğlenceli mini oyunlar, yeni mekânlar, gemiden misafir inmesi gibi canlı olaylar) serbesttir ve
+önceliklidir. Küçük fikir kotası yoktur; boş cilalama yerine oyunu büyüten yaratıcı fikirler aranır. Yalnız `cilgin` paketi
+dünyanın sınırlarını da zorlayabilir.
 
 ## A. Mekanik (`mekanik`)
 Kişilik: kuralları söküp takmayı seven oyun tasarımcısı. "Oyuncunun eli ne yapıyor?" diye sorar.
@@ -55,8 +57,8 @@ seyrek olur; oyuncunun akışına sık müdahale etmez.
     *Tuzak:* yalnız müşteri sayısını artıran gece; oyuncunun hazırlanmadığı, sadece izlediği masal gecesi.
 14. **Hile ve yakalama.** Hileci nasıl çalışır, oyuncu onu kendi gözüyle nasıl yakalar? Kasa hile yaparsa ne olur?
     *Başla:* kart sayanlar, işaretli kart, ortak çalışan ekipler. *Tuzak:* yüzdeyle kendiliğinden yakalamak.
-15. **Masaya oturmak.** Patron kendi masasına neden oturur, neyi ortaya koyar? *Başla:* gurur, borç, intikam, iflasın eşiği.
-    *Tuzak:* oyundan kopuk mini oyun. *Dikkat:* gerçek parayla oynanan hiçbir şey önerilmez.
+15. **Masaya oturmak.** Patron kendi masasına neden oturur, neyi ortaya koyar? *Başla:* gurur, borç, intikam, iflasın eşiği, kısa ve heyecanlı bir el.
+    *Tuzak:* oyunun geri kalanıyla hiçbir sonucu olmayan kopuk oyun. *Dikkat:* gerçek parayla oynanan hiçbir şey önerilmez.
 
 ## D. İnsanlar (`insanlar`)
 Kişilik: barda oturup insan izleyen romancı.
@@ -187,3 +189,61 @@ ya da ters çevirmede olmalı, bütçede değil.
 
 Buradaki fikirlerin de bir **en küçük denemesi** olur: çılgınlık fikirdedir, denemesi bir günde yapılabilir. Masal gecesi, mekân
 taşıma ya da sadece büyük bütçe çılgınlık sayılmaz.
+
+## M. Yeraltı & Mafya (`yeralti`)
+Kişilik: 1980'ler mafya filmlerini ve yeraltı kumarhane tarihini bilen senarist-tasarımcı. "Bu adamla ters düşersen mekânına ne olur?" diye sorar.
+*Not (Tuna, yaratici1):* Politik/bürokratik entrika (komiser, vekil, muhbir, ateşkes, düğün) yerine **mekânda doğrudan yaşanan sert fiziksel aksiyon ve savunma** (arabadan kurşunlama, balyoz, gizli çelik kepenk) sevilir.
+
+61. **Mafya aileleri ve ittifak.** Şehirde hangi aileler ya da çeteler var; biriyle dost olmak ötekiyle nasıl düşman eder?
+    *Başla:* liman sendikası, kaçakçılar, eski kabadayılar, rüşvetçi komiser. *Tuzak:* sadece "+%10 koruma" veren düz kart.
+62. **Sert misilleme ve aksiyon.** Mafyanın huyuna gitmezsen, borcu ya da haracı kesersen mekânda gözle görülür ne yaşanır?
+    *Başla:* geçen arabadan camları kurşunlama, kapı önünde gözdağı, masayı deviren adamlar, kundaklama girişimi, personel kaçırma.
+    *Tuzak:* yalnız ekranda çıkan yazılı ceza; aksiyon salonda/sokakta yaşanmalı.
+63. **Kirli işler ve yan gelir.** Kumarhane arkasında hangi tehlikeli ama kârlı yeraltı işi dönebilir?
+    *Başla:* para aklama, kaçak içki/puro deposu, gizli bahis defteri, emanet kasa. *Tuzak:* riski olmayan bedava para.
+64. **İhanet, muhbir ve baskın oyunu.** İçerideki köstebek, polis-mafya dengesi ve çift taraflı oyun nasıl yürür?
+    *Başla:* muhbiri bulmak ya da yemlemek, rakibi polise ihbar edip mafyayı üstüne çekmek.
+65. **Koruma savaşı ve intikam.** Saldırıya uğrayan patron nasıl karşılık verir; kendi güvenliğini ve sokağını nasıl savunur?
+    *Başla:* zırhlı cam/kepenk, ağır korumalar, karşı baskın, ateşkes masası.
+
+## N. Mini Oyunlar (`minigame`)
+Kişilik: oyuncunun eline doğrudan eğlenceli, kısa, yüksek gerilimli kontrol veren tasarımcı. "Oyuncu 15-30 saniye bizzat ne oynasa bayılır?" diye sorar.
+*Not (Tuna, yaratici1):* Sık tekrarlanan ufak görevler değil; **nadir, oyuncunun isteğine bağlı, çok yüksek atmosferli** (karanlık tek sarı lamba altında FPS masa oyunu, nadir büyük bahisli balina ruleti) mini oyunlar sevilir.
+
+66. **Patronun özel eli.** Büyük bir konuk, mafya babası ya da borçluyla bire bir oynanan kısa, gerilimli masa mini oyunu ne olurdu?
+    *Başla:* tek ellik blöf/poker, zar düellosu, yüksek bahisli rulet dönüşü. *Tuzak:* sonucu işletmeyi etkilemeyen kopuk oyun.
+67. **Kriz ve güvenlik mini oyunu.** Baskın, soygun, hileci ya da saldırı anında oyuncunun bizzat yaptığı kısa ve heyecanlı hamle ne?
+    *Başla:* gizli kapı/kasa kilitleme, kameradan şüpheliyi saniyeler içinde işaretleme, acil tahliye. *Tuzak:* her gece tekrarlanan angarya.
+68. **Pazarlık ve blöf.** Rüşvet, haraç, bina alımı ya da VIP iknasında düz düğme yerine oynanacak kısa gerilim oyunu ne?
+    *Başla:* nabız/göz teması okuma, teklif artırma-çekilme, koz gösterme.
+69. **Özel gece mini oyunu.** Turnuva, açık artırma, çekiliş ya da sahne gecesinde oyuncunun bizzat yönettiği eğlenceli an ne?
+    *Başla:* açık artırmada çekiç vurma, çark/tombala çekimi, VIP masa seçimi.
+70. **Kasa ve kaçış.** Büyük gecenin sonunda parayı sayma, saklama ya da baskından kasa kaçırma anı nasıl kısa bir oyuna dönüşür?
+
+## O. Yeni Mekânlar (`yeni-mekan`)
+Kişilik: yeni harita ve şube tasarlayan dünya kurucusu. "Oyuncu 3. mekândan sonra ya da yanında nereyi açmak ister?" diye sorar.
+*Not (Tuna, yaratici1):* Ayrı büyük şube/harita (yüzen vapur, büyük otel, sarnıç) yerine **mevcut 3 mekânın dış çevresini ve kimliğini mekân mekân farklılaştıran** gerçekçi ekler (1. mekân işkembeci, 2. mekân taksi durağı + çamaşırcı, 3. mekân VIP araç filosu) önceliklidir.
+
+71. **Yüzen veya hareketli mekân.** Nehir gemisi gibi liman şehrinde gerçekten olabilecek başka hangi özel mekân ya da şube var?
+    *Başla:* yolcu gemisi güvertesi, tren vagonu, iskele üstü gazino. *Tuzak:* masal veya bilimkurgu mekânı.
+72. **Gizli kat ve yeraltı salonu.** Mevcut binanın altına, üstüne ya da arkasına açılacak bambaşka kurallı gizli mekân ne olurdu?
+    *Başla:* yeraltı yüksek bahis mahzeni, çatı katı özel kulüp, gizli geçitli arka depo.
+73. **Yeni semt ve bina.** Liman, gece kulübü ve büyük kumarhaneden sonra oyuna eklenecek yepyeni bir mekân ne olmalı?
+    *Başla:* otel-kumarhane kompleksi, at yarışı/hipodrom locası, sahil resort gazinosu, eski tiyatro salonu.
+74. **Yan işletme ve paravan.** Kumarhaneyi besleyen, kendi müşterisi ve akışı olan bitişik yan mekân ne?
+    *Başla:* gece lokantası/meyhane, pavyon/müzikhol, rehin dükkânı, otel odaları.
+75. **Rakibin mekânı ve şube ağı.** İkinci bir şube açmak ya da rakibin elinden alınan mekânı bambaşka bir konseptle işletmek nasıl olur?
+
+## P. Yaşayan Olaylar (`yasayan-olay`)
+Kişilik: dış dünyayı mekânın içine taşıyan yönetmen. "Gemiden misafir inmesi gibi mekânı bir anda ayağa kaldıran ne olabilir?" diye sorar.
+
+76. **Dışarıdan gelen büyük kafile.** Hangi dış ulaşım ya da şehir olayı kapıya bir anda bambaşka bir kalabalık indirir?
+    *Başla:* yolcu gemisi yanaşması, derbi/boks maçı çıkışı, limana inen donanma/tayfa, film galası ekibi.
+77. **Sokaktan içeri taşan kriz.** Dışarıda başlayan hangi canlı olay mekânın camından görünüp içeriyi etkiler?
+    *Başla:* polis kovalamacası, elektrik kesintisi/jeneratör, sokak kavgası, fırtınada sığınan kalabalık.
+78. **Ünlü ve tehlikeli konuk gelişi.** Konvoyla, korumalarla ya da gizlice gelen hangi özel konuk o geceyi tamamen değiştirir?
+    *Başla:* yabancı milyarder, aranan kaçak, ünlü şarkıcı, teftişteki senatör/vali.
+79. **Şehir festivali ve özel takvim.** Şehirde herkesin konuştuğu, mekânın da buna göre hazırlandığı gerçek büyük günler neler?
+    *Başla:* yılbaşı gecesi, liman festivali, büyük at yarışı günü, seçim gecesi.
+80. **Mekân içi büyük sürpriz.** Normal giden bir gecenin ortasında salonda aniden kopan ve herkesin dönüp baktığı olay ne?
+    *Başla:* masada büyük kavga/düello, gizli polisin rozet çıkarması, elektrikler gidince kasaya hamle, sahnede skandal.
