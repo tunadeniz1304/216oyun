@@ -201,7 +201,11 @@ namespace Casino.Tests
         {
             var edges = new[] { Token("edge"), Value("Tycoon/Tokens.uss|.venue-club", "--edge"), Value("Tycoon/Tokens.uss|.venue-casino", "--edge") };
             CollectionAssert.AllItemsAreUnique(edges);
-            foreach (var edge in edges) Assert.GreaterOrEqual((Light(edge) + .05f) / (Light(Token("slate")) + .05f), 3, edge);
+            foreach (var edge in edges)
+            {
+                float a = Light(edge), b = Light(Token("slate"));
+                Assert.GreaterOrEqual((Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f), 3, edge);
+            }
             StringAssert.DoesNotContain(".venue-", Sheet("Tycoon/Core.uss"));
         }
 

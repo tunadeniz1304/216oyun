@@ -6,10 +6,10 @@
 .kit-gold { --kit-edge: #B92B27; }
 
 .kit-capsule, .kit-tray, .kit-card, .kit-button, .kit-tile { -unity-background-image-tint-color: var(--kit-edge, #121212); background-color: #F2EDE2; color: #121212; border-width: 2px; border-right-width: 5px; border-bottom-width: 5px; border-color: #121212; border-radius: 0px; }
-.kit-capsule { min-width: 44px; min-height: 44px; background-image: resource("UI/Sprites/Capsule"); }
-.kit-tray { min-width: 40px; min-height: 40px; background-image: resource("UI/Sprites/Tray"); }
-.kit-card { min-width: 28px; min-height: 28px; background-color: #F4F1EA; background-image: resource("UI/Sprites/Card"); }
-.kit-button { min-width: 36px; min-height: 36px; background-image: resource("UI/Sprites/Button"); }
+.kit-capsule { min-width: 44px; min-height: 44px; border-radius: 0px; background-image: resource("UI/Sprites/Capsule"); }
+.kit-tray { min-width: 40px; min-height: 40px; border-radius: 0px; background-image: resource("UI/Sprites/Tray"); }
+.kit-card { min-width: 28px; min-height: 28px; border-radius: 0px; background-color: #F4F1EA; background-image: resource("UI/Sprites/Card"); }
+.kit-button { min-width: 36px; min-height: 36px; border-radius: 0px; background-image: resource("UI/Sprites/Button"); }
 
 .kit-capsule:hover, .kit-capsule.kit-over { background-color: #E5DFD3; background-image: resource("UI/Sprites/CapsuleHover"); }
 .kit-card:hover, .kit-card.kit-over { background-color: #E5DFD3; background-image: resource("UI/Sprites/CardHover"); }
