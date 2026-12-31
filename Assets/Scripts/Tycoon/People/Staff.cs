@@ -233,8 +233,8 @@ namespace Casino.Tycoon
             var w = new Worker { id = Data.nextId++, role = r.ToString(), skill = skill, wage = StaffTuning.Wage(r, skill, Tier), pianist = r == Role.Singer && NeedsPianist };
             w.loyalty = dice.Next(StaffTuning.HireLoyaltyMin, StaffTuning.HireLoyaltyMax + 1);
             w.look = dice.Next();
-            w.name = FreeName(dice);
             FreeFace(w);
+            w.name = FreeName(dice, w.MakeLook());
             return w;
         }
 
@@ -259,14 +259,22 @@ namespace Casino.Tycoon
 
         bool Taken(string name) => Data.workers.Exists(w => w.name == name) || Data.crew?.Exists(w => w.name == name) == true || G.Core.past.Exists(v => v.people.Exists(w => w.name == name)) || G.Find<OldVenues>()?.Data.bought.Exists(v => v.people.Exists(w => w.name == name)) == true || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
 
-        string FreeName(System.Random dice)
+        string FreeName(System.Random dice, Look look)
         {
+            var (gender, age) = PersonCast.ProfileOf(look);
+            var pool = StaffTuning.NamesFor(gender, age);
             var free = new List<string>();
-            foreach (var n in StaffTuning.Names) if (!Taken(n)) free.Add(n);
+            foreach (var n in pool) if (!Taken(n)) free.Add(n);
+            if (free.Count == 0)
+            {
+                pool = StaffTuning.NamesFor(gender);
+                foreach (var n in pool) if (!Taken(n)) free.Add(n);
+            }
             if (free.Count > 0) return free[dice.Next(free.Count)];
 
-            // adlar biterse numara eklenir
-            string name = StaffTuning.Names[dice.Next(StaffTuning.Names.Length)];
+            // aynı cinsiyetteki adlar biterse numara eklenir
+            var basePool = StaffTuning.NamesFor(gender, age);
+            string name = basePool[dice.Next(basePool.Length)];
             int i = 2;
             while (Taken($"{name} {i}")) i++;
             return $"{name} {i}";

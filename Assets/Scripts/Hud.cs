@@ -170,7 +170,7 @@ namespace Casino
             }
             var head = new VisualElement(); head.AddToClassList("drawer-head"); drawer.Add(head); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs);
             if (houseEdge) { head.Add(groupTitle = Text("", "tray-title")); SearchBox(head); }
-            head.Add(shutDrawer = Btn(Ico.Close, null, ShowDrawer, "Close the shop. The Items button opens it again.", "drawer-close")); // yalnız House Edge'de görünür (Cards)
+            head.Add(shutDrawer = Btn(Ico.Close, houseEdge ? "CLOSE" : null, ShowDrawer, "Close the shop. The Items button opens it again.", "drawer-close")); // yalnız House Edge'de görünür (Cards)
             var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); scroll.AddToClassList("card-scroll"); drawer.Add(cardScroll = scroll);
             BuildTabs(tabs);
             Cards();
@@ -191,9 +191,18 @@ namespace Casino
             if (!houseEdge) { foreach (var c in Catalog.Categories) AddTab(new Label(Lang.T(c)), c); return; }
             foreach (var (name, icon, sections) in DrawerGroups)
             {
-                var tile = new VisualElement { tooltip = name }; tile.Add(new Icon(icon, 36)); AddTab(tile, sections);
+                var tile = new VisualElement { tooltip = name };
+                tile.Add(new Icon(icon, 22, true));
+                tile.Add(Text(TabShort(name), "tab-label"));
+                AddTab(tile, sections);
             }
         }
+        static string TabShort(string name) => name switch
+        {
+            "Tables" => "TABLES", "Machines" => "MACHINES", "Bar and seating" => "SEATING",
+            "Stage" => "STAGE", "Decor" => "DECOR", "Equipment" => "UTILITIES", "Floors and walls" => "RENO",
+            _ => name.ToUpperInvariant()
+        };
         // ---------- arama ve süzme, yalnız House Edge (#1238) ----------
         TextField search; VisualElement nowBtn; string query = ""; bool onlyNow; static bool typing; static int typedAt = -1; UnityEngine.InputSystem.Keyboard heard; bool slash;
         /// Arama kutusuna yazılıyor mu? Kutudan çıkılan karede de doğrudur: kutuyu bırakan Esc duraklat menüsünü açmasın.

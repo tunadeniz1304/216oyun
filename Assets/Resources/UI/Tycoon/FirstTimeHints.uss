@@ -1,12 +1,12 @@
 /* İlk kez bağlamsal ipucu balonu */
 
 .fth-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.fth-box { position: absolute; right: 24px; top: 102px; width: 410px; max-width: 90%; padding: 14px 16px; background-color: var(--slate); border-width: 2px; border-color: var(--amber); border-radius: 14px; }
+.fth-box { position: absolute; right: 24px; top: 102px; width: 410px; max-width: 90%; padding: 14px 16px; background-color: var(--slate); border-width: 2px; border-right-width: 5px; border-bottom-width: 5px; border-color: var(--ink); border-radius: 0px; }
 .fth-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.fth-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--amber); margin: 0; padding: 0; }
+.fth-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--buy); margin: 0; padding: 0; }
 .fth-close { min-width: var(--press); min-height: var(--press); color: var(--text); }
 .fth-close:hover { background-color: var(--slate-light); }
 .fth-text { font-size: 18px; color: var(--text); margin: 0 0 12px 0; padding: 0; white-space: normal; }
-.btn.fth-ok { align-self: flex-end; min-height: var(--press); padding: 6px 16px; background-color: var(--amber); border-color: var(--amber-light); border-bottom-color: var(--amber-deep); color: var(--ink); }
-.btn.fth-ok:hover { background-color: var(--amber-light); }
-.fth-ok > .hint-text { font-size: 18px; margin: 0; padding: 0; color: var(--ink); }
+.btn.fth-ok { align-self: flex-end; min-height: var(--press); padding: 6px 16px; background-color: var(--buy); border-color: var(--ink); color: var(--white); }
+.btn.fth-ok:hover { background-color: var(--buy-light); }
+.fth-ok > .hint-text { font-size: 18px; margin: 0; padding: 0; color: var(--white); }

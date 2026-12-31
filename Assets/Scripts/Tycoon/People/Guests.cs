@@ -37,9 +37,23 @@ namespace Casino.Tycoon
             public List<string> called = new();
         }
 
-        // Müşterinin yalnız sıra numarası var. Aynı gece aynı numaraya aynı ad düşer.
-        public string NameOf(int no) => Sim?.Guests.Find(g => g.no == no)?.old?.name ?? Name(no, G.Night);
-        string Name(int no, int night) => StaffTuning.Names[(G.Dice("guest names", night).Next(StaffTuning.Names.Length) + no) % StaffTuning.Names.Length];
+        // Müşterinin yalnız sıra numarası var. Aynı gece aynı numaraya, görünüşüyle uyumlu aynı ad düşer.
+        public string NameOf(int no)
+        {
+            if (Sim?.Guests.Find(g => g.no == no) is { } g)
+            {
+                if (g.old != null) return g.old.name;
+                if (!string.IsNullOrEmpty(g.name)) return g.name;
+                return g.name = NameFor(Dress(g), no, G.Night);
+            }
+            return Name(no, G.Night);
+        }
+        string Name(int no, int night) => NameFor(MakeLook(no, GuestType.None, false, false, night), no, night);
+        string NameFor(in Look look, int no, int night)
+        {
+            var pool = StaffTuning.NamesFor(look);
+            return pool[(G.Dice("guest names", night).Next(pool.Length) + no) % pool.Length];
+        }
         /// Oyunun ilk gecesinde bu numarayla gelenin adı.
         public string FirstNightName(int no) => Name(no, 1);
         public void Ban(string name) => RememberedName.Add(Data.banned ??= new(), name, G.Night);
@@ -133,7 +147,17 @@ namespace Casino.Tycoon
         {
             if (Crowd.I && World.I && World.I.nav != null && !G.Skipping) Crowd.I.nextLook = Dress(g);
         }
-        public static Look Dress(Guest g) => g.old != null ? g.old.Dress() : g.crew ? Look.Sailor() : g.vip && g.kind != GuestType.Whale ? VipRoom.Dress() : Look.For(g.kind);
+        public static Look Dress(Guest g) => g.look ??= g.old != null ? g.old.Dress() : MakeLook(g.no, g.kind, g.crew, g.vip, Game.I?.Night ?? 1);
+
+        static Look MakeLook(int no, GuestType kind, bool crew, bool vip, int night)
+        {
+            var before = UnityEngine.Random.state;
+            int seed = unchecked(no * 486187739 ^ (int)kind * 16777619 ^ night * (int)2654435761u ^ (crew ? 1 : 0) ^ (vip ? 2 : 0));
+            UnityEngine.Random.InitState(seed == 0 ? 1 : seed);
+            var l = crew ? Look.Sailor() : vip && kind != GuestType.Whale ? VipRoom.Dress() : Look.For(kind);
+            UnityEngine.Random.state = before;
+            return l;
+        }
 
         /// Masa kiralayan kulübün üyeleri (#938): hepsi aynı ceketi giyer.
         public static Look ClubDress()

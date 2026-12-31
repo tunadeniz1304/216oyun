@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Casino
 {
+    public enum Gender { Male, Female }
+    public enum AgeGroup { Young, Middle, Elder }
+
     /// House Edge'in kadrosu: hangi görünüşü hangi hazır çizilmiş kişi (Resources/Models/People) canlandırır.
     /// Yalnız görüntüdür, oyunun zarını atmaz. Eski modlar parçalı gövdeleriyle kalır.
     public static class PersonCast
@@ -88,14 +91,27 @@ namespace Casino
             return pool[Hash(l) % (uint)pool.Length];
         }
 
-        /// Kalabalığa giren: müşteri kadrosunda o an salonda en az olan seçilir.
+        /// Kalabalığa giren: müşteri kadrosunda o an salonda en az olan, aynı cinsiyet ve yaş grubundaki seçilir.
         public static string Join(Look l)
         {
             string who = Of(l);
             if (string.IsNullOrEmpty(l.figure) && l.role == Role.Guest)
             {
                 var pool = cast[PoolOf(l)]; uint from = Hash(l);
-                for (uint i = 1; i < pool.Length && Count(who) > 0; i++) { var other = pool[(from + i) % (uint)pool.Length]; if (Count(other) < Count(who)) who = other; }
+                var want = ProfileOf(who);
+                string best = who;
+                for (uint i = 1; i < pool.Length && Count(best) > 0; i++)
+                {
+                    var other = pool[(from + i) % (uint)pool.Length];
+                    if (ProfileOf(other) == want && Count(other) < Count(best)) best = other;
+                }
+                if (best == who && Count(who) > 0)
+                    for (uint i = 1; i < pool.Length && Count(best) > 0; i++)
+                    {
+                        var other = pool[(from + i) % (uint)pool.Length];
+                        if (ProfileOf(other).gender == want.gender && Count(other) < Count(best)) best = other;
+                    }
+                who = best;
             }
             worn[who] = Count(who) + 1;
             return who;
@@ -107,6 +123,57 @@ namespace Casino
         {
             uint h = 2166136261; foreach (char c in l.Key) h = (h ^ c) * 16777619;
             h = (h ^ h >> 13) * 1540483477; return h ^ h >> 16;
+        }
+
+        // ---------- cinsiyet ve yaş profili ----------
+        static readonly Dictionary<string, (Gender gender, AgeGroup age)> profiles = BuildProfiles();
+
+        static Dictionary<string, (Gender, AgeGroup)> BuildProfiles()
+        {
+            var d = new Dictionary<string, (Gender, AgeGroup)>(System.StringComparer.Ordinal);
+            void Add(Gender g, AgeGroup a, params string[] keys) { foreach (var k in keys) d[k] = (g, a); }
+            Add(Gender.Female, AgeGroup.Young,
+                "ayla", "aylin", "bade", "berna", "buse", "ceren", "defne", "derin", "ece", "ela", "esra", "irem", "irmak",
+                "lale", "melis", "merve", "naz", "nehir", "pelin", "pinar", "rana", "seda", "selin", "sinem", "yasemin", "zeynep");
+            Add(Gender.Female, AgeGroup.Middle,
+                "banu", "deniz", "derya", "diva", "hale", "hulya", "leyla", "nalan", "nur", "sebnem", "selda", "sevgi", "sibel", "vera", "yildiz");
+            Add(Gender.Female, AgeGroup.Elder,
+                "emine", "gonul", "gulcan", "hatice", "melahat", "nazan", "nermin", "nesrin", "nuran", "perihan", "sevim", "zerrin");
+            Add(Gender.Male, AgeGroup.Young,
+                "arda", "baris", "berk", "burak", "can", "emir", "emre", "ilker", "kaan", "kerem", "mert", "onur", "serkan", "tolga", "volkan", "yusuf");
+            Add(Gender.Male, AgeGroup.Middle,
+                "bahadir", "birol", "bulent", "cemal", "cengiz", "demir", "emin", "erol", "ferit", "hakan", "huseyin", "kadir", "kemal",
+                "levent", "metin", "murat", "nihat", "orhan", "regular", "riza", "sami", "tarik", "teoman", "tuncay", "yavuz");
+            Add(Gender.Male, AgeGroup.Elder,
+                "balina", "behcet", "cemil", "cevdet", "dursun", "ekrem", "halit", "ibrahim", "necati", "rasim", "rifat", "rustem",
+                "saffet", "sait", "sukru", "vedat", "veysel", "zeki");
+            return d;
+        }
+
+        static string KeyOfFigure(string figure)
+        {
+            if (string.IsNullOrEmpty(figure)) return "";
+            int idx = figure.LastIndexOf('_');
+            return idx >= 0 && idx + 1 < figure.Length ? figure[(idx + 1)..] : figure;
+        }
+
+        /// Hazır çizilmiş modelin cinsiyet ve yaş grubu.
+        public static (Gender gender, AgeGroup age) ProfileOf(string figure) =>
+            profiles.TryGetValue(KeyOfFigure(figure), out var p) ? p : (Gender.Male, AgeGroup.Middle);
+
+        /// Görünüşün cinsiyet ve yaş grubu: hazır model açıksa ondan, değilse Look özelliklerinden çıkarılır.
+        public static (Gender gender, AgeGroup age) ProfileOf(in Look l)
+        {
+            if (!string.IsNullOrEmpty(l.figure) && profiles.TryGetValue(KeyOfFigure(l.figure), out var known)) return known;
+            if (On && l.role is not (Role.Baron or Role.Rich or Role.Inspector))
+                if (profiles.TryGetValue(KeyOfFigure(Of(l)), out var castProfile)) return castProfile;
+
+            bool female = l.skirt || (!l.beard && !l.mustache && l.style is Hair.Bob or Hair.Long or Hair.Bun or Hair.Pony);
+            var gender = female ? Gender.Female : Gender.Male;
+            var age = l.hair == Pal.Hair6 ? AgeGroup.Elder
+                : (l.style == Hair.Bald || l.glasses || l.role is Role.Manager or Role.Accountant || l.guest is GuestType.Local or GuestType.Whale) ? AgeGroup.Middle
+                : AgeGroup.Young;
+            return (gender, age);
         }
     }
 }
