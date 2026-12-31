@@ -604,6 +604,26 @@ namespace Casino
                 return s.Done(.55f);
             }),
             ("shutter", () => new Synth(.36f).Hiss(0, .02f, 4200, 4000, 1, 160).Hiss(.09f, .03f, 3000, 2600, .8f, 120).Tone(.1f, .05f, 1200, 800, .3f, 80).Tone(.12f, .22f, 5600, 7600, .07f, 6).Done(.28f)),
+            ("gunshot", () => // üç hızlı silah sesi: patlama ve yankı
+            {
+                var s = new Synth(.95f);
+                foreach (float t in new[] { 0f, .19f, .36f })
+                    s.Tone(t, .09f, 190, 48, 1, 34, Synth.Wave.Saw).Hiss(t, .16f, 2400, 650, 1, 18, .001f, .45f);
+                return s.Done(.58f);
+            }),
+            ("glassbreak", () => // kırılan vitrin camı: tiz şangırtı ve dökülen parçalar
+            {
+                var s = new Synth(1.1f);
+                s.Hiss(0, .18f, 5200, 2400, 1, 14, .001f, .35f);
+                for (int i = 0; i < 12; i++)
+                {
+                    float t = .03f + i * .07f, f = s.Roll(2600, 6400);
+                    s.Tone(t, .14f, f, f * .92f, .45f, 28);
+                }
+                return s.Done(.45f);
+            }),
+            ("sledgehammer", () => // balyoz darbesi: ağır güm ve kırılan tahta
+                new Synth(.75f).Tone(0, .24f, 115, 36, 1, 14).Hiss(.01f, .2f, 1400, 420, .9f, 16).Tone(.06f, .14f, 480, 180, .55f, 24, Synth.Wave.Saw).Done(.55f)),
             // ---------- kendi sesi olmayan on bir kart (#695) ----------
             ("ask", () => // çekingen iki tık, sonra boğazını temizler: zam isteyen çalışan
                 new Synth(.75f).Tone(0, .07f, 430, 340, .7f, 62).Hiss(0, .012f, 1500, 1100, .4f, 190).Tone(.15f, .07f, 440, 345, .6f, 62).Hiss(.15f, .012f, 1500, 1100, .3f, 190)

@@ -11,6 +11,8 @@ namespace Casino
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
         /// Yürürken iki eliyle önünde kasa taşır (#1007).
         public bool carries;
+        /// Kurşunlama sırasında yere kapaklanır (#1262).
+        public bool duck;
         /// Ara sahne oyuncusu: oyun dururken de hareket eder.
         public bool real;
         internal Transform torso, head; Transform rig, hips, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
@@ -228,6 +230,16 @@ namespace Casino
             if (figure != null && GameMode.HouseEdge) { Style(ref o, cyc); DealerMoves(ref o, cyc); GuestLife(ref o, cyc); StaffLife(ref o, cyc); }
             if (Staggering) Stagger(ref o);
             AddGesture(ref o, cyc);
+            if (duck)
+            {
+                o.y = Mathf.Min(o.y, 0f) - .26f;
+                o.torso = new Vector3(44, 0, 0);
+                o.head = new Vector3(28, slow * 14, 0);
+                o.legL = new Vector3(-58, -8, 0); o.legR = new Vector3(-58, 8, 0);
+                o.knL = new Vector3(108, 0, 0); o.knR = new Vector3(108, 0, 0);
+                o.shL = new Vector3(-78, 22, -18); o.shR = new Vector3(-78, -22, 18);
+                o.elL = new Vector3(-96, 0, 0); o.elR = new Vector3(-96, 0, 0);
+            }
             if (Boxing) Box(ref o);
             if (Drawn && retreat >= 0) StepBack(ref o);
             if (Drawn && heldBy) BeHeld(ref o);

@@ -33,6 +33,7 @@ namespace Casino.Tycoon
         /// Çevrenin yapıları her açıda yerinde mi kalır (Site.open)?
         bool open;
         HostDesk desk;
+        GameObject guardBooth;
         internal BoatLanding.Pier pier;
         BoatLanding landing;
         float replay = -1;
@@ -90,6 +91,12 @@ namespace Casino.Tycoon
         Material glow;
         StreetLife life;
         internal void WhaleCar() { if (life) life.WhaleCar(); }
+        internal void SendMafiaCar()
+        {
+            if (life && life.Cars >= 0 && siteHasRoad) { life.SendMafiaCar(); return; }
+            if (Street.I) Street.I.Send(false, 2.4f);
+        }
+        bool siteHasRoad;
         internal void Bus(bool bus) { if (life) life.Call(bus, 0); }
         /// Galeri ve testler: sokağın hareketi.
         internal StreetLife Life => life;
@@ -113,6 +120,11 @@ namespace Casino.Tycoon
             float? dock = W.data.rooms.Find(z => z.Is(RoomKind.LoadingDoor)) is { } door ? door.x : null;
             string now = $"{Game.I.Venue.tier} {r.w} {r.d} {deep} {dock}";
             if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r, deep, dock); }
+            if (guardBooth)
+            {
+                bool wantBooth = Game.I?.Find<MafiaRetaliation>()?.Data.guardBooth == true;
+                if (guardBooth.activeSelf != wantBooth) guardBooth.SetActive(wantBooth);
+            }
             if (pier != null) ShowBoat();
             Show();
         }
@@ -120,6 +132,8 @@ namespace Casino.Tycoon
         void Clear()
         {
             if (root) Destroy(root);
+            guardBooth = null;
+            siteHasRoad = false;
             foreach (var (m, _, _) in faded) Destroy(m);
             if (glow) Destroy(glow);
             if (strip) { Destroy(strip.mainTexture); Destroy(strip); Destroy(stripMesh); }
@@ -180,8 +194,20 @@ namespace Casino.Tycoon
                 stepLayers[t].SetActive(false);
             }
             life = StreetLife.Of(root, site, crest = Faded(Ground), props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
+            siteHasRoad = site.road != null;
             FrontQueue.Of(root, r => life.Dress(r));
             desk = HostDesk.Of(root, r => life.Dress(r)); // otelden inenler (#937)
+            if (ModelFile.Get("guardbooth") is { } boothModel)
+            {
+                var k = new MeshKit();
+                k.Model(boothModel, n => n is "B" ? Pal.WoodDark : n is "B2" ? Pal.WoodMid : System.Enum.TryParse<Pal>(n, out var p) ? p : Pal.Charcoal);
+                float bx = HallPlan.DoorX(W.data) - RoomView.T - .9f;
+                float bz = -(Game.I.Venue.tier == 1 ? 3.25f : 5.15f);
+                guardBooth = Mats.Spawn("GuardBooth", k, root.transform, new Vector3(bx, 0, bz), false);
+                guardBooth.transform.localRotation = Quaternion.Euler(0, 90, 0);
+                StreetLife.Fade(guardBooth.GetComponent<MeshRenderer>(), props, glow);
+                guardBooth.SetActive(Game.I?.Find<MafiaRetaliation>()?.Data.guardBooth == true);
+            }
             weather = Rain.Of(root, site);
             weather.Follow(site, life, StreetAdverts.Of(root, site, System.Array.ConvertAll(tall, t => t ? t.transform : null), r => life.Dress(r))); // ıslak yolda tabela, far ve afiş izleri (#928)
             foreach (var at in site.lamps)
