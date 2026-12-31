@@ -91,7 +91,7 @@ namespace Casino.Tycoon
             panel.Add(line);
             if (d.id == 0 || left > 0) return;
             VisualElement renew = null;
-            Action act = () =>
+            System.Action act = () =>
             {
                 if (WhyNot(d) is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
                 if (!renew.ClassListContains("ask"))
