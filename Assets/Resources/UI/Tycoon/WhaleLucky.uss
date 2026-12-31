@@ -14,14 +14,16 @@
     padding: 24px 28px;
     background-color: var(--slate);
     border-width: 2px;
-    border-color: var(--amber);
-    border-radius: 10px;
+    border-right-width: 5px;
+    border-bottom-width: 5px;
+    border-color: var(--ink);
+    border-radius: 0px;
     align-items: center;
 }
 
 .wl-kicker {
     font-size: 18px;
-    color: var(--amber);
+    color: var(--amber-deep);
     margin-bottom: 6px;
 }
 
@@ -42,8 +44,8 @@
     height: 54px;
     background-color: var(--slate-deep);
     border-width: 1px;
-    border-color: var(--slate-line);
-    border-radius: 8px;
+    border-color: var(--ink);
+    border-radius: 0px;
     justify-content: center;
     padding: 0 8px;
     margin-bottom: 16px;
@@ -53,7 +55,7 @@
     width: 100%;
     height: 36px;
     background-color: var(--card);
-    border-radius: 6px;
+    border-radius: 0px;
     justify-content: center;
 }
 
@@ -63,14 +65,14 @@
     width: 12%;
     height: 100%;
     background-color: var(--ruby);
-    border-radius: 4px;
+    border-radius: 0px;
     align-items: center;
     justify-content: center;
 }
 
 .wl-target-num {
     font-size: 18px;
-    color: var(--text);
+    color: var(--white);
 }
 
 .wl-ball {
@@ -99,7 +101,7 @@
 .wl-outcome {
     font-size: 22px;
     padding: 8px 16px;
-    border-radius: 6px;
+    border-radius: 0px;
     margin-bottom: 14px;
 }
 
@@ -117,5 +119,6 @@
     min-width: 200px;
     min-height: 48px;
     background-color: var(--ruby);
-    border-color: var(--ruby-light);
+    border-color: var(--ink);
+    color: var(--white);
 }

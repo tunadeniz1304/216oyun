@@ -4,12 +4,12 @@
 .wear-head { flex-direction: row; justify-content: space-between; align-items: center; }
 .wear-name { font-size: 18px; color: var(--text-soft); margin: 0; padding: 0; }
 .wear-value { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
-.wear-bar { height: 12px; margin-top: 5px; border-radius: 6px; background-color: var(--card-line); overflow: hidden; }
-.wear-fill { height: 12px; border-radius: 6px; background-color: var(--buy); }
+.wear-bar { height: 12px; margin-top: 5px; border-radius: 0px; border-width: 1px; border-color: var(--ink); background-color: var(--slate-deep); overflow: hidden; }
+.wear-fill { height: 12px; border-radius: 0px; background-color: var(--buy); }
 .wear-edge { position: absolute; top: 0; width: 2px; height: 12px; background-color: rgba(241, 245, 249, 0.6); }
 .wear-say { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: var(--text-soft); white-space: normal; }
 .wear.worn .wear-fill { background-color: #C98A1B; }
-.wear.worn .wear-say { color: var(--amber); }
+.wear.worn .wear-say { color: var(--amber-deep); }
 .wear.broken .wear-fill { background-color: #B5303F; }
 .wear.broken .wear-say { color: var(--alarm); }
 .wear.broken .wear-value { color: var(--alarm); }
@@ -19,10 +19,10 @@
 .wear.tight { flex-direction: row; align-items: center; }
 .wear.tight .wear-text { flex-grow: 1; flex-basis: 0; }
 .wear.tight .wear-repair { height: 40px; margin: 0 0 0 10px; padding: 0 10px; }
-.wear.tight.worn .wear-name { color: var(--amber); }
+.wear.tight.worn .wear-name { color: var(--amber-deep); }
 
 /* mekân penceresinin altı */
-.wear-fund { flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 12px; background-color: var(--slate-deep); }
+.wear-fund { flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 0px; border-width: 2px; border-color: var(--ink); background-color: var(--slate-deep); }
 /* Üç sütunun da genişliği sabit: sıfırdan büyüyen sütunda yazının boyu yanlış ölçülüyor, kutu üç kat uzayıp üstündeki satırları eziyordu (#417). */
 .wear-fund-text { width: 362px; flex-shrink: 0; }
 .wear-fund-name { font-size: 23px; margin: 0; padding: 0; color: var(--text); }
@@ -33,7 +33,7 @@
 .wear-fund-total { font-size: 20px; margin: 0; padding: 0; color: var(--text); }
 
 /* toplu tamir çubuğu */
-.wear-repair-bar { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 6px; padding: 5px 16px; border-radius: 12px; background-color: var(--slate-deep); }
+.wear-repair-bar { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 6px; padding: 5px 16px; border-radius: 0px; border-width: 2px; border-color: var(--ink); background-color: var(--slate-deep); }
 .wear-repair-info { font-size: 19px; margin: 0; padding: 0; color: var(--text); }
 .wear-repair-bar .wear-undo { margin: 0 20px 0 auto; }
 .btn.wear-repair-all { margin: 0; height: 42px; padding: 0 16px; }
@@ -44,4 +44,4 @@
 .wear-mark { position: absolute; left: -21px; top: -42px; width: 42px; height: 42px; background-color: var(--clear); border-width: 0; border-radius: 0; overflow: visible; align-items: center; justify-content: center; color: #C7434F; }
 .wear-mark.worn { border-color: #A35F10; color: #A35F10; }
 .wear-mark:hover { scale: 1.12 1.12; }
-.wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 18px; color: #F3EBDD; background-color: var(--tip-bg); border-radius: 8px; white-space: nowrap; }
+.wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 18px; color: var(--white); background-color: var(--tip-bg); border-radius: 0px; border-width: 2px; border-color: var(--ink); white-space: nowrap; }
