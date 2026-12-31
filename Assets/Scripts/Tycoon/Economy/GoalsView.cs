@@ -24,7 +24,7 @@ namespace Casino.Tycoon
         readonly StringBuilder sig = new(256);
         float remaining, nextLook, nextGuess;
         string drawn, guess;
-        bool dirty = true;
+        bool dirty = true, folded;
         TextSize lastTextSize;
         World heardWorld;
 
@@ -271,9 +271,16 @@ namespace Casino.Tycoon
 
             panel.Clear();
             panel.EnableInClassList("ready", check?.Ok == true);
-            panel.Add(Hud.Text(next == null ? "YOUR TITLE" : "NEXT VENUE", "goals-head")); // başlıksız mekân adı, bulunduğun yer sanılıyordu
-            var row = TycoonHud.Box("goals-row", panel);
-            row.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
+            panel.EnableInClassList("folded", folded);
+            var ear = TycoonHud.Box("goals-ear", panel, true);
+            ear.tooltip = folded ? "Expand goals" : "Collapse goals";
+            ear.Add(Hud.Text(folded ? "<" : ">", "goals-ear-text"));
+            ear.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); folded = !folded; panel.EnableInClassList("folded", folded); ear.Q<Label>().text = folded ? "<" : ">"; ear.tooltip = folded ? "Expand goals" : "Collapse goals"; });
+
+            var banner = TycoonHud.Box("goals-banner", panel);
+            banner.Add(Hud.Text(next == null ? "YOUR TITLE" : "NEXT VENUE", "goals-head")); // başlıksız mekân adı, bulunduğun yer sanılıyordu
+            var row = TycoonHud.Box("goals-row", banner);
+            row.Add(Hud.Text((next?.name ?? goals.Title).ToUpperInvariant(), "goals-name"));
             if (check != null) foreach (var t in check.terms) Stamp(row, t);
             if (today) Today(panel, order);
             if (check != null && (check.Ok || check.DemoEnds)) Ready(panel, map, check.DemoEnds);
@@ -365,22 +372,22 @@ namespace Casino.Tycoon
         void Row(VisualElement list, Goal g, bool gift = true)
         {
             var box = TycoonHud.Box("goals-goal", list);
-            box.Add(new Icon(Ico.Star, 19));
+            TycoonHud.Box("goals-check", box);
             var words = TycoonHud.Box("goals-words", box);
             var row = TycoonHud.Box("goals-row", words);
             row.Add(Hud.Text(g.text, "goals-text"));
-            if (goals.Progress(g.key) is { } now) row.Add(Hud.Text(now, "goals-now"));
+            if (goals.Progress(g.key) is { } now) { var n = Hud.Text(now, "goals-now"); n.style.unityFontDefinition = EvenDigits.Font; row.Add(n); }
             if (gift) words.Add(Hud.Text(Reward(g), "goals-reward"));
         }
 
         void LateRow(VisualElement list, Goal g, LateGoals late)
         {
             var box = TycoonHud.Box("goals-goal", list);
-            box.Add(new Icon(Ico.Star, 19));
+            TycoonHud.Box("goals-check", box);
             var words = TycoonHud.Box("goals-words", box);
             var row = TycoonHud.Box("goals-row", words);
             row.Add(Hud.Text(g.text, "goals-text"));
-            row.Add(Hud.Text($"{late.Percent}%", "goals-now"));
+            var pct = Hud.Text($"{late.Percent}%", "goals-now"); pct.style.unityFontDefinition = EvenDigits.Font; row.Add(pct);
             words.Add(Hud.Text($"{Lang.Money(late.Earned)} of {Lang.Money(late.Target)}", "goals-reward"));
             words.Add(Hud.Text(Reward(g), "goals-reward"));
         }
@@ -388,11 +395,11 @@ namespace Casino.Tycoon
         void FinalRow(VisualElement list, Goal g, LateGoals late)
         {
             var box = TycoonHud.Box("goals-goal", list);
-            box.Add(new Icon(Ico.Star, 19));
+            TycoonHud.Box("goals-check", box);
             var words = TycoonHud.Box("goals-words", box);
             var row = TycoonHud.Box("goals-row", words);
             row.Add(Hud.Text(g.text, "goals-text"));
-            row.Add(Hud.Text(late.FinalProgress, "goals-now"));
+            var fp = Hud.Text(late.FinalProgress, "goals-now"); fp.style.unityFontDefinition = EvenDigits.Font; row.Add(fp);
             words.Add(Hud.Text(Reward(g), "goals-reward"));
         }
 
@@ -433,7 +440,9 @@ namespace Casino.Tycoon
             bool ask = late.GalaAsked(grand);
             var box = TycoonHud.Box("goals-gala", list, true);
             box.tooltip = late.GalaTip(grand);
-            box.Add(Hud.Text(late.GalaDeal(grand), "goals-guess"));
+            var deal = Hud.Text(late.GalaDeal(grand), "goals-guess");
+            deal.style.unityFontDefinition = EvenDigits.Font;
+            box.Add(deal);
             if (!grand) box.Add(Hud.Text(late.GalaPerks(), "goals-reward")); // büyük galada da aynısı, bir kez yazar
             var btn = Hud.Btn(ask ? null : Ico.Star, ask ? $"Sure? Host {name} {fee}" : $"Host {name} ({fee})", () =>
             {

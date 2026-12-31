@@ -1,36 +1,33 @@
-/* Yeni arayüzün parçaları (#817, #1154). Theme.tss içinden gelir, her ekranda hazırdır: öğeye yalnız sınıfı ver.
-   Görseller UI/Sprites içinde, Tools/make_ui_kit.py üretir. Çerçeveler gridir: zemini background-color, ince kenarı --kit-edge boyar.
-   Burada yalnız görünüş var; yer, boşluk ve yazı boyu ekranın kendi .uss dosyasında kalır.
-   .btn, .card ve .panel ile birlikte kullanma: onlar kendi zeminini ve kenarını çizer.
-   Tokens.uss bu dosyadan önce gelmez, o yüzden 1B paletinin değerleri burada düz yazar. */
+/* 1980'ler Gazete Baskısı & Mürekkep parçaları (#817, #1154, #1304). Theme.tss içinden gelir, her ekranda hazırdır.
+   0px keskin köşe, 2px düz siyah kenarlık ve sert blok gölge (3px 3px 0 #121212). */
 
-/* Mekânın ince kenarı. Ekranın en dışına bir kez verilir, içindeki bütün parçalar uyar. Verilmezse pirinç. */
-.kit-brass { --kit-edge: #DDBB78; }
-.kit-copper { --kit-edge: #DE966A; }
-.kit-gold { --kit-edge: #FFD465; }
+.kit-brass { --kit-edge: #121212; }
+.kit-copper { --kit-edge: #1D4E3E; }
+.kit-gold { --kit-edge: #B92B27; }
 
-.kit-capsule, .kit-tray, .kit-card, .kit-button, .kit-tile { -unity-background-image-tint-color: var(--kit-edge, #DDBB78); background-color: #1B222E; color: #F1F5F9; border-width: 0; }
-.kit-capsule { min-width: 44px; min-height: 44px; border-radius: 20px; background-image: resource("UI/Sprites/Capsule"); }
-.kit-tray { min-width: 40px; min-height: 40px; border-radius: 18px; background-image: resource("UI/Sprites/Tray"); }
-.kit-card { min-width: 28px; min-height: 28px; border-radius: 12px; background-color: #242D3C; background-image: resource("UI/Sprites/Card"); }
-.kit-button { min-width: 36px; min-height: 36px; border-radius: 12px; background-image: resource("UI/Sprites/Button"); }
+.kit-capsule, .kit-tray, .kit-card, .kit-button, .kit-tile { -unity-background-image-tint-color: var(--kit-edge, #121212); background-color: #F2EDE2; color: #121212; border-width: 2px; border-right-width: 5px; border-bottom-width: 5px; border-color: #121212; border-radius: 0px; }
+.kit-capsule { min-width: 44px; min-height: 44px; background-image: resource("UI/Sprites/Capsule"); }
+.kit-tray { min-width: 40px; min-height: 40px; background-image: resource("UI/Sprites/Tray"); }
+.kit-card { min-width: 28px; min-height: 28px; background-color: #F4F1EA; background-image: resource("UI/Sprites/Card"); }
+.kit-button { min-width: 36px; min-height: 36px; background-image: resource("UI/Sprites/Button"); }
 
-.kit-capsule:hover, .kit-capsule.kit-over { background-image: resource("UI/Sprites/CapsuleHover"); }
-.kit-card:hover, .kit-card.kit-over { background-image: resource("UI/Sprites/CardHover"); }
-.kit-button:hover, .kit-button.kit-over { background-image: resource("UI/Sprites/ButtonHover"); }
-.kit-card:active, .kit-card.kit-down { background-image: resource("UI/Sprites/CardPressed"); }
-.kit-button:active, .kit-button.kit-down { background-image: resource("UI/Sprites/ButtonPressed"); }
+.kit-capsule:hover, .kit-capsule.kit-over { background-color: #E5DFD3; background-image: resource("UI/Sprites/CapsuleHover"); }
+.kit-card:hover, .kit-card.kit-over { background-color: #E5DFD3; background-image: resource("UI/Sprites/CardHover"); }
+.kit-button:hover, .kit-button.kit-over { background-color: #E5DFD3; background-image: resource("UI/Sprites/ButtonHover"); }
+.kit-card:active, .kit-card.kit-down { background-image: resource("UI/Sprites/CardPressed"); translate: 2px 2px; border-right-width: 2px; border-bottom-width: 2px; }
+.kit-button:active, .kit-button.kit-down { background-image: resource("UI/Sprites/ButtonPressed"); translate: 2px 2px; border-right-width: 2px; border-bottom-width: 2px; }
 
-/* Zemin renkleri: gecenin tek ana düğmesi yakut, seçili olan kehribar, kapalı olan soluk */
-.kit-main { background-color: #9E2436; color: #F1F5F9; }
-.kit-on { background-color: #E0A83E; color: #151A23; }
-.kit-off, .kit-off:hover, .kit-off:active { background-color: #1F2733; color: #CBD5E1; -unity-background-image-tint-color: #46556C; }
+/* Zemin renkleri: birincil/uyarı kırmızı mühür, aktif/onay koyu çuha yeşili, kapalı soluk gazete kâğıdı */
+.kit-main { background-color: #B92B27; color: #FFFFFF; }
+.kit-main:hover { background-color: #96201D; color: #FFFFFF; }
+.kit-on { background-color: #1D4E3E; color: #FFFFFF; }
+.kit-on:hover { background-color: #163D30; color: #FFFFFF; }
+.kit-off, .kit-off:hover, .kit-off:active { background-color: #E5DFD3; color: #4A463F; -unity-background-image-tint-color: #121212; translate: 0 0; border-right-width: 5px; border-bottom-width: 5px; }
 .kit-button.kit-off:hover, .kit-button.kit-off:active { background-image: resource("UI/Sprites/Button"); }
 .kit-card.kit-off:hover, .kit-card.kit-off:active { background-image: resource("UI/Sprites/Card"); }
 
-/* Simge kutusu: soldaki ray ve inşa grupları. İçine 3B çizilmiş simge (Icons/) oturur, arkasında kumar fişi yoktur (#1154).
-   Kenarı seçilene kadar sönüktür, seçili olan kehribardır. */
-.kit-tile { width: 72px; height: 72px; min-width: 48px; min-height: 48px; border-radius: 12px; background-color: #242D3C; background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: #6A7D9E; align-items: center; justify-content: center; }
-.kit-tile:hover, .kit-tile.kit-over { background-color: #303C50; background-image: resource("UI/Sprites/ButtonHover"); -unity-background-image-tint-color: var(--kit-edge, #DDBB78); }
-.kit-tile:active, .kit-tile.kit-down { background-image: resource("UI/Sprites/ButtonPressed"); }
-.kit-tile.kit-on, .kit-tile.kit-on:hover { background-color: #3D3320; color: #F1F5F9; -unity-background-image-tint-color: #E0A83E; }
+/* İndeks sekmesi / simge kutusu: 0px köşeli, 2px siyah çerçeve, solunda 4px renk şeridi */
+.kit-tile { width: 72px; height: 72px; min-width: 48px; min-height: 48px; border-radius: 0px; background-color: #F4F1EA; background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: #121212; border-left-width: 4px; border-left-color: #1D4E3E; align-items: center; justify-content: center; }
+.kit-tile:hover, .kit-tile.kit-over { background-color: #E5DFD3; background-image: resource("UI/Sprites/ButtonHover"); }
+.kit-tile:active, .kit-tile.kit-down { background-image: resource("UI/Sprites/ButtonPressed"); translate: 2px 2px; }
+.kit-tile.kit-on, .kit-tile.kit-on:hover { background-color: #1D4E3E; color: #FFFFFF; -unity-background-image-tint-color: #121212; }

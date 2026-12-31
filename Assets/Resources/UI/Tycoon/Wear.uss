@@ -9,7 +9,7 @@
 .wear-edge { position: absolute; top: 0; width: 2px; height: 12px; background-color: rgba(241, 245, 249, 0.6); }
 .wear-say { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: var(--text-soft); white-space: normal; }
 .wear.worn .wear-fill { background-color: #C98A1B; }
-.wear.worn .wear-say { color: var(--amber); }
+.wear.worn .wear-say { color: var(--amber-deep); }
 .wear.broken .wear-fill { background-color: #B5303F; }
 .wear.broken .wear-say { color: var(--alarm); }
 .wear.broken .wear-value { color: var(--alarm); }
@@ -19,7 +19,7 @@
 .wear.tight { flex-direction: row; align-items: center; }
 .wear.tight .wear-text { flex-grow: 1; flex-basis: 0; }
 .wear.tight .wear-repair { height: 40px; margin: 0 0 0 10px; padding: 0 10px; }
-.wear.tight.worn .wear-name { color: var(--amber); }
+.wear.tight.worn .wear-name { color: var(--amber-deep); }
 
 /* mekân penceresinin altı */
 .wear-fund { flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 12px; background-color: var(--slate-deep); }

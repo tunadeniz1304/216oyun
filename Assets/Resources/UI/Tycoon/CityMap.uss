@@ -11,7 +11,7 @@
 
 /* sol üst */
 .map-top { position: absolute; left: 20px; top: 18px; flex-direction: row; }
-.map-head { flex-direction: row; align-items: center; padding: 10px 20px 10px 14px; color: var(--amber); }
+.map-head { flex-direction: row; align-items: center; padding: 10px 20px 10px 14px; color: var(--buy); }
 .map-words { margin-left: 12px; }
 .map-title { font-size: 26px; margin: 0; padding: 0; color: var(--text); }
 .map-hint { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); }
@@ -27,54 +27,54 @@
 .map-pin { position: absolute; translate: -50% -100%; padding-bottom: 14px; align-items: center; transition-property: scale; transition-duration: 0.12s; transform-origin: 50% 100%; }
 .map-pin:hover { scale: 1.05 1.05; }
 .map-tail { position: absolute; left: 50%; bottom: 7px; width: 16px; height: 16px; margin-left: -8px; rotate: 45deg; }
-.map-sign { flex-direction: row; align-items: center; padding: 7px 14px 8px 10px; border-radius: 11px; border-width: 2px; }
+.map-sign { flex-direction: row; align-items: center; padding: 7px 14px 8px 10px; border-radius: 0px; border-width: 2px; }
 .map-sign .map-words { margin-left: 9px; }
 .map-name { font-size: 20px; margin: 0; padding: 0; color: var(--white); }
 .map-state { font-size: 18px; margin: 0; padding: 0; color: var(--white); }
-.map-pin.on .map-sign { border-color: var(--white); border-width: 3px; }
+.map-pin.on .map-sign { border-color: var(--ink); border-width: 3px; }
 
 .sale .map-sign, .sale .map-tail { background-color: var(--buy); color: var(--white); }
-.sale .map-sign { border-color: var(--buy-line); }
-.locked .map-sign, .locked .map-tail { background-color: var(--card-shut); color: var(--text-soft); }
-.locked .map-sign { border-color: var(--card-over); }
-.locked .map-state { color: var(--text-soft); }
-.mine .map-sign, .mine .map-tail { background-color: var(--card); color: var(--amber); }
-.mine .map-sign { border-color: var(--amber); }
+.sale .map-sign { border-color: var(--ink); }
+.locked .map-sign, .locked .map-tail { background-color: var(--card-shut); color: var(--white); }
+.locked .map-sign { border-color: var(--ink); }
+.locked .map-state { color: var(--white); }
+.mine .map-sign, .mine .map-tail { background-color: var(--card); color: var(--buy); }
+.mine .map-sign { border-color: var(--ink); }
 .mine .map-name { color: var(--text); }
 .mine .map-state { color: var(--text-soft); }
-.map-pin.mine.on .map-sign { border-color: var(--amber); }
-.past .map-sign, .past .map-tail { background-color: #6E634D; color: var(--text); }
-.past .map-sign { border-color: var(--card-over); }
-.rival .map-sign, .rival .map-tail { background-color: #8C2F3E; color: var(--white); }
-.rival .map-sign { border-color: #C97A85; padding: 5px 12px 6px 9px; }
+.map-pin.mine.on .map-sign { border-color: var(--buy); }
+.past .map-sign, .past .map-tail { background-color: var(--card-shut); color: var(--white); }
+.past .map-sign { border-color: var(--ink); }
+.rival .map-sign, .rival .map-tail { background-color: var(--ruby); color: var(--white); }
+.rival .map-sign { border-color: var(--ink); padding: 5px 12px 6px 9px; }
 .rival .map-name { font-size: 18px; }
-.rival .map-state { color: #F6DDE0; }
+.rival .map-state { color: var(--white); }
 
 /* sağdaki kart */
 .map-card { position: absolute; right: 20px; top: 18px; width: 420px; max-height: 96%; padding: 18px 22px 20px 22px; }
 .map-row { flex-direction: row; align-items: center; justify-content: space-between; }
-.map-tag { font-size: 18px; margin: 0; padding: 3px 11px; border-radius: 8px; color: var(--white); }
+.map-tag { font-size: 18px; margin: 0; padding: 3px 11px; border-radius: 0px; border-width: 1px; border-color: var(--ink); color: var(--white); }
 .map-tag.sale { background-color: var(--buy); }
 .map-tag.locked { background-color: var(--card-shut); }
 .map-tag.mine { background-color: var(--amber); color: var(--ink); }
-.map-tag.past { background-color: #6E634D; }
-.map-tag.rival { background-color: #8C2F3E; }
+.map-tag.past { background-color: var(--card-shut); }
+.map-tag.rival { background-color: var(--ruby); }
 .map-big { font-size: 34px; margin: 2px 0 2px 0; padding: 0; color: var(--text); }
-.map-demo { margin-top: 14px; background-color: var(--good-soft); border-color: var(--buy-line); }
+.map-demo { margin-top: 14px; background-color: var(--good-soft); border-color: var(--buy); }
 .map-demo-title { font-size: 28px; margin: 0 0 4px 0; padding: 0; color: var(--good); }
 .map-say { font-size: 18px; margin: 0 0 10px 0; padding: 0; color: var(--text-soft); white-space: normal; }
 .map-warn { color: var(--alarm); }
-.map-row.line { min-height: 42px; border-top-width: 1px; border-color: var(--card-line); }
+.map-row.line { min-height: 42px; border-top-width: 1px; border-color: var(--slate-line); }
 .map-row.line.tight { min-height: 36px; }
 .map-key { font-size: 19px; margin: 0; padding: 0; color: var(--text-soft); }
 .map-value { font-size: 21px; margin: 0; padding: 0; color: var(--text); }
 .map-card .unity-scroll-view__content-container > .meter { margin: 0 0 10px 0; }
 .map-group { font-size: 18px; margin: 12px 0 6px 0; padding: 0; color: var(--text-soft); }
 .map-chips { flex-direction: row; flex-wrap: wrap; }
-.map-chip { font-size: 18px; margin: 0 6px 6px 0; padding: 4px 11px; border-radius: 8px; background-color: var(--slate-deep); color: var(--text); }
+.map-chip { font-size: 18px; margin: 0 6px 6px 0; padding: 4px 11px; border-radius: 0px; border-width: 1px; border-color: var(--ink); background-color: var(--slate-deep); color: var(--text); }
 
-.map-term { padding: 9px 12px 9px 10px; margin-bottom: 7px; border-radius: 10px; background-color: var(--card); border-width: 2px; border-color: var(--card-line); color: var(--text-soft); }
-.map-term.done { border-color: var(--buy-line); color: var(--good); }
+.map-term { padding: 9px 12px 9px 10px; margin-bottom: 7px; border-radius: 0px; background-color: var(--card); border-width: 2px; border-color: var(--ink); color: var(--text-soft); }
+.map-term.done { border-color: var(--buy); color: var(--good); }
 .map-term .meter { margin: 6px 0 5px 0; }
 .map-left { flex-direction: row; align-items: center; }
 .map-term-name { font-size: 19px; margin: 0 0 0 8px; padding: 0; color: var(--text); }

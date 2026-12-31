@@ -11,8 +11,8 @@
 
 .loan-rule { font-size: 18px; margin: 14px 10px 0 10px; padding: 0; white-space: normal; -unity-text-align: middle-center; color: var(--alarm); }
 .loan-free { font-size: 18px; margin: 4px 0 6px 0; padding: 0; white-space: normal; color: var(--good); }
-.btn.loan-offer.sure { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: var(--white); justify-content: center; }
-.btn.loan-offer.off, .btn.loan-offer.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
+.btn.loan-offer.sure { background-color: var(--ask); border-color: var(--ink); color: var(--white); justify-content: center; }
+.btn.loan-offer.off, .btn.loan-offer.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--ink); color: var(--text-soft); }
 .btn.loan-offer.off .loan-night { color: var(--text-soft); }
 .loan-window { width: 760px; }
 .loan-cols { flex-direction: row; flex-shrink: 1; }

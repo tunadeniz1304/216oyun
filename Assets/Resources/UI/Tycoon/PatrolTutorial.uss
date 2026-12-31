@@ -10,7 +10,7 @@
 
 .pt-card { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; width: 680px; max-width: 92%; flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 18px; background-color: var(--slate); border-width: 2px; border-color: var(--amber); border-radius: 14px; }
 .pt-body { flex-shrink: 1; margin-right: 16px; }
-.pt-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--amber); margin: 0 0 4px 0; padding: 0; }
+.pt-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--buy); margin: 0 0 4px 0; padding: 0; }
 .pt-text { font-size: 18px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
 .btn.pt-ok { flex-shrink: 0; min-height: var(--press); padding: 8px 18px; background-color: var(--amber); border-color: var(--amber-light); border-bottom-color: var(--amber-deep); color: var(--ink); }
 .btn.pt-ok:hover { background-color: var(--amber-light); }

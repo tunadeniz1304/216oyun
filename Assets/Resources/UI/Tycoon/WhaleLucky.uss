@@ -21,7 +21,7 @@
 
 .wl-kicker {
     font-size: 18px;
-    color: var(--amber);
+    color: var(--amber-deep);
     margin-bottom: 6px;
 }
 
