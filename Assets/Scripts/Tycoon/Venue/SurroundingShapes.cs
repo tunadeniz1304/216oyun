@@ -204,7 +204,7 @@ namespace Casino.Tycoon
             // 1. mekân Sabahçı İşkembeci (#1265): yolun karşısında, kaldırım ve yayaların hemen yanında
             var iskembeAt = V(quay + .25f, Pave, -1.6f);
             k.Push(iskembeAt, 90);
-            SurroundingModels.Built(k, "iskembeci");
+            Built(k, "iskembeci");
             k.Pop();
             s.iskembeci = iskembeAt;
             s.snowFight = (V(s.right + 3f, Pave, edge + 5f), V(s.right + 3f, Pave, edge + 9.2f));
