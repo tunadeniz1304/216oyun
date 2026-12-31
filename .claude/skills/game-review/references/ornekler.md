@@ -61,3 +61,19 @@ Reddedilenler (YANLIŞ — sonraki incelemelerde tekrar önerme):
 - NOT, sahne-piyano-ve-mikrofon-duz-kutu & liman-dis-cevre-durgun: Blender ile daha gerçekçi yapılsın ama oyunun ana görsel temasından sapıp sırıtmamalı.
 - NOT, kasiyer-hic-musteri-gormuyor: Kasa bankosuna bedava eleman yerine personel atama (assign) mantığı gelsin.
 - NOT, on-esya-uc-seviye & muzik-ekip-karari: İkisi de kullanıcı tarafından onaylandı (Karar 22 ve Karar 38 güncellenecek).
+
+## Yedinci tur, 29 Aralık 2026 (sürüm 09e6fe97)
+61 bulgunun tamamı DOĞRU kabul edildi ve kullanıcı UI/liman/ses/Dev Panel/ui-export/README istekleriyle Yol haritası 13 altında birleştirildi (`#1153`, 22 iş).
+
+Özel kullanıcı tercihleri (DOĞRU notları):
+- NOT, gizli-giris-balina-kulup: 2. mekânda da balina gelsin ama 3. mekâna göre az gelsin.
+- NOT, vergi-muhasebeci-baskin: Muhasebeci yeteneğine göre şans faktörü olsun.
+- NOT, kucuk-makine-gizli-tavan: Doğrudan sınır koy, 3. dekoratif konacaksa para getirmeyeceğini belirt.
+- NOT, gece-isi-degisimi-baskin-riski-gostergesini-kaydiriyor: Gece baskın riski dinamik olsun.
+- NOT, lokanta-30-gecede-bedelini-cikarmiyor: Müşteri getirimini artırsın, ufaktan para da getirsin.
+- NOT, gece-hamlesi-limit-isis-dokuman-farki: Dengeledikten sonra belgeyi düzelt.
+- NOT, esya-detay-ucurumu: Langırt tarzı düşük detaylı eşyaları Blender'dan geçirip yenile.
+- UI tercihi: `1B` Gece Arduvazı & Kehribar, `2B` sol yüzen ana menü + iç içe Saves, `3A` titremesiz üst bar + ısıya duyarlı siren + çipsiz sol menü + alt vitrin, `4A` kutu kutu Team kartları + meslek ikonlu Hire. AI slop yasak; FezaPlugin `feza-hci` kullanılır.
+
+## Sekizinci tur, 29 Aralık 2026 (sürüm d0728007)
+31 bulgunun 31'i DOĞRU bulundu (henüz YANLIŞ örneği yok). Yol haritası 15 altında 12 çakışmasız işe bölündü.

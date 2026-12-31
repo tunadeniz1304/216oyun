@@ -65,9 +65,8 @@ tek fikre dönüştür. İşleyeni listeye ekle. En iyi fikirler çoğu zaman bu
 - Toplam: `2 × eğlence + özgünlük + uyum`, en çok 20. Betik hesaplar.
 - **Emek puanı düşürmez**, ayrı yazılır. Ucuz diye zayıf fikir öne geçmesin.
 - Her puanı bütün aralığa yay. Fikirlerin yarısından çoğu 4 ve üstüyse puanlama baştan yapılır.
-- **Yük sınaması:** Fikir gece içinde oyuncudan yeni bir iş istiyor mu (yakala, incele, yönlendir, seç, yetiş)? İstiyorsa eğlencesi en çok
-  3 olur; yalnız gecede bir kez gelen büyük ve net bir an bundan muaftır. Bir gecede yaşanacak yeni karar sayısı zaten doludur.
-  Büyük an seyrek olur; oyuncunun akışına sık müdahale eden fikir zayıftır.
+- **Yük sınaması:** Fikir her gece tekrarlanan sıkıcı angarya/mikro yönetim mi istiyor? Öyleyse eğlencesi en çok 3 olur.
+  Ancak oyuncunun heyecanla girdiği **nadir, isteğe bağlı ve yüksek atmosferli mini oyunlar**, mekânda doğrudan yaşanan sert mafya/kriz anları ve mevcut 3 mekânın çevresini farklılaştıran ekler bundan muaftır. Politik/bürokratik entrika ve ayrı şube/harita açan fikirler `yaratici1` geri bildirimine göre düşük önceliklidir.
 - **Abartı sınaması:** Fikir yalnız ilk görüşte şaşırtıyor, üçüncü gecede sıradansa eğlencesi en çok 2 olur ve elenir. "Binlerce, dev,
   her şey" ölçeği eğlenceyi 4 yapmaz.
 - **Doz sınaması:** Işık, ses ve his fikri düşük dozda ve kısa süreli olmalı; geçişler sert kesilmez, yavaş söner (fade). Aynı efekt her
@@ -92,8 +91,7 @@ Cevap ikna ediciyse puan düşer. Fikri değiştirerek kurtarabiliyorsan değiş
 ## 6. Dengeye bak
 Bitirmeden önce kalan listeye uzaktan bak:
 - Sayı hedefi yoktur; abartı sınamasından geçen her fikir kalır. İlk turda 141 fikir kalmıştı, 24'ü beğenilmişti; bol seçenek iyidir.
-- Kalanların en az **ikisi S**, en fazla **ikisi XL** olsun. S azsa tek dokunuşluk hisleri geri çağır; XL çoksa en zayıfları ele.
-  İlk turda beğenilen 24 fikrin 11'i M, 9'u L, 2'si S, 2'si XL'ydi; büyük iş yasak değil.
+- Kalanlarda **S/M/L/XL kotası yoktur**; büyük ve heyecanlı fikirler (L/XL) sırf büyük diye elenmez. Yeter ki 1980'ler liman/kumarhane/mafya dünyasına otursun ve oyuncuya unutulmaz bir an yaşatsın.
 - Her büyük iş (L/XL) gerçek bir işletme uygulamasına dayanır; kaynakta o işletmenin neden ve nasıl yaptığı yazılıdır. "Gerçekte
   bir buz oteli var" yetmez; "bir kumarhane bunu neden yapar?" sorusuna cevap olmalı. Değilse `cilgin`e taşınır ya da elenir.
 - Aynı kalıptan ("yılda birkaç gece", "bir gece ... taşınır" gibi) en fazla 1 fikir kalır.
