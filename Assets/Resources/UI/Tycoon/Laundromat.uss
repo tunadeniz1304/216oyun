@@ -1,0 +1,11 @@
+.laundry-status {
+    font-size: 18px;
+    color: var(--text-soft);
+    margin: 2px 0 6px 0;
+    padding: 0;
+}
+
+.laundry-btn {
+    min-height: var(--press);
+    font-size: 18px;
+}

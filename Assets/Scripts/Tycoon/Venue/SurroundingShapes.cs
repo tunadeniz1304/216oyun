@@ -30,6 +30,12 @@ namespace Casino.Tycoon
         public readonly MeshKit[] steps = { new(), new(), new() };
         /// 1. mekândaki Sabahçı İşkembeci konumu (#1265); diğer mekânlarda null.
         public Vector3? iskembeci;
+        /// 2. ve 3. mekândaki taksi durağı kulübesi ve durağın yanındaki taksi (#1266); 1. mekânda null.
+        public Vector3? taxiStand, taxiCab;
+        /// Yalnız 2. mekâna özel paravan çamaşırcı binası konumu (#1266); diğer mekânlarda null.
+        public Vector3? laundromat;
+        /// Yalnız 3. mekânda taksi durağının yanındaki VIP araç filosu (#1266).
+        public bool hasVipFleet;
         /// Kış/karlı havada kartopu oynayan gençlerin iki durma noktası (#1265).
         public (Vector3 a, Vector3 b)? snowFight;
         internal int darkPane;
@@ -597,9 +603,26 @@ namespace Casino.Tycoon
             foreach (float z in new[] { -11, -4.6f, 4.6f, 11 }) Lamp(k, s, V(curb + .35f, Pave, z), -1, Mathf.Abs(z) < 5);
             foreach (float z in new[] { -8.4f, 8.4f }) Lamp(k, s, V(other - .35f, Pave, z), 1, false);
             ParkingRow(s, other, curb);
+            // 3. mekân taksi durağı ve lüks VIP araç filosu (#1266)
+            float standX = s.left - 1.85f;
+            s.taxiStand = V(standX, Pave, deck + 2.1f);
+            s.taxiCab = V(standX, Pave, deck + 4.3f);
+            s.hasVipFleet = true;
+            k.Push(s.taxiStand.Value, -90); Built(k, "taxistand"); k.Pop();
+            k.Push(s.taxiCab.Value, 0); Built(k, "taxi_parked"); k.Pop();
+            k.Push(V(standX, Pave, deck + 7.5f), 0); Built(k, "vip_sedan"); k.Pop();
+            k.Push(V(standX, Pave, deck + 11.4f), 0); Built(k, "vip_limo"); k.Pop();
             // Yaya çizgisinin iç tarafı, kapıya gelenlerin bittiği yerden sonra.
             ClubBay(g, s.left);
             ClubCars(k, s.left);
+            s.taxiStand = V(s.left - 1.65f, Pave, -9.45f);
+            s.taxiCab = V(s.left - 1.55f, Pave, -7.8f);
+            // 2. mekâna özel paravan çamaşırcı (#1266): kulübün sağ ön köşesinde
+            var laundryAt = V(s.right + 2.6f, Pave, s.front - 1.5f);
+            k.Push(laundryAt, 180);
+            Built(k, "laundromat");
+            k.Pop();
+            s.laundromat = laundryAt;
             s.plaza = new Site.Plaza
             {
                 kiosk = V(s.left - .8f, Pave, s.front - 7.1f),
@@ -675,8 +698,8 @@ namespace Casino.Tycoon
         internal static void ClubCars(MeshKit k, float left)
         {
             float x = left - 1.55f;
-            Parked(k, V(x, Pave, -7.8f), 0, CarKind.Taxi, Pal.Yellow);
-            StopSign(k, V(x - .69f, Pave, -9.26f));
+            k.Push(V(x, Pave, -7.8f), 0); Built(k, "taxi_parked"); k.Pop();
+            k.Push(V(left - 1.65f, Pave, -9.45f), -90); Built(k, "taxistand"); k.Pop();
             Parked(k, V(x, Pave, -11.15f), 0, CarKind.Compact, Pal.Teal);
             Parked(k, V(x, Pave, -14.1f), 0, CarKind.Coupe, Pal.RedDark);
         }
@@ -943,6 +966,15 @@ namespace Casino.Tycoon
             foreach (float z in new[] { -5.4f, 5.4f }) Lamp(k, s, V(curb + .35f, Pave, z), -1, true);
             foreach (float z in new[] { deck + 2.4f, s.back + 3.2f }) Bench(k, V(curb + .42f, Pave, z), 270);
             ParkingRow(s, other, curb);
+            // 3. mekân taksi durağı ve lüks VIP araç filosu (#1266)
+            float standX = s.left - 1.85f;
+            s.taxiStand = V(standX, Pave, deck + 2.1f);
+            s.taxiCab = V(standX, Pave, deck + 4.3f);
+            s.hasVipFleet = true;
+            k.Push(s.taxiStand.Value, -90); Built(k, "taxistand"); k.Pop();
+            k.Push(s.taxiCab.Value, 0); Built(k, "taxi_parked"); k.Pop();
+            k.Push(V(standX, Pave, deck + 7.5f), 0); Built(k, "vip_sedan"); k.Pop();
+            k.Push(V(standX, Pave, deck + 11.4f), 0); Built(k, "vip_limo"); k.Pop();
             Palm(k, V(other - 1.6f, Pave, -9.5f), 4.4f, -28); Palm(k, V(other - 1.6f, Pave, 13), 4.4f, 39); // otoparkın iki ucu
             Palm(k, V(other - 9.5f, Pave, -7), 4.4f, -5); Palm(k, V(other - 6.5f, Pave, 10.5f), 4.4f, 20);
             for (float z = deck + 1; z < s.back + 8; z += 2.2f) Hedge(k, V(other - ParkDeep - .95f, Pave, z), 90, 1.9f);

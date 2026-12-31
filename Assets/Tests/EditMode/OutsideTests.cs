@@ -149,5 +149,22 @@ namespace Casino.Tests
                 Assert.IsEmpty(life.GetComponentsInChildren<Agent>(true));
             }
         }
+
+        [Test] public void Market_police_car_triggers_taxi_horn_warning_and_laundromat_light()
+        {
+            var harbor = Life(District.Harbor);
+            Assert.IsFalse(harbor.HasLaundromatLight);
+
+            var market = Life(District.Market);
+            Assert.IsTrue(market.HasLaundromatLight);
+            int hornsBefore = market.HornCount;
+            market.TriggerPolicePatrol();
+            Assert.IsTrue(market.HasPoliceCar);
+            Assert.Greater(market.HornCount, hornsBefore);
+            Assert.IsEmpty(market.GetComponentsInChildren<Collider>(true));
+
+            var coast = Life(District.Coast);
+            Assert.IsFalse(coast.HasLaundromatLight);
+        }
     }
 }

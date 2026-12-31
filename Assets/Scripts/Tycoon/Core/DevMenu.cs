@@ -393,6 +393,9 @@ namespace Casino.Tycoon
                     ("Toggle", () => { StreetLife.ForceSnowFight = !(StreetLife.ForceSnowFight ?? Rain.Winter); if (StreetLife.ForceSnowFight == true && Rain.Force != Sky.Snow) Rain.Force = Sky.Snow; }),
                     ("Auto", () => StreetLife.ForceSnowFight = null));
                 Button("Preview Harbor Iskembeci", () => { Move(VenueDefs.Of(1), false, false); G.Set(Stat.Reputation, 80, "Dev menu"); Close(); });
+                Button("Preview Market Taxi & Laundry", () => { Move(VenueDefs.Of(2), false, false); G.Set(Stat.Reputation, 80, "Dev menu"); Close(); });
+                Button("Trigger police car & taxi horn", () => { if (G.Venue?.tier != 2) Move(VenueDefs.Of(2), false, false); if (Surroundings.I && Surroundings.I.Life) Surroundings.I.Life.TriggerPolicePatrol(); Close(); });
+                Button("Preview Coast VIP Fleet", () => { Move(VenueDefs.Of(3), false, false); G.Set(Stat.Reputation, 80, "Dev menu"); Close(); });
                 foreach (var s in G.Systems) { group = s.Id; s.Dev(this); }
             }
             if (G != null) { group = "River boat"; Button(RiverBoat.I ? "Back to my place" : "Look at the boat", () => { Close(); if (RiverBoat.I) RiverBoat.Hide(); else RiverBoat.Show(); }); Button("Take the boat out", () => { Close(); RiverBoat.Show(); RiverBoat.I.Sail(); }); }
