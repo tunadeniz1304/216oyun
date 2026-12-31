@@ -91,7 +91,7 @@ namespace Casino.Tests
 
         [Test] public void Friends_do_not_pile_up()
         {
-            var g = Hall(3, "hilo", 1); for (int n = 0; n < 10; n++) { if (n > 0) g.NextDay(); g.SkipNight(); Assert.LessOrEqual(Memory(g).friends, 1); Assert.LessOrEqual(g.Value(Guests.PullOf(GuestType.Local)), 2 * (1 + GuestTuning.CallPerGame) + .001f); }
+            var g = Hall(3, "hilo", 1); for (int n = 0; n < 10; n++) { if (n > 0) g.NextDay(); g.SkipNight(); float seasonLocal = Rain.CurrentSeason(g) is Season.Autumn or Season.Spring ? 1.08f : 1f; Assert.LessOrEqual(Memory(g).friends, 1); Assert.LessOrEqual(g.Value(Guests.PullOf(GuestType.Local)), 2 * (1 + GuestTuning.CallPerGame) * seasonLocal + .001f); }
         }
 
         // ---------- açık oyunlar çağırır (#893) ----------
@@ -100,7 +100,7 @@ namespace Casino.Tests
         [Test] public void Each_open_kind_of_game_calls_the_guests_who_like_it()
         {
             var g = Hall(3, "roulette", 0); const float one = GuestTuning.CallPerGame;
-            Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f); Assert.AreEqual(1, Call(g, GuestType.Local)); Assert.AreEqual(1, Call(g, GuestType.Gambler));
+            Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f); Assert.AreEqual(1.08f, Call(g, GuestType.Local), .001f); Assert.AreEqual(1, Call(g, GuestType.Gambler));
             Put(g, "roulette"); Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f, "aynı türden ikinci masa saymaz");
             Put(g, "blackjack"); Assert.AreEqual(1 + 2 * one, Call(g, GuestType.Tourist), .001f); Assert.LessOrEqual(Call(g, GuestType.Tourist), 1 + GuestTuning.CallMost);
             Assert.AreEqual(1, Call(g, GuestType.Cheat)); Assert.AreEqual(1, Call(g, GuestType.Undercover));
@@ -223,6 +223,25 @@ namespace Casino.Tests
             Run(g, 15); var inside = Night(g).Inside; Assert.Greater(inside.Count, 1);
             foreach (var x in inside) Assert.AreEqual(x.kind, floor.BodyOf(x).body.look.guest);
             Assert.IsNull(crowd.nextLook); Assert.AreEqual(GuestType.None, crowd.Send(Role.Guest).body.look.guest);
+        }
+
+        [Test] public void Guest_names_match_guest_looks_and_profiles()
+        {
+            var g = Scene(); Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            var guests = g.Find<Guests>(); var floor = g.Find<NightFloor>();
+            foreach (var t in Night(g).Plan.tables) t.seats = 0;
+            Run(g, 15);
+            var inside = Night(g).Inside; Assert.Greater(inside.Count, 1);
+            foreach (var x in inside)
+            {
+                string name = guests.NameOf(x.no);
+                Assert.AreEqual(name, guests.NameOf(x.no), "aynı müşterinin adı değişmez");
+                var bodyLook = floor.BodyOf(x).body.look;
+                var expected = PersonCast.ProfileOf(Guests.Dress(x));
+                Assert.AreEqual(expected.gender, PersonCast.ProfileOf(bodyLook).gender, $"beden cinsiyeti korunmalı: {name}");
+                Assert.IsTrue(StaffTuning.TryProfileOf(name, out var ng, out var na), name);
+                Assert.AreEqual(expected, (ng, na), $"tip={x.kind} ad={name}");
+            }
         }
     }
 }

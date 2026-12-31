@@ -25,9 +25,17 @@ namespace Casino.Tycoon
 
         // Sahne nesneleri
         GameObject stageRoot;
-        Transform handPivot, ringPivot, ledgerPivot;
-        Transform[] bossCardTransforms = new Transform[2];
-        float animTime;
+        Transform figurePivot, handPivot, ringPivot, ledgerPivot;
+        readonly Transform[] playerCardTransforms = new Transform[2];
+        readonly Transform[] bossCardTransforms = new Transform[2];
+        float animTime, revealTime;
+
+        static readonly Vector3 HandBasePos = new(0.20f, 0.01f, 0.22f);
+        static readonly Vector3 DealOrigin = new(0.18f, 0.028f, 0.20f);
+        static readonly Vector3[] PlayerCardTargets = { new(-0.045f, 0.002f, -0.22f), new(0.045f, 0.002f, -0.22f) };
+        static readonly float[] PlayerCardYaws = { -4f, 5f };
+        static readonly Vector3[] BossCardTargets = { new(-0.045f, 0.003f, 0.16f), new(0.045f, 0.003f, 0.16f) };
+        static readonly float[] BossCardYaws = { 3f, -4f };
 
         // Kamera ve isik yedekleri
         Camera cam;
@@ -86,6 +94,7 @@ namespace Casino.Tycoon
             stagePhase = StagePhase.Entering;
             transitionT = 0f;
             animTime = 0f;
+            revealTime = 0f;
             lookOffset = Vector2.zero;
         }
 
@@ -98,23 +107,33 @@ namespace Casino.Tycoon
             SpawnModel("boss_table", "Table", Vector3.zero, 0f);
             SpawnModel("boss_lamp", "Lamp", new Vector3(0f, 0.78f, 0.04f), 0f);
             ledgerPivot = SpawnModel("boss_ledger", "Ledger", new Vector3(-0.24f, 0.002f, 0.06f), -14f).transform;
-            SpawnModel("boss_figure", "BossFigure", new Vector3(0f, -0.32f, 0.68f), 0f);
+            figurePivot = SpawnModel("boss_figure", "BossFigure", new Vector3(0f, -0.32f, 0.68f), 0f).transform;
 
-            var handGo = SpawnModel("boss_hand", "BossHand", new Vector3(0.20f, 0.01f, 0.22f), 8f);
+            // Masadaki fis yiginlari (baba, orta pot, oyuncu)
+            SpawnModel("boss_chips", "BossChips", new Vector3(0.24f, 0.001f, 0.34f), 22f);
+            SpawnModel("boss_chips", "PotChips", new Vector3(0.0f, 0.001f, 0.01f), -35f);
+            SpawnModel("boss_chips", "PlayerChips", new Vector3(-0.18f, 0.001f, -0.20f), 115f);
+
+            var handGo = SpawnModel("boss_hand", "BossHand", HandBasePos, 8f);
             handPivot = handGo.transform;
 
-            var ringGo = SpawnModel("boss_ring", "BossRing", new Vector3(0.011f, 0.013f, -0.095f), 0f, handPivot);
+            // Yuzuk parmagi proksimal bogumuna oturtulur
+            var ringGo = SpawnModel("boss_ring", "BossRing", new Vector3(0.011f, 0.014f, -0.081f), 0f, handPivot);
+            ringGo.transform.localRotation = Quaternion.Euler(4.2f, 0f, 0f);
             ringPivot = ringGo.transform;
 
-            // Oyuncunun 2 acik karti
-            SpawnModel("boss_card", "PlayerCard0", new Vector3(-0.045f, 0.002f, -0.22f), -4f);
-            SpawnModel("boss_card", "PlayerCard1", new Vector3(0.045f, 0.002f, -0.22f), 5f);
+            // Oyuncunun 2 acik karti (baslangicta babanin elinden dagitilir)
+            for (int i = 0; i < 2; i++)
+            {
+                var pc = SpawnModel("boss_card", "PlayerCard" + i, DealOrigin, PlayerCardYaws[i]);
+                playerCardTransforms[i] = pc.transform;
+            }
 
             // Babanin 2 kapali karti (yuzu asagi: Z ekseninde 180 derece)
             for (int i = 0; i < 2; i++)
             {
-                var c = SpawnModel("boss_card", "BossCard" + i, new Vector3(i == 0 ? -0.045f : 0.045f, 0.003f, 0.16f), i == 0 ? 3f : -4f);
-                c.transform.localRotation *= Quaternion.Euler(0f, 0f, 180f);
+                var c = SpawnModel("boss_card", "BossCard" + i, DealOrigin, BossCardYaws[i]);
+                c.transform.localRotation = Quaternion.Euler(0f, BossCardYaws[i], 180f);
                 bossCardTransforms[i] = c.transform;
             }
 
@@ -131,6 +150,8 @@ namespace Casino.Tycoon
             spot.spotAngle = 58f;
             spot.innerSpotAngle = 24f;
             spot.shadows = LightShadows.Soft;
+            spot.shadowBias = 0.004f;
+            spot.shadowNormalBias = 0.02f;
         }
 
         static GameObject SpawnModel(string modelName, string objName, Vector3 localPos, float yaw, Transform parent = null)
@@ -343,18 +364,14 @@ namespace Casino.Tycoon
             if (stagePhase != StagePhase.Playing || game == null) return;
             var result = game.Play(move);
 
-            // Babanin kartlarini ac
+            // Babanin kartlarini UI'da ac; 3B sahnede LateUpdate icinde cevrilir
             if (bossCardsBox != null)
             {
                 bossCardsBox.Clear();
                 bossCardsBox.Add(MakeCardVisual(game.BossHand[0], false));
                 bossCardsBox.Add(MakeCardVisual(game.BossHand[1], true));
             }
-            for (int i = 0; i < 2; i++)
-            {
-                if (bossCardTransforms[i] != null)
-                    bossCardTransforms[i].localRotation = Quaternion.Euler(0f, i == 0 ? 3f : -4f, 0f);
-            }
+            revealTime = 0f;
 
             if (owner != null) owner.ApplyResult(result);
 
@@ -390,24 +407,84 @@ namespace Casino.Tycoon
             float dt = Time.unscaledDeltaTime;
             animTime += dt;
 
-            // Defterin masaya yerlesmesi ve yuzuk cevirme ipucu animasyonu
+            // Defterin masaya yerlesmesi
             if (ledgerPivot != null)
             {
                 float settle = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(animTime / 0.45f));
                 ledgerPivot.localPosition = Vector3.Lerp(new Vector3(-0.34f, 0.14f, 0.28f), new Vector3(-0.24f, 0.002f, 0.06f), settle);
             }
+
+            // Babanin govdesinde hafif nefes alma idle hareketi
+            if (figurePivot != null)
+            {
+                float breath = Mathf.Sin(animTime * 1.35f);
+                figurePivot.localPosition = new Vector3(0f, -0.32f + breath * 0.0035f, 0.68f);
+                figurePivot.localRotation = Quaternion.Euler(breath * 0.6f, 0f, 0f);
+            }
+
+            // Kart dagitma animasyonu (ilk 0.85 sn icinde 4 kart sirayla masaya kayar)
+            for (int i = 0; i < 2; i++)
+            {
+                if (playerCardTransforms[i] != null)
+                {
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((animTime - i * 0.18f) / 0.28f));
+                    Vector3 pos = Vector3.Lerp(DealOrigin, PlayerCardTargets[i], u);
+                    pos.y += Mathf.Sin(u * Mathf.PI) * 0.032f;
+                    playerCardTransforms[i].localPosition = pos;
+                }
+                if (bossCardTransforms[i] != null && stagePhase != StagePhase.Reveal)
+                {
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((animTime - (0.36f + i * 0.18f)) / 0.26f));
+                    Vector3 pos = Vector3.Lerp(DealOrigin, BossCardTargets[i], u);
+                    pos.y += Mathf.Sin(u * Mathf.PI) * 0.028f;
+                    bossCardTransforms[i].localPosition = pos;
+                }
+            }
+
+            // Kart acma animasyonu (Reveal fazinda babanin 2 karti sirayla doner)
+            if (stagePhase == StagePhase.Reveal)
+            {
+                revealTime += dt;
+                for (int i = 0; i < 2; i++)
+                {
+                    if (bossCardTransforms[i] == null) continue;
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((revealTime - i * 0.10f) / 0.35f));
+                    Vector3 p = BossCardTargets[i];
+                    p.y += Mathf.Sin(u * Mathf.PI) * 0.042f;
+                    bossCardTransforms[i].localPosition = p;
+                    bossCardTransforms[i].localRotation = Quaternion.Euler(0f, BossCardYaws[i], Mathf.Lerp(180f, 0f, u));
+                }
+            }
+
+            // El idle, kart dagitma hareketi ve yuzuk cevirme blof ipucu
             if (ringPivot != null && handPivot != null && game != null)
             {
+                float dealBlend = 1f - Mathf.Clamp01((animTime - 0.72f) / 0.22f);
+                Vector3 dealOffset = Vector3.zero;
+                Vector3 dealTilt = Vector3.zero;
+                if (dealBlend > 0.001f)
+                {
+                    float wave = Mathf.Sin(animTime * 11f);
+                    dealOffset = new Vector3(-0.08f * dealBlend, 0.025f * dealBlend, -0.05f * dealBlend) * (0.5f + 0.5f * wave);
+                    dealTilt = new Vector3(6f * wave * dealBlend, -12f * dealBlend, 0f);
+                }
+
+                float idleBreath = Mathf.Sin(animTime * 1.35f) * 0.0018f;
                 if (game.Tell == BossTell.RingTwist && stagePhase == StagePhase.Playing)
                 {
                     // Blof ipucu: yuzugu parmaginda cevirir, eli hafifce kipirdar
-                    ringPivot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(animTime * 4.5f) * 42f);
-                    handPivot.localPosition = new Vector3(0.20f + Mathf.Sin(animTime * 2.2f) * 0.004f, 0.01f, 0.22f);
+                    ringPivot.localRotation = Quaternion.Euler(4.2f, 0f, Mathf.Sin(animTime * 4.8f) * 58f);
+                    handPivot.localPosition = HandBasePos + dealOffset + new Vector3(Mathf.Sin(animTime * 2.4f) * 0.0045f, idleBreath, Mathf.Cos(animTime * 1.9f) * 0.002f);
+                    handPivot.localRotation = Quaternion.Euler(
+                        dealTilt.x + Mathf.Sin(animTime * 2.4f) * 1.5f,
+                        8f + dealTilt.y + Mathf.Sin(animTime * 3.2f) * 2.0f,
+                        Mathf.Sin(animTime * 4.8f) * 3.5f);
                 }
                 else
                 {
-                    ringPivot.localRotation = Quaternion.identity;
-                    handPivot.localPosition = new Vector3(0.20f, 0.01f, 0.22f);
+                    ringPivot.localRotation = Quaternion.Euler(4.2f, 0f, 0f);
+                    handPivot.localPosition = HandBasePos + dealOffset + new Vector3(0f, idleBreath, 0f);
+                    handPivot.localRotation = Quaternion.Euler(dealTilt.x, 8f + dealTilt.y, 0f);
                 }
             }
 
@@ -462,7 +539,9 @@ namespace Casino.Tycoon
         {
             if (stageRoot != null) Destroy(stageRoot);
             stageRoot = null;
-            handPivot = ringPivot = ledgerPivot = null;
+            figurePivot = handPivot = ringPivot = ledgerPivot = null;
+            Array.Clear(playerCardTransforms, 0, playerCardTransforms.Length);
+            Array.Clear(bossCardTransforms, 0, bossCardTransforms.Length);
         }
 
         void OnDestroy()

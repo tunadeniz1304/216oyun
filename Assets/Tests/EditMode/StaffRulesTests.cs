@@ -308,6 +308,46 @@ namespace Casino.Tests
             var names = s.All.Select(w => w.name).Concat(Hireable.SelectMany(r => s.Pool(r)).Select(w => w.name)).ToList();
             CollectionAssert.AllItemsAreUnique(names);
         }
+
+        [Test] public void Name_pools_match_character_gender_and_age()
+        {
+            Assert.AreEqual(StaffTuning.Names.Length, StaffTuning.Names.Distinct().Count(), "tekrar eden ad olmamalı");
+            foreach (Gender g in System.Enum.GetValues(typeof(Gender)))
+                foreach (AgeGroup a in System.Enum.GetValues(typeof(AgeGroup)))
+                    Assert.GreaterOrEqual(StaffTuning.NamesFor(g, a).Length, 16, $"{g}/{a}");
+
+            var cast = PersonCast.Everyone.Where(x => !x.StartsWith("who_", System.StringComparison.Ordinal)).ToList();
+            Assert.GreaterOrEqual(cast.Count, 100);
+
+            foreach (bool off in new[] { false, true })
+            {
+                PersonCast.Off = off;
+                try
+                {
+                    var game = Day(out var s);
+                    game.Set(Stat.Cash, 50000, "Test");
+                    foreach (var r in Hireable)
+                    {
+                        foreach (var w in s.Pool(r))
+                        {
+                            var expected = PersonCast.ProfileOf(w.MakeLook());
+                            Assert.IsTrue(StaffTuning.TryProfileOf(w.name, out var ng, out var na), $"{w.name} havuzda olmalı");
+                            Assert.AreEqual(expected, (ng, na), $"off={off} role={r} name={w.name}");
+                        }
+                    }
+                    // Bir havuz tükense bile cinsiyet korunur
+                    for (int i = 0; i < 40; i++)
+                    {
+                        var w = s.ForceHire(Role.Dealer);
+                        var expected = PersonCast.ProfileOf(w.MakeLook());
+                        string baseName = w.name.Split(' ')[0];
+                        Assert.IsTrue(StaffTuning.TryProfileOf(baseName, out var ng, out _), baseName);
+                        Assert.AreEqual(expected.gender, ng, $"cinsiyet korunmalı: {w.name}");
+                    }
+                }
+                finally { PersonCast.Off = false; Game.Close(); }
+            }
+        }
     }
 
     /// Büyük kazananın bahşişi (#931): krupiyelere bölünür, sadakat bir artar, kasaya girmez.
