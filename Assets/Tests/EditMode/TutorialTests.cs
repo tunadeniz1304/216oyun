@@ -39,7 +39,7 @@ namespace Casino.Tests
         [Test] public void Patrol_tutorial_does_not_start_in_second_venue()
         {
             var g = Make.Day(new PatrolTutorial());
-            g.MoveTo(VenueDefs.Of(2));
+            g.OpenMap(); g.MoveIn(Make.Room(2), 0);
             var pt = g.Find<PatrolTutorial>();
 
             Assert.IsFalse(pt.Begin());
@@ -59,8 +59,8 @@ namespace Casino.Tests
 
             // Eski kayıtta 3. gecedeysek devriye tutorial'ı tekrar açılmaz
             var g3 = Make.Day();
-            g3.MoveTo(VenueDefs.Of(1));
-            for (int i = 0; i < 2; i++) Make.PlayNight(g3);
+            g3.OpenMap(); g3.MoveIn(Make.Room(1), 0);
+            for (int i = 0; i < 2; i++) { Make.PlayNight(g3); g3.NextDay(); }
             var g4 = Load(Save(g3));
             Assert.IsTrue(g4.Find<PatrolTutorial>().Data.done);
         }
@@ -80,7 +80,7 @@ namespace Casino.Tests
             var g = Make.Day(new FirstNight(), new FirstTimeHints());
             var hints = g.Find<FirstTimeHints>();
             g.Find<FirstNight>().Again(false);
-            Make.PlayNight(g); // 2. güne geçer (G.Night == 2)
+            Make.PlayNight(g); g.NextDay(); // 2. güne geçer (G.Night == 2)
 
             hints.CheckTriggers();
             Assert.IsNotNull(hints.Current);
