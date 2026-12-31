@@ -103,13 +103,8 @@ namespace Casino.Tests
         [TestCase("Hud.uss|.he-tools .btn")] [TestCase("Hud.uss|.side.he-sheet .btn")] [TestCase("Hud.uss|.side.he-sheet .opt")] [TestCase("Hud.uss|.side.he-sheet .step")] [TestCase("Hud.uss|.side.he-sheet .sw")] [TestCase("Hud.uss|.side.he-sheet .x")] [TestCase("Hud.uss|.look-head")] [TestCase("Hud.uss|.help.wide .x")]
         public void Buttons_are_at_least_32_pixels_at_720p(string rule) => Assert.GreaterOrEqual(Pixels(Value(rule, "min-height")) * 2 / 3, 32);
 
-        /// Isı sıfırken de beş parçalı çubuk siyah çerçevesiyle görünür (#1158, #1304).
-        [Test] public void The_empty_heat_bar_can_be_seen()
-        {
-            float bg = Light(Value("Tycoon/Core.uss|.he-heat-part", "background-color"));
-            float border = Light(Value("Tycoon/Core.uss|.he-heat-part", "border-color"));
-            Assert.GreaterOrEqual((Mathf.Max(bg, border) + .05f) / (Mathf.Min(bg, border) + .05f), 3f);
-        }
+        /// Isı sıfırken de beş parçalı çubuk görünür (#1158).
+        [Test] public void The_empty_heat_bar_can_be_seen() => Assert.GreaterOrEqual((Light(Value("Tycoon/Core.uss|.he-heat-part", "background-color")) + .05f) / (Light(Token("slate")) + .05f), 2);
 
         [TestCase("Tycoon/Core.uss|.he-top-btn")] [TestCase("Tycoon/Rooms.uss|.btn.rooms-swap")]
         public void Icon_buttons_are_at_least_32_pixels_at_720p(string rule)
@@ -174,11 +169,11 @@ namespace Casino.Tests
                 }
         }
 
-        /// Paletin yazı ve zemin çiftleri (#816, #1154, #1304): düz değer yerine Tokens.uss'teki ad yazsa da ölçülür.
-        [Test, Combinatorial] public void Text_is_readable_on_every_surface([Values("text", "text-soft", "amber-deep", "good", "alarm")] string text, [Values("slate", "slate-deep", "slate-light", "card", "card-off")] string back) => Token_pairs_are_readable(text, back);
-        [TestCase("white", "card-shut")] [TestCase("white", "ruby")] [TestCase("white", "ruby-light")] [TestCase("white", "ruby-deep")]
-        [TestCase("white", "buy")] [TestCase("white", "buy-light")] [TestCase("white", "ask")] [TestCase("white", "ask-light")] [TestCase("white", "amber-deep")]
-        [TestCase("text", "amber-soft")] [TestCase("amber-deep", "amber-soft")] [TestCase("good", "good-soft")] [TestCase("alarm", "alarm-soft")] [TestCase("good", "amber-soft")]
+        /// Paletin yazı ve zemin çiftleri (#816, #1154): düz değer yerine Tokens.uss'teki ad yazsa da ölçülür.
+        [Test, Combinatorial] public void Text_is_readable_on_every_surface([Values("text", "text-soft", "amber", "good", "alarm")] string text, [Values("slate", "slate-deep", "slate-light", "card", "card-off")] string back) => Token_pairs_are_readable(text, back);
+        [TestCase("text", "card-shut")] [TestCase("text", "ruby")] [TestCase("text-soft", "ruby")] [TestCase("text", "ruby-light")] [TestCase("text", "ruby-deep")]
+        [TestCase("text", "buy")] [TestCase("text", "buy-light")] [TestCase("text", "ask")] [TestCase("text", "ask-light")] [TestCase("text", "amber-deep")]
+        [TestCase("text", "amber-soft")] [TestCase("amber", "amber-soft")] [TestCase("good", "good-soft")] [TestCase("alarm", "alarm-soft")] [TestCase("good", "amber-soft")]
         [TestCase("ink", "amber")] [TestCase("ink", "amber-light")]
         public void Token_pairs_are_readable(string text, string back)
         {
@@ -186,12 +181,11 @@ namespace Casino.Tests
             Assert.GreaterOrEqual((Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f), Least);
         }
 
-        /// 1980'ler Gazete Baskısı & Mürekkep paleti (#1304): gazete kâğıdı, mürekkep siyahı, kırmızı mühür, koyu çuha yeşili.
-        [Test] public void The_palette_is_newspaper_print_and_ink()
+        /// 1B paleti (#1154): asıl yüzeyler, kart, yazı, kehribar ve yakut. Eski yeşil çuha geri gelmesin.
+        [Test] public void The_palette_is_night_slate_and_amber()
         {
-            foreach (var (name, hex) in new[] { ("slate-deep", "#E5DFD3"), ("slate", "#F2EDE2"), ("card", "#F4F1EA"), ("text", "#121212"), ("text-soft", "#4A463F"), ("buy", "#1D4E3E"), ("ruby", "#B92B27") })
+            foreach (var (name, hex) in new[] { ("slate-deep", "#151A23"), ("slate", "#1B222E"), ("card", "#242D3C"), ("text", "#F1F5F9"), ("text-soft", "#CBD5E1"), ("amber", "#E0A83E"), ("ruby", "#9E2436") })
                 Assert.AreEqual(hex, Token(name), name);
-            Assert.AreEqual("0px", Token("radius"), "0px keskin köşeler");
             foreach (var file in Directory.GetFiles(Path.Combine(Application.dataPath, "Resources", "UI"), "*.uss", SearchOption.AllDirectories))
                 Assert.IsFalse(Regex.IsMatch(File.ReadAllText(file), "#1D4637|--baize|--ivory|--oxblood|Sprites/Chip", RegexOptions.IgnoreCase), Path.GetFileName(file));
         }
@@ -201,11 +195,7 @@ namespace Casino.Tests
         {
             var edges = new[] { Token("edge"), Value("Tycoon/Tokens.uss|.venue-club", "--edge"), Value("Tycoon/Tokens.uss|.venue-casino", "--edge") };
             CollectionAssert.AllItemsAreUnique(edges);
-            foreach (var edge in edges)
-            {
-                float a = Light(edge), b = Light(Token("slate"));
-                Assert.GreaterOrEqual((Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f), 3, edge);
-            }
+            foreach (var edge in edges) Assert.GreaterOrEqual((Light(edge) + .05f) / (Light(Token("slate")) + .05f), 3, edge);
             StringAssert.DoesNotContain(".venue-", Sheet("Tycoon/Core.uss"));
         }
 
@@ -232,7 +222,7 @@ namespace Casino.Tests
         public void Heat_parts_stand_out_from_the_track(string fill) { Boundary(fill, "slate-line"); Boundary(fill, "slate"); }
 
         /// İlerleme çubuklarının dolgusu oyuk raydan (--slate-deep) 3:1 ayrılır.
-        [TestCase("amber-deep")] [TestCase("buy")] [TestCase("ruby")]
+        [TestCase("#D9A33C")] [TestCase("#3FA46A")] [TestCase("#C2404C")]
         public void Meter_fills_stand_out_from_the_track(string fill) => Boundary(fill, "slate-deep");
 
         /// Tokens.uss'teki renk adlarının yerine değerini koyar.

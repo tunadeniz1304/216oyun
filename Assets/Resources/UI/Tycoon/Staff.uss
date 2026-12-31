@@ -3,7 +3,7 @@
 .staff-body { width: 980px; flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .staff-tip { flex-direction: row; align-items: center; margin-bottom: 8px; }
 .staff-tip .staff-face { width: 40px; height: 40px; }
-.staff-bubble { font-size: 18px; color: var(--text); background-color: var(--slate-deep); border-width: 2px; border-color: var(--ink); border-radius: 0px; margin: 0 0 0 8px; padding: 6px 12px; white-space: normal; }
+.staff-bubble { font-size: 18px; color: var(--text); background-color: var(--slate-light); border-radius: 14px 14px 14px 2px; margin: 0 0 0 8px; padding: 6px 12px; white-space: normal; }
 .staff-warning { font-size: 18px; color: var(--alarm); margin: 0; padding: 0; }
 .staff-unpaid { margin-bottom: 8px; white-space: normal; }
 .staff-tabs { flex-direction: row; align-items: center; margin-bottom: 12px; }
@@ -19,20 +19,20 @@
 .staff-hire-list { flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .staff-grid { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
 .staff-empty { font-size: 18px; color: var(--text-soft); margin: 24px 0; padding: 0; -unity-text-align: middle-center; }
-.staff-row { width: 32%; flex-shrink: 0; border-width: 2px; border-right-width: 4px; border-bottom-width: 4px; border-radius: 0px; border-color: var(--ink); background-color: var(--card); margin: 0 0.6% 8px 0.6%; padding: 8px 10px; }
+.staff-row { width: 32%; flex-shrink: 0; border-width: 2px; border-radius: 12px; border-color: var(--card-line); background-color: var(--card); margin: 0 0.6% 8px 0.6%; padding: 8px 10px; }
 .staff-row .staff-face-big { align-self: center; width: 92px; height: 92px; }
 .staff-row .staff-role-icon { position: absolute; right: 12px; top: 12px; }
 .staff-row .staff-name, .staff-row .staff-role, .staff-row .staff-warning { white-space: normal; -unity-text-align: middle-center; }
 .staff-row .staff-name { font-size: 21px; -unity-font-style: bold; }
 .staff-row .staff-doing { align-self: center; }
 .staff-row .staff-stat { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 1px 8px; }
-.staff-face { width: 56px; height: 56px; border-radius: 0px; border-width: 1px; border-color: var(--ink); flex-shrink: 0; }
+.staff-face { width: 56px; height: 56px; border-radius: 10px; flex-shrink: 0; }
 .staff-who { align-items: stretch; }
 .staff-name { font-size: 19px; margin: 0; padding: 0; color: var(--text); }
 .staff-role { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); }
-.staff-doing { align-self: flex-start; font-size: 18px; margin: 2px 0 0 0; padding: 0 8px; border-radius: 0px; border-width: 1px; border-color: var(--ink); background-color: var(--card-off); color: var(--text-soft); }
+.staff-doing { align-self: flex-start; font-size: 18px; margin: 2px 0 0 0; padding: 0 8px; border-radius: 8px; background-color: var(--card-off); color: var(--text-soft); }
 .staff-doing.active { background-color: var(--good-soft); color: var(--good); }
-.staff-doing.busy { background-color: var(--amber-soft); color: var(--ink); }
+.staff-doing.busy { background-color: var(--amber-soft); color: var(--amber); }
 .staff-stat { width: 104px; align-items: flex-start; }
 .staff-label { font-size: 18px; margin: 0 0 3px 0; padding: 0; color: var(--text-soft); }
 .staff-dots { flex-direction: row; }
@@ -41,7 +41,7 @@
 .staff-number.low { color: var(--alarm); }
 .staff-dot { opacity: 0.22; }
 .staff-dot.full { opacity: 1; }
-.staff-pay { font-size: 20px; margin: 4px 0; padding: 0; color: var(--text); -unity-text-align: middle-center; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.staff-pay { font-size: 20px; margin: 4px 0; padding: 0; color: var(--amber); -unity-text-align: middle-center; }
 .staff-place { margin-top: auto; }
 .staff-controls { flex-direction: row; flex-wrap: wrap; }
 .staff-row .hint-text { white-space: normal; flex-shrink: 1; -unity-text-align: middle-center; }
@@ -49,17 +49,17 @@
 .btn.staff-btn.train { flex-grow: 1; margin-top: 6px; height: 48px; padding: 0 10px; }
 .btn.staff-btn.fire { width: 42%; height: 48px; padding: 0 10px; margin: 6px 0 0 auto; }
 .btn.staff-btn.fire.sure { width: 100%; height: auto; padding: 4px 8px; }
-.btn.staff-btn.sure { background-color: var(--ruby); border-color: var(--ink); color: var(--white); }
-.btn.staff-btn.sure:hover { background-color: var(--ruby-light); border-color: var(--ink); color: var(--white); }
-.btn.staff-btn.ask { background-color: var(--ask); border-color: var(--ink); color: var(--white); }
-.btn.staff-btn.ask:hover { background-color: var(--ask-light); border-color: var(--ink); color: var(--white); }
+.btn.staff-btn.sure { background-color: var(--ruby); border-color: var(--ruby-light); border-bottom-color: var(--ruby-deep); color: var(--text); }
+.btn.staff-btn.sure:hover { background-color: var(--ruby-light); border-color: var(--alarm); color: var(--text); }
+.btn.staff-btn.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: var(--text); }
+.btn.staff-btn.ask:hover { background-color: var(--ask-light); border-color: var(--ask-line); color: var(--text); }
 /* kapalı düğme: soluklaştırma yok, metin/zemin kontrastı korunur */
-.btn.staff-btn.off, .btn.staff-btn.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--ink); color: var(--text-soft); }
+.btn.staff-btn.off, .btn.staff-btn.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
 .staff-options .btn { margin: 6px 0 0 0; }
 .staff-row .staff-train { flex-direction: column; align-items: stretch; margin: 6px 0 0 0; padding: 8px; }
 .staff-row .staff-train-text { margin: 0 0 6px 0; }
 .staff-row .staff-train-actions { flex-wrap: wrap; justify-content: space-between; }
-.staff-train { flex-direction: row; align-items: center; justify-content: space-between; margin: 2px 8px 8px 0; padding: 8px 12px; border-radius: 0px; border-width: 2px; border-color: var(--ink); background-color: var(--slate-deep); }
+.staff-train { flex-direction: row; align-items: center; justify-content: space-between; margin: 2px 8px 8px 0; padding: 8px 12px; border-radius: 10px; background-color: var(--slate-deep); }
 .staff-train-all { flex-direction: column; align-items: stretch; margin: 0 8px 10px 0; }
 .staff-train-roles { flex-direction: row; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
 .btn.staff-btn.train-role { height: 38px; padding: 0 12px; margin: 0 6px 6px 0; }
@@ -78,28 +78,28 @@
 .staff-role-words { flex-shrink: 1; }
 .staff-role-title .staff-role-status { margin-left: 6px; }
 .staff-role-title .staff-role-count { margin-left: 6px; -unity-font-style: bold; }
-.staff-role-btn { width: 24%; height: 54px; margin-bottom: 6px; padding: 0 8px; flex-direction: row; align-items: center; justify-content: flex-start; border-radius: 0px; border-width: 2px; border-right-width: 4px; border-bottom-width: 4px; border-color: var(--ink); background-color: var(--card); }
-.staff-role-btn:hover { border-color: var(--ink); background-color: var(--slate-light); }
-/* kilitli: zemini ikincil kağıt, yazısı okunur kalır */
-.staff-role-btn.locked, .staff-role-btn.locked:hover { background-color: var(--slate-deep); border-color: var(--ink); }
-.staff-role-btn.on { background-color: var(--buy); border-color: var(--ink); }
-.staff-role-btn.on.locked, .staff-role-btn.on.locked:hover { background-color: var(--card-shut); border-color: var(--ink); }
+.staff-role-btn { width: 24%; height: 54px; margin-bottom: 6px; padding: 0 8px; flex-direction: row; align-items: center; justify-content: flex-start; border-radius: 10px; border-width: 2px; border-color: var(--line-strong); background-color: var(--card); }
+.staff-role-btn:hover { border-color: var(--card-over); background-color: var(--slate-light); }
+/* kilitli: zemini çukur, yazısı okunur kalır */
+.staff-role-btn.locked, .staff-role-btn.locked:hover { background-color: var(--slate-deep); border-color: var(--card-line); }
+.staff-role-btn.on { background-color: var(--amber); border-color: var(--amber); }
+.staff-role-btn.on.locked, .staff-role-btn.on.locked:hover { background-color: var(--amber-deep); border-color: var(--amber); }
 .staff-role-name { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
 .staff-role-why { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); }
 .staff-role-btn.locked .staff-role-name, .staff-role-btn.locked .staff-role-why { color: var(--text-soft); }
-.staff-role-btn.on .staff-role-name { color: var(--white); }
-.staff-role-btn.on .staff-role-why { color: var(--white); }
-.staff-role-btn.on.locked .staff-role-name, .staff-role-btn.on.locked .staff-role-why { color: var(--white); }
+.staff-role-btn.on .staff-role-name { color: var(--ink); }
+.staff-role-btn.on .staff-role-why { color: var(--ink); }
+.staff-role-btn.on.locked .staff-role-name, .staff-role-btn.on.locked .staff-role-why { color: var(--text); }
 .staff-job { align-items: center; margin: 4px 0; }
 .staff-about { font-size: 19px; margin: 0; padding: 0; color: var(--text); white-space: normal; -unity-text-align: middle-center; }
 .staff-gain { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: var(--text-soft); white-space: normal; -unity-text-align: middle-center; }
 /* iki aday kalınca da yan yana dururlar */
 .staff-cards { flex-direction: row; justify-content: center; margin-top: 6px; }
-.staff-card { width: 304px; margin: 0 8px; align-items: center; padding: 10px; border-radius: 0px; border-width: 2px; border-right-width: 4px; border-bottom-width: 4px; border-color: var(--ink); background-color: var(--card); transition-property: opacity, translate; transition-duration: 0.18s; }
+.staff-card { width: 304px; margin: 0 8px; align-items: center; padding: 10px; border-radius: 12px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); transition-property: opacity, translate; transition-duration: 0.18s; }
 .staff-card.entering { opacity: 0; translate: 0 12px; }
-.staff-row.tier-4, .staff-card.tier-4 { border-color: var(--buy); border-width: 3px; }
-.staff-row.tier-5, .staff-card.tier-5 { border-color: var(--ruby); border-width: 3px; }
-.staff-face-big { width: 104px; height: 104px; border-radius: 0px; border-width: 1px; border-color: var(--ink); margin-bottom: 6px; }
+.staff-row.tier-4, .staff-card.tier-4 { border-color: var(--card-over); border-width: 3px; }
+.staff-row.tier-5, .staff-card.tier-5 { border-color: var(--amber); border-width: 3px; }
+.staff-face-big { width: 104px; height: 104px; border-radius: 12px; margin-bottom: 6px; }
 .staff-card .staff-stat { flex-direction: row; justify-content: space-between; align-items: center; width: 180px; margin-top: 6px; }
 .staff-card .staff-label { font-size: 18px; margin: 0; }
 .staff-card .staff-number { margin: 0 0 0 6px; }
@@ -112,7 +112,7 @@
 .staff-bulk-note { font-size: 18px; color: var(--text-soft); margin: 6px 0 0 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
 
 /* ünlü şarkıcı (#427) */
-.staff-star { flex-direction: row; align-items: center; margin-top: 10px; padding: 8px 12px; border-radius: 0px; border-width: 2px; border-color: var(--ink); background-color: var(--slate-deep); }
+.staff-star { flex-direction: row; align-items: center; margin-top: 10px; padding: 8px 12px; border-radius: 12px; border-width: 2px; border-color: var(--amber-deep); background-color: var(--amber-soft); }
 .staff-star-who { flex-grow: 1; flex-shrink: 1; margin-left: 12px; }
 .staff-star-who .staff-role { white-space: normal; }
 .staff-star-pay { font-size: 18px; margin: 0 14px; padding: 0; color: var(--text); }

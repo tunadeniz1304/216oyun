@@ -1,97 +1,97 @@
-/* Arayüzün tek değer dosyası (#816, #1154, #1304): renk, köşe ve kenar kalınlığı burada durur, ötekiler var(--ad) ile okur.
+/* Arayüzün tek değer dosyası (#816, #1154): renk, köşe ve kenar kalınlığı burada durur, ötekiler var(--ad) ile okur.
    Hud.uss bunu içeri alır; Hud.uss eklenen her katmanda hazırdır. Yazı/zemin çiftlerini ContrastTests ölçer. */
 
-/* 1980'ler Gazete Baskısı & Mürekkep (Açık Tema / Yeraltı Liman Bülteni):
-   Ana yüzey sıcak gazete kâğıdı (#F2EDE2 / #F4F1EA), ikincil yüzey (#E5DFD3), mürekkep siyahı (#121212),
-   kırmızı mühür (#B92B27), koyu çuha yeşili (#1D4E3E), 0px keskin köşeler ve 2px siyah çerçeve. */
+/* 1B "Gece Arduvazı ve Kehribar": yüzeyin %60'ı arduvaz, %30'u kart, %10'u vurgu (kehribar) ve ana eylem (yakut).
+   Kehribar seçili olanı ve fiyatı, yakut ekranın tek ana düğmesini gösterir. Üçüncü bir vurgu rengi ekleme. */
 :root {
-    /* Ana yüzeyler: sıcak gazete kâğıdı ve ikincil kâğıt tonu */
-    --slate: #F2EDE2;
-    --slate-deep: #E5DFD3;
-    --slate-light: #E8E2D6;
-    --slate-line: #D5CFC2;
+    /* %60 ana yüzey: çubuk, çekmece, pencere. deep: başlık ve oyuk kutu. light: üstüne gelince. line: ayraç */
+    --slate: #1B222E;
+    --slate-deep: #151A23;
+    --slate-light: #303C50;
+    --slate-line: #46556C;
 
-    /* Kart, kutu ve düğmeler */
-    --card: #F4F1EA;
-    --card-line: #121212;
-    --line-strong: #121212;
-    --card-over: #1D4E3E;
-    --card-edge: #121212;
+    /* %30 kart, kutu ve düğme. line: dekoratif kenar. strong: basılan yerin (düğme, seçenek, sekme) kenarı; arduvaz, kart ve
+       üstüne gelme zemininde 3:1 üstündedir. over: üstüne gelince kenarı. edge: düğmenin alt kalınlığı */
+    --card: #242D3C;
+    --card-line: #3A475C;
+    --line-strong: #7C8EAB;
+    --card-over: #8A9CB8;
+    --card-edge: #0F131A;
     /* kapalı düğme (yazısı --text-soft) ve kapalı satın alma düğmesi (yazısı beyaz) */
-    --card-off: #E5DFD3;
-    --card-shut: #4A463F;
+    --card-off: #1F2733;
+    --card-shut: #3A4558;
 
-    /* Yazı: mürekkep siyahı asıl ve ikincil */
-    --text: #121212;
-    --text-soft: #4A463F;
+    /* yazı: asıl ve ikinci. ink: kehribarın ve açık zeminin üstünde */
+    --text: #F1F5F9;
+    --text-soft: #CBD5E1;
     --white: #FFFFFF;
-    --ink: #121212;
-    --ink-alarm: #B92B27;
+    --ink: #151A23;
+    --ink-alarm: #7A0F1C;
     --clear: rgba(0, 0, 0, 0);
-    --scrim: rgba(18, 18, 18, 0.72);
-    --tip-bg: #121212;
+    --scrim: rgba(10, 16, 24, 0.72);
+    --tip-bg: rgba(16, 24, 34, 0.92);
 
-    /* Vurgu: altın/kehribar mühür ve koyu çuha yeşili / kırmızı mühür */
-    --amber: #D49B2A;
-    --amber-light: #E0AB3E;
-    --amber-deep: #7A4F08;
-    --amber-soft: #E5DFD3;
-    /* Birincil / uyarı / mühür aksiyonları: kırmızı mühür */
-    --ruby: #B92B27;
-    --ruby-light: #96201D;
-    --ruby-deep: #121212;
+    /* %10 vurgu: kehribar. soft: seçili satırın zemini */
+    --amber: #E0A83E;
+    --amber-light: #EDBE62;
+    --amber-deep: #8A5E14;
+    --amber-soft: #3D3320;
+    /* ana eylem: yakut */
+    --ruby: #9E2436;
+    --ruby-light: #B52F44;
+    --ruby-deep: #57121D;
 
-    /* Durum yazısı ve soluk zemini: çuha yeşili ve kırmızı mühür */
-    --good: #1D4E3E;
-    --good-soft: #DDE8E2;
-    --alarm: #B92B27;
-    --alarm-soft: #F3DFDD;
+    /* durum yazısı ve soluk zemini: iyi, kötü */
+    --good: #86DBA9;
+    --good-soft: #1D3A2E;
+    --alarm: #FFA8A4;
+    --alarm-soft: #45232D;
+    /* satın alma ve "emin misin" düğmeleri, yazısı beyaz */
+    --buy: #26794A;
+    --buy-light: #247044;
+    --buy-line: #4E9E71;
+    --buy-deep: #154429;
+    --ask: #985A0C;
+    --ask-light: #844D0A;
+    --ask-line: #E2A24E;
+    --ask-deep: #5A3507;
 
-    /* Satın alma (koyu çuha yeşili) ve "emin misin" (yanık kehribar) düğmeleri, yazısı beyaz */
-    --buy: #1D4E3E;
-    --buy-light: #163D30;
-    --buy-line: #121212;
-    --buy-deep: #121212;
-    --ask: #8C4A08;
-    --ask-light: #733B05;
-    --ask-line: #121212;
-    --ask-deep: #121212;
+    /* ısı çubuğunun dolu parçaları: serin, ılık, sıcak, alarm. Boş ray --slate-line'dır (arduvaza karşı 2,1:1);
+       dolu parçalar hem raya hem arduvaza karşı 3:1 üstündedir, yalnız renge bakılmaz: yanında Calm/Safe/Warm/Hot yazar */
+    --heat-cool: #5FC487;
+    --heat-warm: #F0BE55;
+    --heat-hot: #F08A45;
+    --heat-alarm: #FF8F94;
 
-    /* Isı çubuğunun dolu parçaları: boş ray --slate-line (#D5CFC2) üstünde 3:1 üstündedir */
-    --heat-cool: #1D4E3E;
-    --heat-warm: #7A4D05;
-    --heat-hot: #963508;
-    --heat-alarm: #B92B27;
+    /* mekânın ince kenarı: sıcak pirinç. Kulüp ve kumarhane aşağıda yalnız bunu değiştirir */
+    --edge: #C79A56;
 
-    /* Mekânın ince kenarı / vurgu şeridi */
-    --edge: #121212;
+    /* mekân değer rozetleri */
+    --badge-appeal: #9A5A10;
+    --badge-comfort: #1D6B40;
+    --badge-capacity: #2A5885;
+    --badge-security: #2E4257;
+    --badge-privacy: #5B3875;
+    --badge-style: #8C5A0B;
 
-    /* Mekân değer rozetleri (beyaz yazıyla >= 4.5:1) */
-    --badge-appeal: #8C4A08;
-    --badge-comfort: #1D4E3E;
-    --badge-capacity: #1E4468;
-    --badge-security: #121212;
-    --badge-privacy: #4B2B63;
-    --badge-style: #7A4F08;
-
-    /* Ortak boşluklar ve 0px keskin köşeler */
+    /* ortak boşluklar */
     --gap-xs: 4px;
     --gap-sm: 8px;
     --gap-md: 12px;
     --gap-lg: 16px;
 
-    --radius-small: 0px;
-    --radius: 0px;
-    --radius-large: 0px;
+    --radius-small: 8px;
+    --radius: 10px;
+    --radius-large: 14px;
     --line: 2px;
     --line-thick: 4px;
-    /* Basılan yerin en az boyu: 1280x720'de 32 piksel (#1154) */
+    /* basılan yerin en az boyu: 1280x720'de 32 piksel (#1154) */
     --press: 48px;
 }
-.venue-club { --edge: #1D4E3E; }
-.venue-casino { --edge: #B92B27; }
+.venue-club { --edge: #C9774A; }
+.venue-casino { --edge: #E3B84C; }
 
-/* Hazır yazı sınıfları: sayı, kart başlığı ve fiyat Bitter; açıklama Inter */
+/* hazır yazı sınıfları: sayı, kart başlığı ve fiyat Bitter; açıklama Inter */
 .tk-number, .tk-title, .tk-price { -unity-font-definition: resource("UI/Bitter-Bold"); margin: 0; padding: 0; }
 .tk-number { font-size: 23px; }
 .tk-title { font-size: 21px; }

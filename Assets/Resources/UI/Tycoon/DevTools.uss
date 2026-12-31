@@ -30,8 +30,8 @@
 .he-dev .he-row { min-height: 56px; }
 .he-dev .dev-tabs { flex-direction: row; align-items: center; min-height: 56px; margin-bottom: 12px; }
 .he-dev .btn.dev-tab { flex-grow: 1; padding: 0 10px; margin: 0 3px; }
-.he-dev .btn.dev-on { background-color: var(--good-soft); border-color: var(--buy); }
-.he-dev .dev-on .hint-text { color: var(--buy); }
+.he-dev .btn.dev-on { background-color: var(--amber-soft); border-color: var(--amber); }
+.he-dev .dev-on .hint-text { color: var(--amber); }
 .he-dev .btn, .he-dev .btn.step {
     height: auto;
     min-height: 48px;
@@ -41,6 +41,6 @@
 }
 .he-dev .hint-text, .he-dev .group, .he-dev .he-name { font-size: 18px; }
 .he-dev .he-name, .he-dev .he-dev-btn .hint-text { white-space: normal; flex-shrink: 1; }
-.he-dev .group { margin: 14px 0 6px; color: var(--buy); }
+.he-dev .group { margin: 14px 0 6px; color: var(--amber); }
 .he-dev .he-dev-btn { justify-content: flex-start; }
 .he-dev .dev-room .step, .he-dev .dev-venue .step { min-width: 104px; }
