@@ -154,5 +154,44 @@ namespace Casino.Tests
             }
             Assert.That(n, Is.InRange(2, 8), "küçük salona sınırsız masa sığmaz");
         }
+
+        [Test] public void Reputation_thresholds_45_and_70_are_locked()
+        {
+            Assert.AreEqual(45, VenueDefs.Of(2).reputation);
+            Assert.AreEqual(70, VenueDefs.Of(3).reputation);
+        }
+
+        /// 1–60. gece nakit, ısı ve itibar eğrileri ile 45/70 itibar eşiklerini ve geç oyun kasa eğrisini kilitler (#1288).
+        [Test] public void Sixty_night_curve_verifies_cash_heat_and_reputation([Values("careful", "balanced")] string key)
+        {
+            BotResult finished = null;
+            for (int seed = 0; seed < 5; seed++)
+            {
+                var candidate = new BotPlayer(BotPlayer.Style(key), seed, Tuning.Nights).Play();
+                if (candidate.Finished && candidate.entered[2] > 1 && candidate.entered[3] > 1) { finished = candidate; break; }
+            }
+            Assert.IsNotNull(finished, $"{key} 60 geceyi bitirip kumarhaneye geçemedi");
+            Assert.AreEqual(Tuning.Nights, finished.curve.Count);
+
+            // 45 ve 70 itibar eşikleri: yeni mekâna geçilen geceden önceki gece sonunda eşik aşılmış olmalı
+            var beforeClub = finished.curve[finished.entered[2] - 2];
+            var beforeCasino = finished.curve[finished.entered[3] - 2];
+            Assert.GreaterOrEqual(beforeClub.reputation, VenueDefs.Of(2).reputation, "2. mekân öncesi itibar 45 altı");
+            Assert.GreaterOrEqual(beforeCasino.reputation, VenueDefs.Of(3).reputation, "3. mekân öncesi itibar 70 altı");
+
+            // Erken oyun (1-15) -> geç oyun (46-60) kasa eğrisi büyümeli ve itibar yüksek kalmalı
+            double earlyCash = finished.curve.Where(p => p.night <= 15).Average(p => p.cash);
+            double lateCash = finished.curve.Where(p => p.night >= 46).Average(p => p.cash);
+            Assert.Greater(lateCash, earlyCash, "geç oyun kasa eğrisi erken oyunun üstünde olmalı");
+            Assert.Greater(finished.cash, 15000, Text(finished));
+            Assert.GreaterOrEqual(finished.reputation, 70f, Text(finished));
+            Assert.IsTrue(finished.curve.All(p => p.heat is >= 0 and <= 100));
+
+            foreach (int night in new[] { 1, 15, 30, 45, 60 })
+            {
+                var p = finished.curve[night - 1];
+                TestContext.Out.WriteLine($"{key} G{p.night}: tier={p.tier} cash=${p.cash} rep={p.reputation:0.0} heat={p.heat:0.0} trust={p.trust:0.0}");
+            }
+        }
     }
 }

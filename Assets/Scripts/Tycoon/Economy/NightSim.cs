@@ -589,6 +589,40 @@ namespace Casino.Tycoon
 
         /// Büyük kazançta masaya şampanya çıktı: kazanan ve masa (#1003).
         public event Action<Guest, GameTable> Toasted;
+        /// Gece içinde güven düşünce masadan kalkan ya da salondan ayrılan müşteri (#1288).
+        public event Action<Guest> Distrusted;
+        public int DistrustReacted { get; private set; }
+
+        /// Güven düşünce masadaki müşterilerden birkaçı keyifsizce kalkar ya da salonu terk eder.
+        internal int ReactToTrustDrop(float drop, bool lowTrust)
+        {
+            if (closed || drop < NightNumbers.TrustDropMin) return 0;
+            var seated = new List<Guest>();
+            foreach (var g in Inside)
+                if (g.table != null && g.why == Leave.None && !Kept(g) && g.old == null
+                    && g.kind is not (GuestType.Cheat or GuestType.Undercover or GuestType.Whale))
+                    seated.Add(g);
+            if (seated.Count == 0) return 0;
+            int want = Math.Min(seated.Count, Math.Clamp((int)Math.Ceiling(drop / 4f), 1, NightNumbers.TrustDropLeaveMax));
+            float hit = Math.Min(24f, NightNumbers.TrustDropMoodHit + drop);
+            int count = 0;
+            for (int i = seated.Count - 1; i >= 0 && count < want; i--)
+            {
+                var g = seated[i];
+                g.mood = Math.Max(0, g.mood - hit);
+                if (lowTrust || g.mood < NightNumbers.MoodLeave || DistrustReacted % 2 == 1)
+                    Go(g, Leave.Angry);
+                else
+                {
+                    g.avoidOnce = g.table;
+                    Stand(g);
+                }
+                DistrustReacted++;
+                count++;
+                Distrusted?.Invoke(g);
+            }
+            return count;
+        }
         float toastFrom;
         void Champagne(Guest g, GameTable t)
         {
