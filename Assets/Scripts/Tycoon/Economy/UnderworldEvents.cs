@@ -21,7 +21,7 @@ namespace Casino.Tycoon
         public override string FailNote(string key) => key != "haggle" ? null :
             $"Price rises to {Lang.Money(AngryPrice)}" + (G.Cash < AngryPrice ? ". Your cash would go below zero" : "");
         public override int Cooldown => 7;
-        public override bool CanHappen() => !BossTribute.IsWaived(G);
+        public override bool CanHappen() => true;
 
         Staff Staff => G.Find<Staff>();
         Worker Guard
@@ -38,7 +38,7 @@ namespace Casino.Tycoon
         bool angry;
         public override void Shown() => angry = false;
 
-        int Asked => StaffEventTuning.ByTier(DebtNumbers.Protection, G.Venue.tier) * BossTribute.Multiplier(G);
+        int Asked => Mathf.RoundToInt(StaffEventTuning.ByTier(DebtNumbers.Protection, G.Venue.tier) * BossTribute.Factor(G));
         int AngryPrice => Mathf.RoundToInt(Asked * (1 + DebtNumbers.HaggleFine));
         int Price => angry ? AngryPrice : Asked;
         /// İtibar arttıkça pazarlık daha çok tutar.
@@ -64,6 +64,11 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
+            if (key == "pay")
+            {
+                G.Find<MafiaRetaliation>()?.CoolHostility(1);
+                return Outcome.Done;
+            }
             if (key == "haggle")
             {
                 if (G.Dice("haggle").NextDouble() >= HaggleChance(G.Get(Stat.Reputation)))
@@ -72,6 +77,7 @@ namespace Casino.Tycoon
                     return Outcome.Again;
                 }
                 G.Add(Stat.Cash, -Deal, Text.title);
+                G.Find<MafiaRetaliation>()?.CoolHostility(1);
             }
             else if (key == "resist")
             {
