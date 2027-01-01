@@ -27,7 +27,7 @@ namespace Casino.Tests
         public void ModelFile_cache_is_bounded_by_max_cached()
         {
             ModelFile.ClearCache();
-            var first = ModelFile.Get("Slot");
+            var first = ModelFile.Get("airhockey");
             Assert.IsNotNull(first);
             ModelFile.ClearCache();
             Assert.Greater(ModelFile.MaxCached, 0);
