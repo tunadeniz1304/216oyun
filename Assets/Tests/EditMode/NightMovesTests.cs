@@ -373,5 +373,16 @@ namespace Casino.Tests
                         StringAssert.DoesNotContain("fell out of the wall", there);
                     }
         }
+
+        [Test]
+        public void Poster_forecast_with_baseline_matches_without_baseline()
+        {
+            var g = Make.Day(new NightPoster(), new NightShift(), new Rivals());
+            var poster = g.Find<NightPoster>();
+            var shift = g.Find<NightShift>();
+            var baseline = shift.Plan();
+            foreach (Poster p in System.Enum.GetValues(typeof(Poster)))
+                Assert.AreEqual(poster.Forecast(p), poster.Forecast(p, baseline));
+        }
     }
 }

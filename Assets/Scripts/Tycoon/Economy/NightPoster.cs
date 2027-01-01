@@ -91,9 +91,14 @@ namespace Casino.Tycoon
         public string Forecast(Poster p, NightPlan baseline = null)
         {
             var shift = G.Find<NightShift>();
-            var (a, b) = p == Poster.None && baseline != null
-                ? (baseline, baseline)
-                : shift.Compare(ref Data.tonight, Poster.None, p);
+            NightPlan a, b;
+            if (baseline != null)
+            {
+                a = baseline;
+                if (p == Poster.None) b = baseline;
+                else { var was = Data.tonight; Data.tonight = p; b = shift.Plan(); Data.tonight = was; }
+            }
+            else (a, b) = shift.Compare(ref Data.tonight, Poster.None, p);
             if (a.Total != b.Total) return $"About {b.Total} guests instead of {a.Total}";
             if (p != Poster.None && a.capacity > 0 && a.guests == a.capacity) return "Your room is full either way";
             return $"About {b.Total} guests" + (p == Poster.None ? "" : " either way");
@@ -126,6 +131,7 @@ namespace Casino.Tycoon
                 close.Add(new Icon(Ico.Close, 18));
                 close.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); open = false; Draw(); });
                 var list = TycoonHud.Scroll("poster-scroll", tray);
+                NightPlan baseline = null;
                 foreach (Poster p in Enum.GetValues(typeof(Poster)))
                 {
                     string why = WhyNot(p);
@@ -155,7 +161,16 @@ namespace Casino.Tycoon
                     }
                     void Line(string words) => text.Add(Hud.Text(words, "rig-state poster-line"));
                     if (blocked) Line(why);
-                    else { Line(Tags(p)); Line(Forecast(p)); }
+                    else
+                    {
+                        if (baseline == null)
+                        {
+                            var was = Data.tonight; Data.tonight = Poster.None;
+                            baseline = G.Find<NightShift>().Plan();
+                            Data.tonight = was;
+                        }
+                        Line(Tags(p)); Line(Forecast(p, baseline));
+                    }
                     var choice = p;
                     card.RegisterCallback<ClickEvent>(_ =>
                     {
