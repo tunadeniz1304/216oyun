@@ -205,7 +205,28 @@ namespace Casino.Tycoon
 
             if (tab == Tab.Controls) p.Add(keyNote = Hud.Text(KeyHelp, "ps-keynote"));
             var end = TycoonHud.Box("end-row he-buttons", p);
-            if (tab == Tab.Controls) end.Add(keyReset = Hud.Btn(null, "Reset to defaults", () => { asked = null; Keymap.Reset(); Keys("All keys are back to default"); }, null, "ps-reset"));
+            if (tab == Tab.Controls)
+            {
+                string resetLabel = resetAsked ? "Sure? Reset all keys" : "Reset to defaults";
+                string resetCls = resetAsked ? "ps-reset ask" : "ps-reset";
+                end.Add(keyReset = Hud.Btn(null, resetLabel, () =>
+                {
+                    if (!resetAsked)
+                    {
+                        resetAsked = true;
+                        ConfirmGate.Arm("ps-reset");
+                        DrawSettings();
+                        return;
+                    }
+                    if (!ConfirmGate.Ready("ps-reset")) return;
+                    resetAsked = false;
+                    ConfirmGate.Clear();
+                    asked = null;
+                    Keymap.Reset();
+                    Keys("All keys are back to default");
+                    DrawSettings();
+                }, null, resetCls));
+            }
             end.Add(Hud.Btn(Ico.Check, "Done", Back, null, "on"));
             if (tab == Tab.Controls) Keys(KeyHelp);
         }
@@ -261,6 +282,7 @@ namespace Casino.Tycoon
         const string KeyHelp = "Click a key to change it";
         /// Yeni tuşunu bekleyen iş ve yeri (0 asıl, 1 yedek).
         (KeyAct act, int slot)? asked;
+        bool resetAsked;
         readonly System.Collections.Generic.List<(KeyAct act, int slot, VisualElement button)> keyButtons = new();
         Label keyNote;
         VisualElement keyReset;

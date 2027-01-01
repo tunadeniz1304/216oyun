@@ -520,14 +520,17 @@ namespace Casino.Tycoon
                 int fee = S.HireFee(w);
                 string whyHire = S.WhyCannotHire(role, index);
                 bool asking = confirmHire == w.id && whyHire == null;
-                string hireText = fee > 0 ? (asking ? $"Sure? Hire {Lang.Money(fee)}" : $"Hire {Lang.Money(fee)}") : (asking ? "Sure? Hire (free)" : "Hire (free)");
+                string freeHire = $"Hire (free · {Lang.Money(w.wage)}/night)";
+                string hireText = fee > 0 ? (asking ? $"Sure? Hire {Lang.Money(fee)}" : $"Hire {Lang.Money(fee)}") : (asking ? $"Sure? {freeHire}" : freeHire);
                 var hire = Button(hireText, () =>
                 {
                     if (S.WhyCannotHire(role, index) is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
                     confirmBulkHire = confirmStar = confirmCrew = false;
-                    if (confirmHire != w.id) { confirmHire = w.id; confirmRefresh = false; Redraw(); return; }
+                    if (confirmHire != w.id) { confirmHire = w.id; confirmRefresh = false; ConfirmGate.Arm(("hire", w.id)); Redraw(); return; }
+                    if (!ConfirmGate.Ready(("hire", w.id))) return;
                     confirmHire = 0;
                     confirmRefresh = false;
+                    ConfirmGate.Clear();
                     var hired = S.Hire(role, index);
                     if (hired != null) Hud.I?.Toast((TableName(hired.table) ?? DeskName(hired.table)) is { } at ? $"{hired.name} joins the team at {at}" : $"{hired.name} joins the team", true);
                 }, asking ? "hire ask" : "hire");
