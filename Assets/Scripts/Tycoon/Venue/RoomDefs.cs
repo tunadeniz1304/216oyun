@@ -171,6 +171,8 @@ namespace Casino.Tycoon
         {
             if (r == null) return 0;
             if (r.outside) return r.price;
+            // İsteğe bağlı destek odaları 3. mekânda 6 kat pahalılaşmasın (#1363).
+            if (r.kind is RoomKind.CountRoom or RoomKind.LoadingDoor or RoomKind.Terrace) return r.price;
             int step = Mathf.Clamp(tier - r.venue, 0, PriceScale.Length - 1);
             return Mathf.RoundToInt(r.price * PriceScale[step] / 50f) * 50;
         }

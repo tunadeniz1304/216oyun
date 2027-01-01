@@ -20,7 +20,7 @@ namespace Casino.Tycoon
             if (!Offered) return "Not now";
             if (G.Find<Police>() is { } p && (p.Raiding || p.Coming && !p.Raided)) return "The police are here";
             if (G.Find<Events>()?.Lives.Any(e => e.what is RobberyEvent) == true) return "Stop the robber first";
-            if (G.Clock < Tuning.EarlyFrom) return "Too early to close";
+            if (G.Clock < Tuning.EarlyFrom) return $"Opens at {FirstCall(G.Venue?.tier ?? 1)}";
             return G.Clock >= Tuning.EarlyUntil ? "Too late for tonight" : null;
         }
 
@@ -33,6 +33,8 @@ namespace Casino.Tycoon
         }
 
         // ---------- düğme ----------
+        /// Tuning.EarlyFrom'un o mekânın saatindeki karşılığı, onar dakika.
+        public static string FirstCall(int tier) => Game.Hour(Tuning.Opens + Mathf.FloorToInt(Tuning.MinutesOpen(tier) * Tuning.EarlyFrom / Tuning.NightLength / 10 + .001f) * 10);
         /// Tuning.EarlyUntil'in o mekânın saatindeki karşılığı, onar dakika: ilk mekânda 02:00, sonrakilerde 04:00.
         public static string LastCall(int tier) => Game.Hour(Tuning.Opens + Mathf.FloorToInt(Tuning.MinutesOpen(tier) * Tuning.EarlyUntil / Tuning.NightLength / 10 + .001f) * 10);
         /// Düğmede yazan kısa cümle; kural ipucunda durur (#902).

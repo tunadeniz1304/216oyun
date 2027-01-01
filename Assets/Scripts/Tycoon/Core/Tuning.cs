@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         /// Şafağın sökmesi gecenin son kaç saniyesini alır? İlk mekânda şafak yoktur.
         public const float DawnSeconds = 12;
         /// Öneri: gecenin altıda beşi, ilk mekânda 02:00. Bundan sonra kapatmak erken sayılmaz, yoksa son anda kapatan hem parayı hem ısıyı kazanırdı.
-        public const float EarlyFrom = NightLength / 3;
+        public const float EarlyFrom = NightLength * 2 / 3;
         public const float EarlyUntil = NightLength * 5 / 6;
         /// Kapanışta son müşteri takılırsa sabah en çok bu kadar bekler.
         public const float ClosingLimit = 7;

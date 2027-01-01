@@ -14,8 +14,8 @@ namespace Casino.Tycoon
         public const float TriggerChance = .25f;
         /// Bahis ve ödeme sınırları.
         public const int MinStake = 800, MaxStake = 4000;
-        /// Kasa kazanma ihtimali; kaybettiğinde ödemesi bahsin bu kadarıdır (+%10 kasa beklenen değeri).
-        public const float HouseWinChance = .70f, PayoutRatio = 2.0f;
+        /// Kasa kazanma ihtimali; kaybettiğinde ödemesi bahsin bu kadarıdır (+%5 kasa beklenen değeri, dengeli risk/ödül).
+        public const float HouseWinChance = .62f, PayoutRatio = 1.5f;
         public const int WhaleWinRep = 1;
     }
 

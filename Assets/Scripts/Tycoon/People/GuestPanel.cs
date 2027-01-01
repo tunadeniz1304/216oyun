@@ -165,7 +165,7 @@ namespace Casino.Tycoon
             bool cheat = false, officer = hidden.Recognised(g);
             var lost = StatChanges.During(G, () => cheat = hidden.ThrowOut(g));
             Hide();
-            if (Hud.I) Hud.I.Toast(cheat ? "It was a cheat. The money is back." : officer ? "The officer leaves with nothing to report." : ("Wrong guest. " + StatNames.Say(lost)).TrimEnd(), cheat || officer);
+            if (Hud.I) Hud.I.Toast(cheat ? "It was a cheat. Took back what they still had." : officer ? "The officer leaves with nothing to report." : ("Wrong guest. " + StatNames.Say(lost)).TrimEnd(), cheat || officer);
         }
 
         void Hide()

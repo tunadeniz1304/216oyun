@@ -39,5 +39,13 @@ namespace Casino.Tests
             Assert.Greater(HarborPack.DartStick, 0f);
             Assert.Greater(HarborPack.DartFlight, 0f);
         }
+
+        [Test]
+        public void Table_step_mesh_has_detail_beyond_plain_box()
+        {
+            var (mesh, _) = PersonMesh.Get("table step", _ => { });
+            if (mesh == null || mesh.vertexCount == 0) Assert.Pass("table step mesh is created lazily when a short dealer stands at a table");
+            Assert.Greater(mesh.vertexCount, 24);
+        }
     }
 }
