@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -77,7 +79,7 @@ namespace Casino.Tycoon
         static string dir;
         static readonly Dictionary<int, (string path, long ticks, long len, SlotInfo info)> inspectCache = new();
         /// Testler başka klasör kullanır; null ise oyunun kendi klasörü.
-        public static string Dir { get => dir; set { dir = value; ActiveSlot = 1; FailWrite = null; inspectCache.Clear(); } }
+        public static string Dir { get => dir; set { FlushPendingWrites(); dir = value; ActiveSlot = 1; FailWrite = null; inspectCache.Clear(); } }
         /// Şu an oynanan ya da seçili kayıt yuvası (1..3).
         public static int ActiveSlot = 1;
         /// Testler ve F1 menüsü yazma hatasını taklit etmek için kullanır.
@@ -126,9 +128,89 @@ namespace Casino.Tycoon
             }
         }
 
-        public static void Write(SaveFile f) => TryWrite(ActiveSlot, f, out _);
+        static readonly ConcurrentQueue<(string path, string backup, string json)> writeQueue = new();
+        static readonly AutoResetEvent writeSignal = new(false);
+        static readonly ManualResetEventSlim writeIdle = new(true);
+        static Thread writeThread;
+
+        static Saves() { Application.quitting += FlushPendingWrites; }
+
+        static void EnsureWriter()
+        {
+            if (writeThread != null) return;
+            writeThread = new Thread(WriteLoop) { IsBackground = true, Name = "HouseEdge-SaveWriter" };
+            writeThread.Start();
+        }
+
+        static void WriteLoop()
+        {
+            while (true)
+            {
+                while (writeQueue.TryDequeue(out var job))
+                    WriteJsonToDisk(job.path, job.backup, job.json);
+                writeIdle.Set();
+                writeSignal.WaitOne();
+            }
+        }
+
+        /// Arka plan kayıt kuyruğundaki tüm bekleyen yazma işlerinin bitmesini bekler.
+        public static void FlushPendingWrites()
+        {
+            if (writeThread == null) return;
+            writeSignal.Set();
+            writeIdle.Wait();
+        }
+
+        static void EnqueueWrite(string path, string backup, SaveFile f)
+        {
+            f.version = Version;
+            string json = JsonUtility.ToJson(f);
+            inspectCache.Clear();
+            if (WebGLCompat.On || FailWrite != null)
+            {
+                WriteJsonToDisk(path, backup, json);
+                return;
+            }
+            EnsureWriter();
+            writeIdle.Reset();
+            writeQueue.Enqueue((path, backup, json));
+            writeSignal.Set();
+        }
+
+        static bool WriteJsonToDisk(string path, string backup, string json)
+        {
+            try
+            {
+                if (FailWrite != null && FailWrite(path)) throw new IOException("Simulated disk write failure");
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                string tmp = path + ".tmp";
+                File.WriteAllText(tmp, json);
+                if (WebGLCompat.On)
+                {
+                    if (File.Exists(path)) File.Copy(path, backup, true);
+                    File.Copy(tmp, path, true);
+                    File.Delete(tmp);
+                }
+                else if (File.Exists(path)) File.Replace(tmp, path, backup);
+                else File.Move(tmp, path);
+                WebGLFiles.Sync();
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Oyun kaydedilemedi: " + e.Message);
+                return false;
+            }
+        }
+
+        public static void Write(SaveFile f)
+        {
+            int slot = ClampSlot(ActiveSlot);
+            if (f?.core != null) f.core.autoSavedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            EnqueueWrite(SlotPath(slot), BackupPath(slot), f);
+        }
         /// Mekâna girilen sabah. Asıl kayda dokunmaz, her taşınmada yenilenir.
-        public static void WriteMorning(SaveFile f) => TryWriteFile(MorningPathOf(ActiveSlot), null, f, out _);
+        public static void WriteMorning(SaveFile f) => EnqueueWrite(MorningPathOf(ActiveSlot), null, f);
 
         public static bool TryWrite(SaveFile f, out string error) => TryWrite(ActiveSlot, f, out error, false);
 
@@ -173,6 +255,7 @@ namespace Casino.Tycoon
 
         static bool TryWriteFile(string path, string backup, SaveFile f, out string error)
         {
+            FlushPendingWrites();
             f.version = Version;
             error = null;
             try
@@ -208,6 +291,7 @@ namespace Casino.Tycoon
         /// Seçilen yuvayı okur. Ana dosya bozuksa yedekten (.bak) açar ve gece + dosya adını problem içine yazar.
         public static SaveFile ReadSlot(int slot, out string problem, out bool fromBackup)
         {
+            FlushPendingWrites();
             slot = ClampSlot(slot);
             if (slot == 1) MigrateLegacy();
             problem = null;

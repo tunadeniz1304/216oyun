@@ -62,7 +62,6 @@ namespace Casino.Tycoon
             Leave(); Lang.English = true; GameMode.OldMenu = false;
             var g = Game.Open(Game.FindSystems());
             g.OnSave = Saves.Write;
-            g.OnSaveCheck = save => Saves.TryWrite(Saves.ActiveSlot, save, out var err) ? null : err;
             g.OnMovedIn = Saves.WriteMorning;
             g.RoomEmpty = RoomEmpty; g.PhaseChanged += PhaseChanged;
             TycoonHud.I.BeginGame(g);
@@ -79,10 +78,11 @@ namespace Casino.Tycoon
         public bool TryToMenu(out string error)
         {
             error = null;
-            if (G != null && G.Phase is not (Phase.Night or Phase.Closing) && !G.Save())
+            if (G != null && G.Phase is not (Phase.Night or Phase.Closing))
             {
-                error = G.LastSaveError ?? "Could not save the game.";
-                return false;
+                Saves.FlushPendingWrites();
+                if (!Saves.TryWrite(Saves.ActiveSlot, G.ToSave(), out error))
+                    return false;
             }
             LeaveToMenu();
             return true;
@@ -164,7 +164,14 @@ namespace Casino.Tycoon
         static bool Visitor(Agent a) => a.role is Role.Guest or >= Role.Inspector;
         /// Kapanıştaki sönen lambalar (#831). Salona tıklayınca beklemeden rapora geçilir.
         readonly ClosingLights closing = new();
-        bool RoomEmpty() => closing.Skipped || closing.Done && !C.all.Any(Visitor);
+        bool HasVisitor()
+        {
+            var all = C.all;
+            for (int i = 0; i < all.Count; i++)
+                if (Visitor(all[i])) return true;
+            return false;
+        }
+        bool RoomEmpty() => closing.Skipped || closing.Done && !HasVisitor();
         static void SendHome() { foreach (var a in C.all.ToArray()) if (Visitor(a)) C.Gone(a); }
     }
 }

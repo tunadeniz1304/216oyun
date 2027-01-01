@@ -182,9 +182,9 @@ namespace Casino.Tycoon
         public override void Tick(float dt)
         {
             if (G.Skipping || World.I == null) return;
-            var tea = FindTea();
+            var tea = teaItem;
             if (!tea) { ClearVisuals(); return; }
-            if (!keeper || teaItem != tea) Sync();
+            if (!keeper) Sync();
             if (GameMode.Dark) { if (keeper) keeper.act = Act.Idle; return; }
 
             // Aktif ziyaret: müşteri tezgâha varınca çay servis edilir, süresi bitince eski işine döner.

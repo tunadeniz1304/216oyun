@@ -47,7 +47,8 @@ namespace Casino
         /// p'ye en yakın boş nokta. wantRegion > 0 ise yalnızca o bölgede arar.
         public bool Nearest(Vector2 p, float maxDist, out Vector2 res, int wantRegion = 0)
         {
-            int cx = CX(p.x), cz = CZ(p.y), R = Mathf.CeilToInt(maxDist / Cell); float best = float.MaxValue; res = p; Rect? home = null; foreach (var pin in pins) if ((pin.p - p).sqrMagnitude < 1e-4f) { home = pin.home; break; }
+            int cx = CX(p.x), cz = CZ(p.y), R = Mathf.CeilToInt(maxDist / Cell); float best = float.MaxValue; res = p; Rect? home = null;
+            if (pins.Count > 0) foreach (var pin in pins) if ((pin.p - p).sqrMagnitude < 1e-4f) { home = pin.home; break; }
             for (int r = 0; r <= R; r++)
             {
                 if (best < float.MaxValue && r * Cell > Mathf.Sqrt(best) + Cell) break;

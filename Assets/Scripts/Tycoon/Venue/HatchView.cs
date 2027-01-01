@@ -107,11 +107,23 @@ namespace Casino
                 rising.RemoveAt(i);
             }
 
-            bool busy = Left + rising.Count > 0 || Crowd.I && Crowd.I.all.Exists(a => a && a.role == Role.Guest && (a.Pos - At).sqrMagnitude < Mouth * Mouth); // üstünde duran varken kapanmaz
+            bool busy = Left + rising.Count > 0 || HasGuestAtMouth(); // üstünde duran varken kapanmaz
             float to = busy ? Wide : 0;
             if (Mathf.Approximately(angle, to)) return;
             angle = Mathf.MoveTowards(angle, to, Speed * dt);
             lid.localRotation = Quaternion.Euler(0, 0, angle);
+        }
+        bool HasGuestAtMouth()
+        {
+            if (!Crowd.I) return false;
+            var all = Crowd.I.all;
+            float maxSq = Mouth * Mouth;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var a = all[i];
+                if (a && a.role == Role.Guest && (a.Pos - At).sqrMagnitude < maxSq) return true;
+            }
+            return false;
         }
     }
 }

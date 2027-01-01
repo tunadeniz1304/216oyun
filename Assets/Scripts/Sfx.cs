@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using UnityEngine;
 
 namespace Casino
@@ -11,6 +13,7 @@ namespace Casino
     public class Sfx : MonoBehaviour
     {
         static Sfx I; AudioSource src, placeSrc; readonly Dictionary<string, AudioClip> clips = new(); readonly Dictionary<string, System.Func<float[]>> pendingSynth = new();
+        readonly ConcurrentDictionary<string, float[]> readySamples = new();
         static bool muted;
         public static bool Muted
         {
@@ -38,17 +41,26 @@ namespace Casino
             for (int i = 0; i < hands.Length; i++) { hands[i] = gameObject.AddComponent<AudioSource>(); hands[i].spatialBlend = 0; }
             foreach (var g in Recorded()) takes[g.Key] = g.ToArray();
             pendingSynth["place"] = BuildPlaceSamples;
-            clips["turn"] = Make(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80)); clips["lift"] = Make(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24)); clips["remove"] = Make(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
+            pendingSynth["turn"] = () => MakeSamples(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80));
+            pendingSynth["lift"] = () => MakeSamples(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24));
+            pendingSynth["remove"] = () => MakeSamples(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
             float Bell(float t, float f) => Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 7) * .3f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 14) * .12f;
-            clips["bell"] = Make(1.1f, (t, _) => Bell(t, 784) + (t > .16f ? Bell(t - .16f, 1047) : 0)); clips["door"] = Make(.5f, (t, _) => Bell(t, 1318) * .5f); clips["win"] = Make(.8f, (t, _) => { float s = 0; for (int i = 0; i < 4; i++) if (t > i * .085f) s += Bell(t - i * .085f, new[] { 659f, 784f, 988f, 1318f }[i]) * .6f; return s; });
-            clips["chime"] = Make(2.4f, (t, _) => { float s = 0; for (int i = 0; i < 2; i++) if (t > i * .7f) { float u = t - i * .7f, f = i == 0 ? 392 : 311; s += (Mathf.Sin(2 * Mathf.PI * f * u) * Mathf.Exp(-u * 2.6f) * .16f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * u) * Mathf.Exp(-u * 7) * .05f) * Mathf.Clamp01(u * 300); } return s; }); // ayaklı saat (#983)
-            clips["chip"] = Make(.09f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 2350 * t) * .1f + r * .07f) * Mathf.Exp(-t * 70) + (t > .035f ? Mathf.Sin(2 * Mathf.PI * 2700 * t) * .09f * Mathf.Exp(-(t - .035f) * 80) : 0)); clips["talk"] = Make(.07f, (t, _) => Mathf.Sin(2 * Mathf.PI * 420 * t) * .16f * Mathf.Exp(-t * 45)); clips["paper"] = Make(.32f, (t, r) => r * .16f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / .32f)) * (.6f + .4f * Mathf.Sin(t * 90)));
-            clips["switch"] = Make(.09f, (t, r) => (r * .35f * Mathf.Exp(-t * 160) + Mathf.Sin(2 * Mathf.PI * 210 * t) * .35f * Mathf.Exp(-t * 60)) + (t > .03f ? r * .2f * Mathf.Exp(-(t - .03f) * 220) : 0)); clips["whistle"] = Make(.62f, (t, r) => { float g = t < .2f ? 1 : t < .27f ? 0 : 1, f = 1950 + 60 * Mathf.Sin(t * 170) + (t > .27f ? 380 : 0); return Mathf.Sin(2 * Mathf.PI * f * t) * .16f * g * Mathf.Clamp01(t * 40) * Mathf.Clamp01((.62f - t) * 9) + r * .015f * g; }); clips["engine"] = Make(1.1f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 62 * t) * .2f + Mathf.Sin(2 * Mathf.PI * 93 * t) * .1f + r * .035f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.1f)));
-            { float ph = 0; clips["siren"] = Make(1.7f, (t, _) => { ph += (760 + 260 * Mathf.Sin(t * 7.4f)) / 44100f; return Mathf.Sin(2 * Mathf.PI * ph) * .13f * Mathf.Clamp01(t * 12) * Mathf.Clamp01((1.7f - t) * 3); }); }
-            clips["ring"] = Make(1.15f, (t, _) => { float u = t < .5f ? t : t - .62f; return u is > 0 and < .5f ? (Mathf.Sin(2 * Mathf.PI * 1180 * t) + .7f * Mathf.Sin(2 * Mathf.PI * 1480 * t)) * .11f * (.55f + .45f * Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 21 * t))) * Mathf.Clamp01(u * 60) * Mathf.Clamp01((.5f - u) * 14) : 0; }); // çevirmeli telefon: iki kısa zil
-            clips["no"] = Make(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14)); clips["click"] = Make(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
+            pendingSynth["bell"] = () => MakeSamples(1.1f, (t, _) => Bell(t, 784) + (t > .16f ? Bell(t - .16f, 1047) : 0));
+            pendingSynth["door"] = () => MakeSamples(.5f, (t, _) => Bell(t, 1318) * .5f);
+            pendingSynth["win"] = () => MakeSamples(.8f, (t, _) => { float s = 0; for (int i = 0; i < 4; i++) if (t > i * .085f) s += Bell(t - i * .085f, new[] { 659f, 784f, 988f, 1318f }[i]) * .6f; return s; });
+            pendingSynth["chime"] = () => MakeSamples(2.4f, (t, _) => { float s = 0; for (int i = 0; i < 2; i++) if (t > i * .7f) { float u = t - i * .7f, f = i == 0 ? 392 : 311; s += (Mathf.Sin(2 * Mathf.PI * f * u) * Mathf.Exp(-u * 2.6f) * .16f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * u) * Mathf.Exp(-u * 7) * .05f) * Mathf.Clamp01(u * 300); } return s; }); // ayaklı saat (#983)
+            pendingSynth["chip"] = () => MakeSamples(.09f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 2350 * t) * .1f + r * .07f) * Mathf.Exp(-t * 70) + (t > .035f ? Mathf.Sin(2 * Mathf.PI * 2700 * t) * .09f * Mathf.Exp(-(t - .035f) * 80) : 0));
+            pendingSynth["talk"] = () => MakeSamples(.07f, (t, _) => Mathf.Sin(2 * Mathf.PI * 420 * t) * .16f * Mathf.Exp(-t * 45));
+            pendingSynth["paper"] = () => MakeSamples(.32f, (t, r) => r * .16f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / .32f)) * (.6f + .4f * Mathf.Sin(t * 90)));
+            pendingSynth["switch"] = () => MakeSamples(.09f, (t, r) => (r * .35f * Mathf.Exp(-t * 160) + Mathf.Sin(2 * Mathf.PI * 210 * t) * .35f * Mathf.Exp(-t * 60)) + (t > .03f ? r * .2f * Mathf.Exp(-(t - .03f) * 220) : 0));
+            pendingSynth["whistle"] = () => MakeSamples(.62f, (t, r) => { float g = t < .2f ? 1 : t < .27f ? 0 : 1, f = 1950 + 60 * Mathf.Sin(t * 170) + (t > .27f ? 380 : 0); return Mathf.Sin(2 * Mathf.PI * f * t) * .16f * g * Mathf.Clamp01(t * 40) * Mathf.Clamp01((.62f - t) * 9) + r * .015f * g; });
+            pendingSynth["engine"] = () => MakeSamples(1.1f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 62 * t) * .2f + Mathf.Sin(2 * Mathf.PI * 93 * t) * .1f + r * .035f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.1f)));
+            pendingSynth["siren"] = () => { float ph = 0; return MakeSamples(1.7f, (t, _) => { ph += (760 + 260 * Mathf.Sin(t * 7.4f)) / 44100f; return Mathf.Sin(2 * Mathf.PI * ph) * .13f * Mathf.Clamp01(t * 12) * Mathf.Clamp01((1.7f - t) * 3); }); };
+            pendingSynth["ring"] = () => MakeSamples(1.15f, (t, _) => { float u = t < .5f ? t : t - .62f; return u is > 0 and < .5f ? (Mathf.Sin(2 * Mathf.PI * 1180 * t) + .7f * Mathf.Sin(2 * Mathf.PI * 1480 * t)) * .11f * (.55f + .45f * Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 21 * t))) * Mathf.Clamp01(u * 60) * Mathf.Clamp01((.5f - u) * 14) : 0; }); // çevirmeli telefon: iki kısa zil
+            pendingSynth["no"] = () => MakeSamples(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14));
+            pendingSynth["click"] = () => MakeSamples(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
             // 1980'ler çift tonlu taksi korna ikazı: iki kısa bip (#1266)
-            clips["horn"] = Make(.44f, (t, _) =>
+            pendingSynth["horn"] = () => MakeSamples(.44f, (t, _) =>
             {
                 float u = t < .14f ? t : t >= .22f ? t - .22f : -1f;
                 if (u < 0f) return 0f;
@@ -56,6 +68,31 @@ namespace Casino
                 float env = Mathf.Clamp01(u * 90f) * Mathf.Clamp01((dur - u) * 45f);
                 return (Mathf.Sin(2 * Mathf.PI * 415 * t) * .6f + Mathf.Sin(2 * Mathf.PI * 523 * t) * .45f) * .16f * env;
             });
+            StartBackgroundSynth();
+        }
+
+        static float[] MakeSamples(float dur, System.Func<float, float, float> fn)
+        {
+            int n = Mathf.CeilToInt(dur * Synth.Hz);
+            var d = new float[n];
+            var rng = new System.Random(1350);
+            for (int i = 0; i < n; i++) d[i] = fn(i / (float)Synth.Hz, (float)(rng.NextDouble() * 2.0 - 1.0));
+            return d;
+        }
+
+        void StartBackgroundSynth()
+        {
+            if (WebGLCompat.On) return;
+            var jobs = new List<(string k, System.Func<float[]> make)>(pendingSynth.Count);
+            foreach (var kv in pendingSynth) jobs.Add((kv.Key, kv.Value));
+            new Thread(() =>
+            {
+                foreach (var (k, make) in jobs)
+                {
+                    if (readySamples.ContainsKey(k)) continue;
+                    try { readySamples[k] = make(); } catch { }
+                }
+            }) { IsBackground = true, Name = "HouseEdge-SfxSynth" }.Start();
         }
         // ---------- kayıtlı sesler ----------
         readonly Dictionary<string, AudioClip[]> takes = new();
@@ -72,6 +109,13 @@ namespace Casino
                 return picked;
             }
             if (clips.TryGetValue(k, out var c)) return c;
+            if (readySamples.TryRemove(k, out var ready))
+            {
+                pendingSynth.Remove(k);
+                var created = clips[k] = AudioClip.Create(k, ready.Length, 1, k == "place" ? 44100 : Synth.Hz, false);
+                created.SetData(ready, 0);
+                return created;
+            }
             if (pendingSynth.TryGetValue(k, out var make))
             {
                 pendingSynth.Remove(k);
