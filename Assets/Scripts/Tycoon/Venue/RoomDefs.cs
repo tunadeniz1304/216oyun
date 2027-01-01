@@ -106,13 +106,13 @@ namespace Casino.Tycoon
             new()
             {
                 // öneri: bedel ve kira. Masa, makineler ve bant odayla gelir (CountRoom), müşteri giremez
-                kind = RoomKind.CountRoom, name = "Count room", venue = 2, price = 1500, rent = 20, games = RoomGames.None, shut = true, floor = 3, paint = Pal.GreenDark, wood = Pal.Charcoal,
+                kind = RoomKind.CountRoom, name = "Count room", venue = 2, price = 800, rent = 0, games = RoomGames.None, shut = true, floor = 3, paint = Pal.GreenDark, wood = Pal.Charcoal,
                 about = "The night's money is counted here at closing. Cash goes missing half as often.", next = "The money is counted here from now on.",
             },
             new()
             {
                 // öneri: bedel ve kira. Rampa, palet ve kepenk odayla gelir (LoadingDoor), müşteri giremez
-                kind = RoomKind.LoadingDoor, name = "Loading door", venue = 2, price = 1200, rent = 20, games = RoomGames.None, shut = true, floor = 3, paint = Pal.Plaster, wood = Pal.Charcoal,
+                kind = RoomKind.LoadingDoor, name = "Loading door", venue = 2, price = 650, rent = 0, games = RoomGames.None, shut = true, floor = 3, paint = Pal.Plaster, wood = Pal.Charcoal,
                 about = "A van unloads here every morning, away from the street.", next = "The van comes in the morning.",
             },
             new()
@@ -124,7 +124,7 @@ namespace Casino.Tycoon
             new()
             {
                 // öneri: bedel ve kira. Dış kenarı korkuluktur, yağmurda kapalıdır (Terrace)
-                kind = RoomKind.Terrace, name = "Terrace", venue = 2, price = 1300, rent = 25, games = RoomGames.None, floor = 10, paint = Pal.WallMidnight, wood = Pal.WoodDark,
+                kind = RoomKind.Terrace, name = "Terrace", venue = 2, price = 750, rent = 10, games = RoomGames.None, floor = 10, paint = Pal.WallMidnight, wood = Pal.WoodDark,
                 about = "Losing guests step out for air and come back calmer. Closed in rain and snow.", next = "Guests can step out for air now.",
             },
             new()

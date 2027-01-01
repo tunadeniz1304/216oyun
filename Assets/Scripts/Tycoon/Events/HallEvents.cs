@@ -472,7 +472,7 @@ namespace Casino.Tycoon
     /// 1.7 Masa tartışması kararı (#1282): 1.6'ya tıklanınca açılır, rastgele seçilmez.
     public class TableDisputeCard : CardEvent
     {
-        static readonly int[] PayCost = { 80, 320, 1400 }, CompCost = { 30, 120, 500 };
+        static readonly int[] PayCost = { 180, 650, 2400 }, CompCost = { 80, 280, 1000 };
 
         public override string Id => "1.7";
         public override string Default => "stand";
