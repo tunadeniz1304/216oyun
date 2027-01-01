@@ -24,5 +24,20 @@ namespace Casino.Tests
                 Assert.IsTrue(built.seats.Exists(s => s.kind == SeatKind.Stand), $"{type} should have a Stand seat");
             }
         }
+
+        [Test]
+        public void Audio_and_screen_items_are_in_catalog_and_grandpiano_is_service_piano()
+        {
+            Assert.AreEqual("grandpiano", Service.Piano);
+            foreach (var key in new[] { "jukebox", "radio", "transistorradio", "boombox", "tv", "crttv" })
+                Assert.IsNotNull(Catalog.Get(key), $"{key} should exist in Catalog");
+        }
+
+        [Test]
+        public void Dartboard_stick_duration_is_positive()
+        {
+            Assert.Greater(HarborPack.DartStick, 0f);
+            Assert.Greater(HarborPack.DartFlight, 0f);
+        }
     }
 }

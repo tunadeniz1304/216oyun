@@ -67,7 +67,7 @@ namespace Casino
         public Seat PickSeat(Agent a)
         {
             weightedSeats.Clear(); int total = 0;
-            foreach (var it in W.items.Values) if (!Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && s.spec.kind != SeatKind.Stall && !(GameMode.Playing && s.spec.kind == SeatKind.Stand))
+            foreach (var it in W.items.Values) if (!Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && s.spec.kind != SeatKind.Stall && !(GameMode.Playing && s.spec.kind == SeatKind.Stand && it.data.type == "cashier"))
             {
                 int w = s.spec.kind switch { SeatKind.Table => 4, SeatKind.Slot => 3, SeatKind.Bar => 2, SeatKind.Stand => 1, _ => 1 };
                 weightedSeats.Add((s, w)); total += w;

@@ -213,7 +213,7 @@ namespace Casino
         public void ReleaseSeats() { StopSignature(); foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
         public float Weight => WeightOf(data, built);
         public bool Rejecting => shake < 1f;
-        float ringing;
+        float ringing, mediaSoundIn;
         /// Modelin adı bilinen hareketli parçası. Yoksa null.
         public Transform Part(string name) => visual ? visual.Find(name) : null;
         /// Masa telefonu çalıyor: zilin süresince titrer (#977).
@@ -317,18 +317,27 @@ namespace Casino
             if (data != null && Sim.Dt > 0 && !off && !asleep && Tycoon.Game.I?.OutOfUse(data) == null)
             {
                 // Kuyruklu piyano çalarken hafif çalma hareketi
-                if (data.type == "piano" && seats.Exists(s => s.spec.kind == SeatKind.Pianist && s.user && s.user.Using))
+                bool pianoPlaying = data.type == Tycoon.Service.Piano || (data.type == "piano" && seats.Exists(s => s.spec.kind == SeatKind.Pianist && s.user && s.user.Using));
+                if (pianoPlaying)
                 {
                     visual.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(Sim.Clock * 13f)) * .004f, 0);
                     visual.localRotation = Quaternion.Euler(0, Mathf.Sin(Sim.Clock * 6.5f) * .4f, 0);
                 }
-                // Müzik ve ekran eşyalarına hafif canlılık tepkisi
-                else if (data.type is "jukebox" or "radio" or "tv" or "crttv" && !Tycoon.Effects.Fewer)
+                // Müzik ve ekran eşyalarına hafif canlılık ve ses tepkisi
+                else if (data.type is "jukebox" or "radio" or "transistorradio" or "boombox" or "tv" or "crttv")
                 {
-                    float pulse = Mathf.Sin(Sim.Clock * (data.type is "jukebox" or "radio" ? 9f : 14f) + data.id);
-                    if (data.type is "jukebox" or "radio")
-                        visual.localScale = Vector3.one * (1f + pulse * .007f);
-                    LampDim = .88f + .12f * pulse;
+                    bool audioItem = data.type is "jukebox" or "radio" or "transistorradio" or "boombox";
+                    if (!Tycoon.Effects.Fewer)
+                    {
+                        float pulse = Mathf.Sin(Sim.Clock * (audioItem ? 9f : 14f) + data.id);
+                        if (audioItem) visual.localScale = Vector3.one * (1f + pulse * .007f);
+                        LampDim = .88f + .12f * pulse;
+                    }
+                    if ((mediaSoundIn -= dt) <= 0f)
+                    {
+                        mediaSoundIn = Random.Range(9f, 16f);
+                        Sfx.Soft(audioItem ? "piano" : "tap", transform.position, audioItem ? .2f : .14f, Random.Range(.9f, 1.12f));
+                    }
                 }
             }
             if (data != null && data.type == Tycoon.Service.Door) Tycoon.RevolvingDoor.Turn(this, dt);
