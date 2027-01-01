@@ -35,9 +35,10 @@ namespace Casino.Tycoon
                 line.RemoveAt(i);
             }
 
-            foreach (var guest in Waiting(sim))
+            foreach (var guest in sim.Inside)
             {
                 if (line.Count >= HallTuning.Line.Length) break;
+                if (guest.table != null || guest.pastime != null || guest.atBar || guest.Patient || atBar.Contains(guest) || sim.Kept(guest)) continue;
                 var body = floor.BodyOf(guest);
                 if (!body || body.StateName != "Enter" || line.Exists(x => x.guest == guest)) continue;
                 line.Add((guest, body));
