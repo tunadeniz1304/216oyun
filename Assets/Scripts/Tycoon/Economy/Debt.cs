@@ -249,8 +249,8 @@ namespace Casino.Tycoon
             loan.missedAt = G.Night;
             string score = l == Lender.Bank && Scored(DebtNumbers.Missed) ? $" Credit score {Data.score} of 100." : "";
             string who = l == Lender.Bank ? "the bank" : "Rıza";
-            report.notes.Add($"{MissedNote}: {who}, {loan.misses} of {DebtNumbers.Misses}."
-                + (loan.misses >= DebtNumbers.Misses ? " They come in the morning." : "") + score);
+            report.notes.Add($"{MissedNote}: {who}, {loan.misses} of {DebtNumbers.Misses} in a row."
+                + (loan.misses >= DebtNumbers.Misses ? " One last night, then game over." : "") + score);
         }
 
         /// Kredi notu değişir. false: zaten uçtaydı. Yeni not gece raporuna yazılır (#591).
