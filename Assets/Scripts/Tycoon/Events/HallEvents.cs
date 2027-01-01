@@ -440,7 +440,7 @@ namespace Casino.Tycoon
         public override Ico Icon => Ico.Bang;
         public override int MinTier => 2;
         public override float Seconds => 18f;
-        public override float Chance => .22f;
+        public override float Chance => .12f;
         public override bool Alone => false;
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
