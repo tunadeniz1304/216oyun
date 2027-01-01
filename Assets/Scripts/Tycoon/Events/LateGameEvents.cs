@@ -32,8 +32,8 @@ namespace Casino.Tycoon
     /// Gece ikili ikilem kartlarının (12.1–12.2) sayıları (#1287).
     public static class DualCrisisTuning
     {
-        public const int MinTier = 2, Cooldown = 10;
-        public const float Weight = .35f;
+        public const int MinTier = 2, Cooldown = 6;
+        public const float Weight = .48f;
 
         // 12.1 VIP masası veya arka kapı su baskını
         public const int VipReputation = 3, VipTrust = 2;

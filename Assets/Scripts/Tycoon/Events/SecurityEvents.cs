@@ -25,7 +25,7 @@ namespace Casino.Tycoon
         /// Zarla değil işaretle gelir.
         public override void Watch()
         {
-            if (Hidden?.Flagged.Count > 0) owner.Start(Id);
+            if (Hidden?.Flagged.Count > 0 && owner.Rested(Id, 3)) owner.Start(Id);
         }
 
         public override bool Place(Live e)

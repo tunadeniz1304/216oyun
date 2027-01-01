@@ -35,8 +35,10 @@ namespace Casino.Tycoon
         public const int GrandFeeStep = 50000, GrandCoverStep = 100, GrandVipsStep = 2, GrandReputationStep = 2, GrandHeatDropStep = 5;
         public const float GrandDemandStep = .1f;
 
-        // 2. mekân (kulüp) hedef ve gala sayıları
-        public const int MinTier = 2;
+        // 1. mekân (kahvehane) ve 2. mekân (kulüp) hedef ve gala sayıları
+        public const int MinTier = 1, ClubTier = 2;
+        public const int CoffeeFirstTarget = 800, CoffeeStepBase = 350, CoffeeStepGrow = 50;
+        public const int CoffeeFirstBonus = 250, CoffeeBonusStep = 100, CoffeeReputation = 2, CoffeeHeatDrop = 4;
         public const int ClubOpenNight = 35;
         public const int ClubFirstTarget = 3000, ClubStepBase = 1200, ClubStepGrow = 150;
         public const int ClubFirstBonus = 1200, ClubBonusStep = 300, ClubReputation = 2, ClubHeatDrop = 6;
@@ -47,11 +49,15 @@ namespace Casino.Tycoon
         public const int ClubGalaAppeal = 6, ClubGalaVips = 2, ClubGalaReputation = 4, ClubGalaHeatDrop = 6;
 
         public static int Target(int step) => Target(step, Tier);
-        public static int Target(int step, int tier) => tier < Tier
+        public static int Target(int step, int tier) => tier == 1
+            ? CoffeeFirstTarget + step * CoffeeStepBase + step * (step + 1) / 2 * CoffeeStepGrow
+            : tier < Tier
             ? ClubFirstTarget + step * ClubStepBase + step * (step + 1) / 2 * ClubStepGrow
             : FirstTarget + step * StepBase + step * (step + 1) / 2 * StepGrow;
         public static int Bonus(int step) => Bonus(step, Tier);
-        public static int Bonus(int step, int tier) => tier < Tier
+        public static int Bonus(int step, int tier) => tier == 1
+            ? CoffeeFirstBonus + step * CoffeeBonusStep
+            : tier < Tier
             ? ClubFirstBonus + step * ClubBonusStep
             : FirstBonus + step * BonusStep;
 
@@ -94,6 +100,8 @@ namespace Casino.Tycoon
             public int galaNight;
             public int clubStep;
             public int clubEarned;
+            public int coffeeStep;
+            public int coffeeEarned;
             public bool finalDone;
             public int galaPaid;
             /// Sıradaki kumarhane galası yarı fiyatına mı, tutulan gala büyük mü, kumarhanede kaç gala verildi? (#650)
@@ -158,7 +166,8 @@ namespace Casino.Tycoon
         int galaTier;
 
         int CurrentTier => G.Venue?.tier ?? 0;
-        public bool IsClub => CurrentTier == LateGoalNumbers.MinTier;
+        public bool IsCoffee => CurrentTier == 1;
+        public bool IsClub => CurrentTier == LateGoalNumbers.ClubTier;
 
         public bool Active
         {
@@ -169,20 +178,25 @@ namespace Casino.Tycoon
                 return goals != null ? goals.AllowsLateGoals(G.Venue.tier, G.Night) : G.Venue.tier >= LateGoalNumbers.Tier || G.Night >= LateGoalNumbers.ClubOpenNight;
             }
         }
-        public int Step => Data.step + Data.clubStep;
-        public int TierStep => IsClub ? Data.clubStep : Data.step;
-        public int Earned => IsClub ? Data.clubEarned : Data.earned;
+        public int Step => Data.step + Data.clubStep + Data.coffeeStep;
+        public int TierStep => IsCoffee ? Data.coffeeStep : IsClub ? Data.clubStep : Data.step;
+        public int Earned => IsCoffee ? Data.coffeeEarned : IsClub ? Data.clubEarned : Data.earned;
         public int Target => LateGoalNumbers.Target(TierStep, CurrentTier >= LateGoalNumbers.MinTier ? CurrentTier : LateGoalNumbers.Tier);
         public int Percent => Target > 0 ? Mathf.Clamp(Mathf.FloorToInt(100f * Earned / Target), 0, 99) : 0;
         public string Progress => $"{Lang.Money(Earned)} / {Lang.Money(Target)}";
         public Goal Current => Active ? GoalOf(TierStep, CurrentTier) : null;
-        public bool FinalActive => G.Venue != null && G.Venue.tier >= LateGoalNumbers.MinTier && G.Night >= LateGoalNumbers.OpenNight && G.Night <= Tuning.Nights && !Data.finalDone && !G.Core.endless;
+        public bool FinalActive => G.Venue != null && G.Venue.tier >= LateGoalNumbers.ClubTier && G.Night >= LateGoalNumbers.OpenNight && G.Night <= Tuning.Nights && !Data.finalDone && !G.Core.endless;
         public Goal FinalGoal => FinalActive ? FinalGoalOf(CurrentTier) : null;
         public string FinalProgress => $"{Mathf.Min(G.Night, Tuning.Nights)} / {Tuning.Nights}";
 
         public static Goal GoalOf(int step) => GoalOf(step, LateGoalNumbers.Tier);
 
-        public static Goal GoalOf(int step, int tier) => tier < LateGoalNumbers.Tier ? new()
+        public static Goal GoalOf(int step, int tier) => tier == 1 ? new()
+        {
+            tier = 1,
+            text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, 1))} profit",
+            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, 1))}, reputation +{LateGoalNumbers.CoffeeReputation}, Heat −{LateGoalNumbers.CoffeeHeatDrop}"
+        } : tier < LateGoalNumbers.Tier ? new()
         {
             key = $"club-late-{step + 1}",
             tier = LateGoalNumbers.MinTier,
@@ -225,7 +239,7 @@ namespace Casino.Tycoon
         int FullFeeOf(bool grand) => LateGoalNumbers.GalaFeeFor(TierForGala, grand, GalaLevel);
         int CoverOf(bool grand) => LateGoalNumbers.GalaCoverFor(TierForGala, grand, GalaLevel);
         int VipsOf(bool grand) => LateGoalNumbers.GalaVipsFor(TierForGala, grand, GalaLevel);
-        public bool CanShowGala => G.Venue != null && (G.Venue.tier >= LateGoalNumbers.Tier || G.Venue.tier >= LateGoalNumbers.MinTier && Active);
+        public bool CanShowGala => G.Venue != null && (G.Venue.tier >= LateGoalNumbers.Tier || G.Venue.tier >= LateGoalNumbers.ClubTier && Active);
         public int GalaFee => FeeOf(false);
         /// Büyük galanın yarı fiyatı yoktur, yarı fiyat yalnız ötekine geçer.
         public int FeeOf(bool grand)
@@ -383,13 +397,14 @@ namespace Casino.Tycoon
                 // gala ücreti kasadan ve gecenin kârından düşer, hedeften düşmez
                 if (report.GoalProfit > 0) RecordProfit(report.GoalProfit);
             }
-            if (G.Venue != null && G.Venue.tier >= LateGoalNumbers.MinTier && G.Night >= Tuning.Nights && !Data.finalDone && !G.Core.endless)
+            if (G.Venue != null && G.Venue.tier >= LateGoalNumbers.ClubTier && G.Night >= Tuning.Nights && !Data.finalDone && !G.Core.endless)
                 CompleteFinal(G.Venue.tier);
         }
 
         void RecordProfit(int amount)
         {
-            if (IsClub) Data.clubEarned += amount;
+            if (IsCoffee) Data.coffeeEarned += amount;
+            else if (IsClub) Data.clubEarned += amount;
             else Data.earned += amount;
             if (Earned >= Target) CompleteCurrent();
         }
@@ -398,10 +413,24 @@ namespace Casino.Tycoon
         {
             int tier = CurrentTier;
             var done = GoalOf(TierStep, tier);
-            if (tier < LateGoalNumbers.Tier)
+            if (tier == 1)
+            {
+                int step = Data.coffeeStep;
+                int bonus = LateGoalNumbers.Bonus(step, 1);
+                string why = $"Coffee house milestone {step + 1}";
+                Data.coffeeStep++;
+                Data.coffeeEarned = 0;
+                G.Add(Stat.Cash, bonus, why);
+                G.Add(Stat.Reputation, LateGoalNumbers.CoffeeReputation, why);
+                G.Add(Stat.Heat, -LateGoalNumbers.CoffeeHeatDrop, why);
+                G.Core.today.solved.Add("Goal: " + done.text);
+                Reached?.Invoke(done);
+                G.Find<Goals>()?.Announce(done);
+            }
+            else if (tier < LateGoalNumbers.Tier)
             {
                 int step = Data.clubStep;
-                int bonus = LateGoalNumbers.Bonus(step, LateGoalNumbers.MinTier);
+                int bonus = LateGoalNumbers.Bonus(step, LateGoalNumbers.ClubTier);
                 string why = ClubMilestoneReason(step);
                 Data.clubStep++;
                 Data.clubEarned = 0;
