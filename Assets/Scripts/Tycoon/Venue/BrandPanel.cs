@@ -120,7 +120,7 @@ namespace Casino.Tycoon
                     {
                         var tick = new Icon(Ico.Check, 16);
                         float lum = col.r * 0.299f + col.g * 0.587f + col.b * 0.114f;
-                        tick.style.color = lum > 0.62f ? new Color32(0x16, 0x1E, 0x28, 255) : Color.white;
+                        tick.style.color = lum > 0.62f ? (Color)new Color32(0x16, 0x1E, 0x28, 255) : Color.white;
                         ink.Add(tick);
                     }
                 }
