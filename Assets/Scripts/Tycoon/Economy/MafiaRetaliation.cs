@@ -7,9 +7,9 @@ namespace Casino.Tycoon
     /// Mafya misillemesi, çelik kepenk, zırhlı cam ve dış fedai kulübesi sayıları (#1262).
     public static class MafiaNumbers
     {
-        public static readonly int[] ArmoredGlassPrice = { 450, 1800, 6500 };
-        public static readonly int[] SteelShutterPrice = { 650, 2400, 8500 };
-        public static readonly int[] GuardBoothPrice = { 550, 2100, 7500 };
+        public static readonly int[] ArmoredGlassPrice = { 450, 1800, 3800 };
+        public static readonly int[] SteelShutterPrice = { 650, 2400, 4800 };
+        public static readonly int[] GuardBoothPrice = { 550, 2100, 4200 };
 
         public const int DriveByReputationLoss = 3;
         public const int DriveBySatisfactionLoss = 10;
@@ -81,6 +81,22 @@ namespace Casino.Tycoon
         {
             // Eski kayitlarda celik kepenk varken hak sayaci yoksa 1 hak taninir
             if (Data.steelShutter && Data.shutterHits <= 0) Data.shutterHits = 1;
+        }
+
+        public override void MovedIn()
+        {
+            // Mekan degisince koruma ekipmanlari ve mermi delikleri yeni mekana tasinmaz
+            Data.aftermathPending = false;
+            Data.bulletHoles = false;
+            Data.armoredGlass = false;
+            Data.steelShutter = false;
+            Data.guardBooth = false;
+            Data.shutterHits = 0;
+            DriveByActive = false;
+            ShutterClosed = false;
+            lightsCutByUs = false;
+            scheduledAt = -1f;
+            RefreshHud();
         }
 
         public void AddHostility(int amount)
