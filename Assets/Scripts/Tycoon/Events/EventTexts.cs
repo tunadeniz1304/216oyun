@@ -525,13 +525,13 @@ namespace Casino.Tycoon
                 Says("Word is your cash is running dry. I brought an old high roller who plays big and might turn your night around.",
                      "Heard the house is on thin ice. My friend plays for heavy stakes if you are bold enough to seat him.",
                      "A rough patch, boss. I know a big spender looking for action tonight, though he can hit hard too."),
-                Opt("welcome", "Let him play", "The high roller takes a seat and reaches for a thick stack of chips."),
-                Opt("refuse", "Too risky, turn away", "You decide the house cannot risk a big loss tonight and turn them away.")),
+                Opt("welcome", "Let him play", "Seats a high roller at an open table tonight. Big wins or big losses possible."),
+                Opt("refuse", "Too risky, turn away", "You turn them away safely with no effect.")),
             Card("13.4", "The smuggler offer", Speaker.Stranger,
                 Says("You look short on cash. Give me a quiet back-room table for {cost} upfront, and your debts vanish.",
                      "Need {cost} fast? Let my crew run a private table in the back, and we clear what you owe.",
                      "I have {cost} in cash and a way to wipe your debts clean. All I need is a quiet table."),
-                Opt("accept", "Take {cost}, give a table", "You take the cash and clear your debts. Police eyes turn your way, and clean guests stay away."),
+                Opt("accept", "Take {cost}, give a table", "Clears all debts and adds {cost}, but permanently raises heat and drives clean guests away."),
                 Opt("refuse", "Refuse the smuggler", "He smiles coldly and promises his men will scare guests off your door all week.")),
         };
 
