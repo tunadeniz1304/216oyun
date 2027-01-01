@@ -66,7 +66,7 @@
 .bar { height: 14px; justify-content: center; }
 .bar-line { height: 6px; border-radius: 3px; background-color: #CBD3DB; }
 .bar-fill { height: 6px; border-radius: 3px; background-color: #3FA46A; position: absolute; left: 0; }
-.sw { width: 36px; height: 36px; border-radius: 18px; border-width: 3px; border-color: #FFFFFF; margin: 0 5px 5px 0; }
+.sw { width: 36px; height: 36px; border-radius: 18px; border-width: 3px; border-color: #FFFFFF; margin: 0 5px 5px 0; align-items: center; justify-content: center; }
 .sw:hover { border-color: #B7C3CF; }
 .sw.on { border-color: #2E4257; }
 .opt { padding: 6px 11px; border-radius: 8px; background-color: #FAFBFC; border-width: 2px; border-color: #D8DFE6; margin: 0 5px 5px 0; font-size: 18px; color: #22303F; }
