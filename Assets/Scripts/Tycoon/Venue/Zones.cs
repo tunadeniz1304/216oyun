@@ -284,7 +284,7 @@ namespace Casino.Tycoon
             bool camera = d.type == "camera";
             float mood = Mood(d.type);
             string feel = d.type == "sofa" ? $"Mood +{mood:0.#}, Stay +{Mathf.RoundToInt((SofaStay - 1) * 100)}%." : mood > 0 ? $"Mood +{mood:0.#}." : "are happier.";
-            if (d.id == 0) return camera ? "Protects only what it sees. Press E to turn it." : "Guests at nearby tables: " + feel;
+            if (d.id == 0) return camera ? $"Protects only what it sees. Press {Keymap.Hint(KeyAct.RotateRight)} to turn it." : "Guests at nearby tables: " + feel;
             var reached = Reached(l, d);
             int tables = reached.Count(i => HouseEdge.Of(i.type) != null);
             string many = tables == 1 ? "1 table" : $"{tables} tables";

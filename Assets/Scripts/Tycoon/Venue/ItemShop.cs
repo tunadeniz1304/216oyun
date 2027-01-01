@@ -148,7 +148,7 @@ namespace Casino.Tycoon
         {
             if (d == null) return "";
             if (d.type == "sofa") return $"Mood +{Zones.Mood(d.type):0.#}, Stay +{Mathf.RoundToInt((Zones.SofaStay - 1) * 100)}%";
-            if (Zones.Mood(d.type) > 0) return $"Mood +{Zones.Mood(d.type):0.#} ({Meters(d.type)})";
+            if (Zones.Mood(d.type) > 0) return Zones.Radius(d.type) > 0 ? $"Mood +{Zones.Mood(d.type):0.#} ({Meters(d.type)})" : $"Mood +{Zones.Mood(d.type):0.#}";
             if (ItemStats.Enjoyed(d.type) is { } enjoy) return $"Mood +{enjoy}";
             if (VenueStats.IsDecor(d)) return "Style + (VIPs)";
             return "";
