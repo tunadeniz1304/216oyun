@@ -114,6 +114,20 @@ namespace Casino.Tests
         }
 
         [Test]
+        public void Losing_duel_cuts_3x_tribute_once_without_tripling_venue_factor()
+        {
+            var bt = new BossTribute();
+            var g = Make.Day(bt);
+            float cashBefore = g.Cash;
+
+            bt.ApplyResult(BossDuelResult.Lost);
+
+            Assert.AreEqual(cashBefore - bt.BaseProtection * 3, g.Cash);
+            Assert.IsFalse(BossTribute.IsTripled(g));
+            Assert.AreEqual(1f, BossTribute.Factor(g));
+        }
+
+        [Test]
         public void BossTribute_buttons_are_at_least_32_pixels_at_720p_and_offer_is_out_of_right_flow()
         {
             string uss = File.ReadAllText(Path.Combine(Application.dataPath, "Resources/UI/Tycoon/BossTribute.uss"));
