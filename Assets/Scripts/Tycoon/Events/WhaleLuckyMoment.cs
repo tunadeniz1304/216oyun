@@ -89,6 +89,8 @@ namespace Casino.Tycoon
             if (dropLabel != null) dropLabel.text = "Spinning…";
         }
 
+        int lastTenths = -1;
+
         void Update()
         {
             if (sys == null) return;
@@ -107,7 +109,12 @@ namespace Casino.Tycoon
             if (phase == Phase.Ready)
             {
                 float left = Mathf.Max(0, AutoDropSeconds - timer);
-                sub.text = $"Auto-drop in {left:0.0}s";
+                int tenths = Mathf.RoundToInt(left * 10f);
+                if (tenths != lastTenths)
+                {
+                    lastTenths = tenths;
+                    sub.text = $"Auto-drop in {tenths / 10f:0.0}s";
+                }
                 wheelPos = Mathf.Repeat(wheelPos + dt * .45f, 1f);
                 PlaceBall(wheelPos);
                 if (timer >= AutoDropSeconds) Drop();
