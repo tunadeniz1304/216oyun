@@ -10,10 +10,15 @@ namespace Casino
         static Material[] mats;
         static Material Load(string n) => Resources.Load<Material>("Mats/" + n);
         public static Material Of(Sub s) { if (mats == null || !mats[0]) { mats = new Material[Names.Length]; for (int i = 0; i < mats.Length; i++) { mats[i] = Object.Instantiate(Load(Names[i])); mats[i].enableInstancing = true; } Relabel(); } return mats[(int)s]; }
+        static Texture2D currentPrintsTex;
         /// Salondaki basılı yazılar (masa örtüsü, tabela, afiş) dile göre değişir: Prints.png Türkçe, aynı yerleşimli PrintsEN.png İngilizce.
         public static void Relabel()
         {
-            if (mats == null) return; var t = Resources.Load<Texture2D>(Lang.English ? "Tex/PrintsEN" : "Tex/Prints"); foreach (var s in new[] { Sub.Print, Sub.Screen }) if (mats[(int)s]) mats[(int)s].SetTexture("_BaseMap", t);
+            if (mats == null) return;
+            var t = Resources.Load<Texture2D>(Lang.English ? "Tex/PrintsEN" : "Tex/Prints");
+            foreach (var s in new[] { Sub.Print, Sub.Screen }) if (mats[(int)s]) mats[(int)s].SetTexture("_BaseMap", t);
+            if (currentPrintsTex && currentPrintsTex != t) Resources.UnloadAsset(currentPrintsTex);
+            currentPrintsTex = t;
         }
         public static Material Overlay => overlay ? overlay : overlay = Load("Overlay");
         static Material overlay;
