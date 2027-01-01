@@ -529,7 +529,7 @@ Güven yüksekse büyük bahisçiler ve balinalar gelir. Güven düşükse hilec
 
 ### Tekrar eden karakterler
 
-Olay örgüsü yok ama dünyayı canlı tutan, olaylarda tekrar tekrar karşılaşılan bir avuç karakter var. Her birinin bir portresi (2–3 yüz ifadesi) ve oyuncuyla bir ilişki değeri bulunur.
+Olay örgüsü yok ama dünyayı canlı tutan, olaylarda tekrar tekrar karşılaşılan bir avuç karakter var. Her birinin kendi 3D modelinden alınan bir portresi bulunur; Komiser Haydar ile olan ilişki değeri ise rüşvet ve baskınlarda takip edilir.
 
 | Karakter | Rolü | Hangi olaylarda görünür |
 | --- | --- | --- |

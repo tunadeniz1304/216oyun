@@ -37,6 +37,32 @@ namespace Casino.Tests
             for (int tier = 2; tier <= 3; tier++) Assert.Less(StaffEventTuning.ByTier(DebtNumbers.Dirty, tier), PoliceNumbers.Bribe(tier, 0), $"{tier}. mekân");
         }
 
+        [Test] public void Dirty_money_matches_kararlar()
+        {
+            Assert.AreEqual(1500, StaffEventTuning.ByTier(DebtNumbers.Dirty, 2));
+            Assert.AreEqual(5900, StaffEventTuning.ByTier(DebtNumbers.Dirty, 3));
+        }
+
+        [Test] public void Menu_hall_uses_latest_save_venue()
+        {
+            Assert.IsNull(GameRunner.MenuHall(new SlotInfo[0]));
+            var backRoom = new LayoutData();
+            var slot = new SlotInfo
+            {
+                slot = 1,
+                file = new SaveFile
+                {
+                    version = 1,
+                    core = new CoreData
+                    {
+                        autoSavedAt = "2027-01-01 10:00",
+                        venue = new VenueData { tier = 1, name = "Back room", hall = backRoom }
+                    }
+                }
+            };
+            Assert.AreSame(backRoom, GameRunner.MenuHall(new[] { slot }));
+        }
+
         // ---------- 4.3 soygun ----------
         [TestCase(1, 2000, 600)] [TestCase(1, 50000, 2500)] [TestCase(2, 100000, 12500)] [TestCase(3, 60000, 18000)] [TestCase(3, 400000, 57000)]
         public void A_robber_can_only_carry_so_much(int tier, int cash, int loss)
