@@ -88,11 +88,11 @@ namespace Casino.Tycoon
                 .Where(e => !(e.mod == Mod.Comfort && Value(p, e.mod, e.value) <= 0))
                 .Select(e => e.mod == Mod.Comfort ? e.tag + " +" + Value(p, e.mod, e.value) : e.tag + " " + Percent(Value(p, e.mod, e.value))));
 
-        public string Forecast(Poster p, NightPlan? baseline = null)
+        public string Forecast(Poster p, NightPlan baseline = null)
         {
             var shift = G.Find<NightShift>();
-            var (a, b) = p == Poster.None && baseline.HasValue
-                ? (baseline.Value, baseline.Value)
+            var (a, b) = p == Poster.None && baseline != null
+                ? (baseline, baseline)
                 : shift.Compare(ref Data.tonight, Poster.None, p);
             if (a.Total != b.Total) return $"About {b.Total} guests instead of {a.Total}";
             if (p != Poster.None && a.capacity > 0 && a.guests == a.capacity) return "Your room is full either way";
