@@ -178,7 +178,7 @@ namespace Casino.Tests
             events.Pick("vip");
             events.Continue();
             Assert.Greater(g.Get(Stat.Reputation), rep0);
-            Assert.Less(g.Cash, cash0);
+            Assert.AreEqual(cash0 - two.Cost("vip"), g.Cash, "bedel bir kez kesilir (#1365)");
 
             // 12.2 police: ısı düşer ama hırsız nakit çalar
             float heat0 = g.Get(Stat.Heat);
@@ -187,7 +187,7 @@ namespace Casino.Tests
             events.Pick("police");
             events.Continue();
             Assert.Less(g.Get(Stat.Heat), heat0);
-            Assert.Less(g.Cash, cash1);
+            Assert.AreEqual(cash1 - raid.Cost("police"), g.Cash, "bedel bir kez kesilir (#1365)");
         }
     }
 }

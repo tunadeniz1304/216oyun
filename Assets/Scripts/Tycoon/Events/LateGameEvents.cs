@@ -326,6 +326,7 @@ namespace Casino.Tycoon
         public override Urgency Urgency => Urgency.Urgent;
 
         int Tier => G.Venue?.tier ?? 2;
+        /// Cost'ta yazılan para kart cevaplanınca kesilir (Events.Pick), Choose bir daha kesmez.
         int BackdoorCost => StaffEventTuning.ByTier(DualCrisisTuning.BackdoorLoss, Tier);
         int FloorGain => StaffEventTuning.ByTier(DualCrisisTuning.FloorCash, Tier);
 
@@ -340,8 +341,7 @@ namespace Casino.Tycoon
             ? new[]
             {
                 Change(Stat.Reputation, DualCrisisTuning.VipReputation),
-                Change(Stat.Trust, DualCrisisTuning.VipTrust),
-                Change(Stat.Cash, -BackdoorCost)
+                Change(Stat.Trust, DualCrisisTuning.VipTrust)
             }
             : new[]
             {
@@ -356,7 +356,6 @@ namespace Casino.Tycoon
             {
                 G.Add(Stat.Reputation, DualCrisisTuning.VipReputation, Text.title);
                 G.Add(Stat.Trust, DualCrisisTuning.VipTrust, Text.title);
-                G.Add(Stat.Cash, -BackdoorCost, Text.title);
             }
             else
             {
@@ -391,8 +390,7 @@ namespace Casino.Tycoon
         public override StatChange[] Effects(string key) => key == "police"
             ? new[]
             {
-                Change(Stat.Heat, DualCrisisTuning.PoliceHeat),
-                Change(Stat.Cash, -Stolen)
+                Change(Stat.Heat, DualCrisisTuning.PoliceHeat)
             }
             : new[]
             {
@@ -403,11 +401,7 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
-            if (key == "police")
-            {
-                G.Add(Stat.Heat, DualCrisisTuning.PoliceHeat, Text.title);
-                G.Add(Stat.Cash, -Stolen, Text.title);
-            }
+            if (key == "police") G.Add(Stat.Heat, DualCrisisTuning.PoliceHeat, Text.title);
             else
             {
                 G.Add(Stat.Trust, DualCrisisTuning.CatchTrust, Text.title);

@@ -213,8 +213,8 @@ namespace Casino.Tests
             Prepare("7.1", cash: 1300);
             events.Open("7.1");
             var bargain = events.Card.choices.Single(c => c.key == "haggle");
-            Assert.AreEqual(-2000, bargain.effects.Single().amount);
-            StringAssert.Contains("$6,000", bargain.failNote);
+            Assert.AreEqual(-DebtNumbers.Protection[2] / 2, bargain.effects.Single().amount);
+            StringAssert.Contains(Lang.Money(DebtNumbers.Protection[2] * 3 / 2), bargain.failNote);
             StringAssert.Contains("Your cash would go below zero", bargain.failNote);
         }
 
@@ -250,7 +250,7 @@ namespace Casino.Tests
             Assert.IsTrue(events.Open("7.1"));
             var bargain = events.Card.choices.Single(c => c.key == "haggle");
             StringAssert.Contains("If it fails:", EventView.ChoiceTip(bargain, false));
-            StringAssert.Contains("$6,000", EventView.ChoiceTip(bargain, false));
+            StringAssert.Contains(Lang.Money(DebtNumbers.Protection[2] * 3 / 2), EventView.ChoiceTip(bargain, false));
             StringAssert.Contains("If time runs out", EventView.ChoiceTip(events.TimeoutChoice, true));
         }
 

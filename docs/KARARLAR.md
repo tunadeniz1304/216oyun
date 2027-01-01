@@ -91,7 +91,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 
 - İlk 3 gece baskın gelmez.
 - **Şans gece içinde ısıyla değişir** (#1161): zar gecede bir kere atılır ve gece boyunca göstergedeki güncel şansla karşılaştırılır. Isıyı düşüren (Haydar, sakin saat) polisi gerçekten vazgeçirir, ısıyı yükselten aynı gece baskın getirebilir. Yola çıkmış araba da ısı düşerse geçip gider. Eskiden yalnız gece başındaki ısı sayılıyordu.
-- Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.800, $8.100, $40.500) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $600, $2.700, $13.500; 80'den sonra $900, $4.050, $20.250; #652, #1162). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
+- Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.800, $8.100, $24.000) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $600, $2.700, $8.000; 80'den sonra $900, $4.050, $12.000; #652, #1162, #1364). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
 - **Haksız oyunun bedeli** (#652): 2. mekândan itibaren, o gece oynanan ellerin ortalama kasa payı %10'u geçerse gece sonunda her puanı 2. mekânda 0,3 ısı getirip 0,25 itibar götürür, kumarhanede 0,5 ısı getirip 1 itibar götürür. Rapor nedenini yazar. Hiçbir oyunun ilk ayarı bu sınırı geçmez. Kulübün kiraladığı masa (#938) bu ortalamaya girmez.
 - Kasa payı salona fazla geldiği gece rapor en çok kızdıran tek oyunun adını yazar: "Guests found Street craps too harsh." (#1130) Kulübün kiraladığı masa sayılmaz.
 - Rüşvet tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
@@ -229,7 +229,7 @@ Sayılar öneridir, oynadıkça değişebilir.
 
 ## Isı, taşınma ve olay bedelleri (#742)
 Sayılar öneridir, oynadıkça değişebilir.
-- **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
+- **7.3 kara para:** kulüpte $1.500, kumarhanede $3.500 (#1364): gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
 - **Taşınırken uyarı:** şehir haritasında Buy düğmesinin altında taşınınca kalacak para ve oradaki baskın rüşveti yazar. Taşınmayı engellemez.
 - **9.6 otel servisi:** gecelik $150 taban ve servisin getirdiği turist başına $15. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
 - **10.1 ve 10.3:** gümüş çerçeve mekâna göre $150+, $290, $1.400 (#1335); eski kâğıt $450, $2.200, $10.000 (#1234).
@@ -868,7 +868,7 @@ Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.9
 
 ## Olay yuvaları ve olayların dünyayla uyumu (#1365, 1 Ocak 2027)
 - **Yalnız gece açılan kartlar da yuva açar.** Gündüz planı bu kartlara yalnız gündüzden belli olanı sorar (`MayHappen`: mekân, oda, personel, kasa), müşteri ve saat şartına gece bakılır. Eskiden hep "olmaz" deniyordu, bu kartlar ancak başka kartın yerine gelebiliyordu.
-- **12.1 ve 12.2** öteki kartlar kadar sık gelir (ağırlık 1,1). 12.1 için çalışan VIP odası ve içinde açık masa, 12.2 için kasa bankosu gerekir.
+- **12.1 ve 12.2** yalnız anlattıkları yer varsa gelir: 12.1 için çalışan VIP odası ve içinde açık masa, 12.2 için kasa bankosu. Şart tutunca öteki kartlarla aynı payda seçilirler (ağırlık 1,1). Yazan bedel bir kez kesilir, eskiden iki kez kesiliyordu.
 - **45. gece küçük bayramdır** (9.4), 20. gece gibi. 30 ve 60 büyük bayramdır.
 - **13.1 denizci** 40. geceye kadar yağmurlu gecelerde gelebilir (eskiden 14), iyiliği oyun bitmeden döner.
 - **8.9 rakip ortaklığı:** konuşan, ayakta kalan rakiplerden en çok kazananın patronudur. Ortaklık için en az iki rakip gerekir.

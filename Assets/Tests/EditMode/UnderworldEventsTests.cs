@@ -88,7 +88,7 @@ namespace Casino.Tests
             Assert.AreEqual("7.2", events.Card.what.Id); Assert.AreEqual(Busy, Choice("bouncer").why);
         }
 
-        [TestCase(1, 180)] [TestCase(2, 800)] [TestCase(3, 4000)]
+        [TestCase(1, 180)] [TestCase(2, 800)] [TestCase(3, 2200)]
         public void The_gang_asks_more_of_a_bigger_house(int tier, int price)
         {
             Open(tier);
@@ -295,7 +295,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, Weight(10)); Assert.AreEqual(1, Weight(50)); Assert.AreEqual(.5f, Weight(90));
         }
 
-        [TestCase(2, 2200)] [TestCase(3, 10000)]
+        [TestCase(2, 1500)] [TestCase(3, 3500)]
         public void Taking_it_pays_and_hurts(int tier, int money)
         {
             Open(tier);
