@@ -128,9 +128,9 @@ namespace Casino.Tycoon
             }
         }
 
-        static readonly ConcurrentQueue<(string path, string backup, string json)> writeQueue = new();
-        static readonly AutoResetEvent writeSignal = new(false);
-        static readonly ManualResetEventSlim writeIdle = new(true);
+        static readonly object writeLock = new();
+        static readonly Queue<(string path, string backup, string json)> writeQueue = new();
+        static bool writeBusy;
         static Thread writeThread;
 
         static Saves() { Application.quitting += FlushPendingWrites; }
@@ -146,19 +146,30 @@ namespace Casino.Tycoon
         {
             while (true)
             {
-                while (writeQueue.TryDequeue(out var job))
-                    WriteJsonToDisk(job.path, job.backup, job.json);
-                writeIdle.Set();
-                writeSignal.WaitOne();
+                (string path, string backup, string json) job;
+                lock (writeLock)
+                {
+                    while (writeQueue.Count == 0)
+                    {
+                        writeBusy = false;
+                        Monitor.PulseAll(writeLock);
+                        Monitor.Wait(writeLock);
+                    }
+                    writeBusy = true;
+                    job = writeQueue.Dequeue();
+                }
+                WriteJsonToDisk(job.path, job.backup, job.json);
             }
         }
 
         /// Arka plan kayıt kuyruğundaki tüm bekleyen yazma işlerinin bitmesini bekler.
         public static void FlushPendingWrites()
         {
-            if (writeThread == null) return;
-            writeSignal.Set();
-            writeIdle.Wait();
+            lock (writeLock)
+            {
+                while (writeQueue.Count > 0 || writeBusy)
+                    Monitor.Wait(writeLock);
+            }
         }
 
         static void EnqueueWrite(string path, string backup, SaveFile f)
@@ -171,10 +182,12 @@ namespace Casino.Tycoon
                 WriteJsonToDisk(path, backup, json);
                 return;
             }
-            EnsureWriter();
-            writeIdle.Reset();
-            writeQueue.Enqueue((path, backup, json));
-            writeSignal.Set();
+            lock (writeLock)
+            {
+                EnsureWriter();
+                writeQueue.Enqueue((path, backup, json));
+                Monitor.PulseAll(writeLock);
+            }
         }
 
         static bool WriteJsonToDisk(string path, string backup, string json)
