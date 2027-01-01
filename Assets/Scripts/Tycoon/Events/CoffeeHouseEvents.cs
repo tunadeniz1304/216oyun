@@ -6,10 +6,10 @@ namespace Casino.Tycoon
     public static class CoffeeHouseTuning
     {
         // 10.1 duvardan çıkan fotoğraf
-        public const int HangReputation = 1, KeepTrust = 2;
-        public static readonly int[] FrameMoney = { 60, 290, 1400 };   // mekâna göre (#742, #1234): hikâye geç gelirse de gecelik kâra göre aynı kalsın
+        public const int HangReputation = 1, KeepTrust = 1;
+        public static readonly int[] FrameMoney = { 150, 550, 2000 };   // mekâna göre (#742, #1234): hikâye geç gelirse de gecelik kâra göre aynı kalsın
         // 10.2 fotoğraftaki adam; oynarsa 6.1'in sayıları
-        public const int Chair = 60, ChairTrust = 4, ListenTrust = 1;
+        public const int Chair = 180, ChairTrust = 2, ListenTrust = 1;
         // 10.3 kahvehanenin kâğıdı. Etkisi oyun sonuna kadar sürer: esnaf ilk mekânda müşterinin üçte biridir, toplam %5 artar
         public static readonly int[] Paper = { 450, 2200, 10000 };      // mekâna göre (#742, #1234)
         public const float Locals = 1.15f;
@@ -75,7 +75,7 @@ namespace Casino.Tycoon
         /// Fotoğrafa ne yapıldığını bilir.
         public const string HiredIntro = " Now I serve tea here again.";
         public const string AwayIntro = " Now I serve tea at your old place.";
-        public const string FiredIntro = " I miss serving tea here since you let me go.";
+        public const string FiredIntro = " I miss serving tea since you let me go.";
         public override string Intro(int times) =>
             Text.intros[House.Data.photo switch { "hang" => 1, "keep" => 2, _ => 0 }] +
             (Memory?.Hired == true ? HiredIntro : Away ? AwayIntro : Memory?.Fired == true ? FiredIntro : "");

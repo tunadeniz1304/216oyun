@@ -386,7 +386,7 @@ namespace Casino.Tycoon
 
         public override StatChange[] Effects(string key) => key switch
         {
-            "host" => new[] { Change(Stat.Reputation, 3) },
+            "host" => new[] { Change(Stat.Reputation, 5), Change(Stat.Trust, 2) },
             "vip" => new[] { Change(Stat.Reputation, 2), Change(Stat.Trust, 1) },
             _ => None
         };
@@ -399,7 +399,8 @@ namespace Casino.Tycoon
             if (key == "host")
             {
                 City.Data.gala = G.Night;
-                G.Add(Stat.Reputation, 3, Text.title);
+                G.Add(Stat.Reputation, 5, Text.title);
+                G.Add(Stat.Trust, 2, Text.title);
             }
             else if (key == "vip")
             {

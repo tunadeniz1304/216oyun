@@ -198,9 +198,21 @@ namespace Casino.Tests
             Start();
             g.Count("fights");
             Accept(Kind.NoFight, 1);
+            Sim.Plan.tables.Single().hands = 1;
             Assert.AreEqual("On track", order.Progress);
             g.Count("fights");
             g.CloseEarly();
+            Assert.IsEmpty(g.Report.good);
+        }
+
+        [TestCase(Kind.NoFight)]
+        [TestCase(Kind.AllPaid)]
+        public void Clean_orders_require_at_least_one_hand_played(Kind kind)
+        {
+            Start();
+            Accept(kind, 1);
+            g.CloseEarly();
+            Assert.IsFalse(order.Data.paid);
             Assert.IsEmpty(g.Report.good);
         }
 

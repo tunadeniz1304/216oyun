@@ -262,9 +262,9 @@ namespace Casino
             const float cold = .62f;
             float fx = line.xMax - cold / 2;
             k.Box(V(fx, .9f, mz), V(cold - .02f, 1.8f, d), Pal.Steel, .02f);
-            k.Box(V(fx, 1.23f, line.yMax + .008f), V(cold - .08f, 1.02f, .02f), Pal.SteelBright, .01f);
-            k.Box(V(fx, .38f, line.yMax + .008f), V(cold - .08f, .6f, .02f), Pal.SteelBright, .01f);
-            foreach (float y in new[] { 1f, .5f }) k.Rod(V(fx - cold / 2 + .12f, y - .1f, line.yMax + .04f), V(fx - cold / 2 + .12f, y + .16f, line.yMax + .04f), .014f, Pal.SteelDark, 8);
+            k.Box(V(fx, 1.23f, line.yMin - .008f), V(cold - .08f, 1.02f, .02f), Pal.SteelBright, .01f);
+            k.Box(V(fx, .38f, line.yMin - .008f), V(cold - .08f, .6f, .02f), Pal.SteelBright, .01f);
+            foreach (float y in new[] { 1f, .5f }) k.Rod(V(fx - cold / 2 + .12f, y - .1f, line.yMin - .04f), V(fx - cold / 2 + .12f, y + .16f, line.yMin - .04f), .014f, Pal.SteelDark, 8);
             // ocak
             float a = x0, w = line.xMax - cold - .02f - a, c = a + w / 2;
             k.Box(V(c, .05f, mz - .02f), V(w - .04f, .1f, d - .1f), Pal.Charcoal, .01f);
@@ -274,12 +274,12 @@ namespace Casino
             for (int i = 0; i < doors; i++)
             {
                 float x = a + (i + .5f) * w / doors;
-                k.Box(V(x, .45f, line.yMax + .006f), V(w / doors - .1f, .5f, .02f), Pal.Charcoal, .01f);
-                k.Rod(V(x - .16f, .73f, line.yMax + .035f), V(x + .16f, .73f, line.yMax + .035f), .012f, Pal.SteelBright, 8);
+                k.Box(V(x, .45f, line.yMin - .006f), V(w / doors - .1f, .5f, .02f), Pal.Charcoal, .01f);
+                k.Rod(V(x - .16f, .73f, line.yMin - .035f), V(x + .16f, .73f, line.yMin - .035f), .012f, Pal.SteelBright, 8);
                 for (int e = -1; e <= 1; e += 2)
                 {
                     k.Cylinder(V(x + e * .15f, .905f, mz), .1f, .014f, Pal.Iron, 16, .003f);
-                    k.Rod(V(x + e * .15f, .81f, line.yMax + .01f), V(x + e * .15f, .81f, line.yMax + .035f), .02f, Pal.Black, 10);
+                    k.Rod(V(x + e * .15f, .81f, line.yMin - .01f), V(x + e * .15f, .81f, line.yMin - .035f), .02f, Pal.Black, 10);
                 }
             }
             // tencere, tava ve altındaki ateş

@@ -57,7 +57,7 @@ namespace Casino.Tycoon
             Titled(new() { key = NumberOne, tier = 3, text = "Be number one in the city" }, "King of the Harbor"),
             new() { key = StayFirst, tier = 3, after = NumberOne, text = $"Stay first for {GoalNumbers.FirstNights} nights", reward = "a gold cup on your wall", trophy = Trophies.Cup },
             new() { key = ThreeWhales, tier = 3, after = FirstWhale, text = $"Host {GoalNumbers.Whales} whales", reward = "a gold whale on your wall", trophy = Trophies.Whale },
-            new() { key = EveryRoom, tier = 3, text = "All rooms but dining, kitchen and terrace", reward = "a gold key on your wall", trophy = Trophies.Key },
+            new() { key = EveryRoom, tier = 3, text = "All rooms but restaurant, kitchen and terrace", reward = "a gold key on your wall", trophy = Trophies.Key },
         };
 
         /// Haritada yazan cümlenin aynısı.
@@ -129,6 +129,7 @@ namespace Casino.Tycoon
         public bool AllowsLateGoals(int tier, int night)
         {
             if (tier < LateGoalNumbers.MinTier) return false;
+            if (tier == 1) return IsDone(VenueDefs.FirstRenovation) && IsDone(VenueDefs.SecondTable);
             if (tier < LateGoalNumbers.Tier) return IsDone(VenueDefs.FiveQuietNights) || night >= LateGoalNumbers.ClubOpenNight || Open.Count == 0;
             return night >= LateGoalNumbers.OpenNight || G.Venue is { moved: > 0 } here && here.tier == tier && night >= here.moved + LateGoalNumbers.SettleNights || IsDone(NumberOne) || Open.Count == 0;
         }

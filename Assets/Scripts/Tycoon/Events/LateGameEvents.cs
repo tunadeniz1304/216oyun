@@ -32,8 +32,8 @@ namespace Casino.Tycoon
     /// Gece ikili ikilem kartlarının (12.1–12.2) sayıları (#1287).
     public static class DualCrisisTuning
     {
-        public const int MinTier = 2, Cooldown = 10;
-        public const float Weight = .35f;
+        public const int MinTier = 2, Cooldown = 6;
+        public const float Weight = .48f;
 
         // 12.1 VIP masası veya arka kapı su baskını
         public const int VipReputation = 3, VipTrust = 2;
@@ -330,7 +330,6 @@ namespace Casino.Tycoon
         int FloorGain => StaffEventTuning.ByTier(DualCrisisTuning.FloorCash, Tier);
 
         public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
-        public override bool OnCredit(string key) => true;
 
         public override StatChange[] Effects(string key) => key == "vip"
             ? new[]
@@ -378,7 +377,6 @@ namespace Casino.Tycoon
         int Stolen => StaffEventTuning.ByTier(DualCrisisTuning.ThiefLoss, Tier);
 
         public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
-        public override bool OnCredit(string key) => true;
 
         public override StatChange[] Effects(string key) => key == "police"
             ? new[]
