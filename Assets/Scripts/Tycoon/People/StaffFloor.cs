@@ -144,34 +144,39 @@ namespace Casino.Tycoon
             Sync(true);
         }
 
+        static readonly HashSet<Worker> employedSet = new();
         /// Her çalışana bir beden, işten çıkana çıkış. inside: kapıdan yürümeden yerinde belirir.
         public static void Sync(bool inside = false)
         {
             var s = S;
             if (s == null || Game.I.Venue == null || WentHome) return;
 
+            employedSet.Clear();
+            foreach (var w in s.All) employedSet.Add(w);
+            if (StarNight.Star is { } star) employedSet.Add(star);
+
             present.Clear();
             foreach (var a in C.all)
             {
                 if (a.worker == null || a.wantsOut) continue;
-                if (Has(s, a.worker)) present.Add(a.worker);
+                if (employedSet.Contains(a.worker)) present.Add(a.worker);
                 else { errands.Remove(a); drinks.Remove(a); DropTreat(a); a.SendOut(); }
             }
 
             // yer değiştirenler koltuklarını önce bıraksın, yenisi boş bulsun
             foreach (var a in C.all)
             {
-                if (!Employed(s, a) || Busy(a) || a.seat == null || a.seat == SeatFor(s, a)) continue;
+                if (a.worker == null || a.wantsOut || !employedSet.Contains(a.worker) || Busy(a) || a.seat == null || a.seat == SeatFor(s, a)) continue;
                 a.seat.user = null;
                 a.LoseSeat();
             }
 
             foreach (var w in s.All) if (!present.Contains(w)) Spawn(s, w, inside);
-            if (StarNight.Star is { } star && !present.Contains(star)) Spawn(s, star, inside);
+            if (star != null && !present.Contains(star)) Spawn(s, star, inside);
 
             foreach (var a in C.all)
             {
-                if (!Employed(s, a) || Busy(a) || a.seat != null) continue;
+                if (a.worker == null || a.wantsOut || !employedSet.Contains(a.worker) || Busy(a) || a.seat != null) continue;
                 var seat = SeatFor(s, a);
                 if (seat != null && !seat.user && a.StateName is "Think" or "Walk") a.Halt(Act.Idle, 0); // hemen yerine gitsin
             }

@@ -187,9 +187,12 @@ namespace Casino.Tycoon
             foreach (var x in events)
                 if (x is InstantEvent what) what.Watch();
 
-            foreach (var e in lives.ToArray())
+            liveScratch.Clear();
+            liveScratch.AddRange(lives);
+            foreach (var e in liveScratch)
                 if (lives.Contains(e)) TickLive(e, dt);
         }
+        readonly List<Live> liveScratch = new();
 
         void TickLive(Live e, float dt)
         {

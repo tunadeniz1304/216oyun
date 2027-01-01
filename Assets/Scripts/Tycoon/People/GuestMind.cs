@@ -199,12 +199,17 @@ namespace Casino.Tycoon
             a.brain = x => { if (!Corner(x, g)) usual(x); };
         }
 
+        readonly List<Guest> dueScratch = new();
         public override void Tick(float dt)
         {
             if (Hidden) return;
             Sulk();
             if (due.Count == 0) return;
-            foreach (var g in due.Where(d => G.Clock >= d.Value && d.Key.nature.habit is Habit.Tea or Habit.Door).Select(d => d.Key).ToList()) Show(g);
+            dueScratch.Clear();
+            foreach (var kv in due)
+                if (G.Clock >= kv.Value && kv.Key.nature.habit is Habit.Tea or Habit.Door)
+                    dueScratch.Add(kv.Key);
+            foreach (var g in dueScratch) Show(g);
         }
 
         /// Mutsuz müşteri arada başını sallayıp kımıldar; sesi PeopleSounds'tan gelir. Zaten homurdanan alışkanlığını sürdürür, iki kez yapmaz.

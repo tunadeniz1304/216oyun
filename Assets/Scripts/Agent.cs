@@ -17,7 +17,8 @@ namespace Casino
         public void Duck(float seconds) { duckFor = Mathf.Max(duckFor, seconds); if (body) body.duck = true; }
         static Crowd C => Crowd.I; static NavGrid Nav => World.I.nav;
         public bool Seated => st == St.Use && seat != null && (seat.spec.height > .1f || seat.spec.kind == SeatKind.Table); public bool Using => st == St.Use && seat != null; public Vector2 Pos => pos;
-        public string StateName => st.ToString();
+        static readonly string[] StateNames = { "Enter", "Think", "Walk", "SitDown", "Use", "StandUp", "Leave", "Exit" };
+        public string StateName => StateNames[(int)st];
         internal System.Action<Agent> floorMind;
         internal bool WaitingOnFloor => st == St.Think && body.act is Act.Idle or Act.Look;
         public bool WatchingTable { get; internal set; }
@@ -36,8 +37,8 @@ namespace Casino
         }
 
         /// Kaldırımdan gelen müşteri: at'te belirir (bir anda değil, büyüyerek), önce to'ya yürür, sonra kapıdan girer. first: to'dan önce basacağı yerler (arabadan inen, #922).
-        public void ComeFrom(Vector2 at, Vector2 to, List<Vector2> first = null) { pos = at; via = to; grow = .05f; Spread(); if (first != null) { pos = at; road = first; } Apply(0); transform.localScale = Vector3.one * grow; }
-        Vector2? via; List<Vector2> road; float grow = 1;
+        public void ComeFrom(Vector2 at, Vector2 to, List<Vector2> first = null) { pos = at; via = to; grow = .05f; lastScale = -1f; Spread(); if (first != null) { pos = at; road = first; } Apply(0); transform.localScale = Vector3.one * grow; }
+        Vector2? via; List<Vector2> road; float grow = 1, lastScale = -1f; Seat lastSeat; Vector2 lastSeatPos;
 
         /// Oyun açılırken yürümeden doğrudan yerine geçer.
         public void StartAt(Seat s) { seat = s; s.user = this; SetUseAct(); st = St.Use; timer = role == Role.Guest ? Random.Range(6f, 40f) : float.MaxValue; cheer = Random.Range(6f, 20f); transform.position = s.Pos; pos = new Vector2(s.Pos.x, s.Pos.z); if (C) C.Moved(this); }
@@ -49,7 +50,11 @@ namespace Casino
         public void Step(float dt)
         {
             if (unborn && !Born(dt)) return;
-            grow = Mathf.MoveTowards(grow, 1, dt * 3); transform.localScale = Vector3.one * (vary * World.I.data.people.height * grow); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; if (dt <= 0) return;
+            grow = Mathf.MoveTowards(grow, 1, dt * 3);
+            float targetScale = vary * World.I.data.people.height * grow;
+            if (!Mathf.Approximately(lastScale, targetScale)) { lastScale = targetScale; transform.localScale = Vector3.one * targetScale; }
+            if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight;
+            if (dt <= 0) return;
             if (duckFor > 0) { duckFor -= dt; body.duck = duckFor > 0; if (duckFor > 0) return; }
             if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt; lingers -= dt; if (GameMode.HouseEdge) Notice(dt);
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
@@ -123,8 +128,14 @@ namespace Casino
         float cheer;
         void Use(float dt)
         {
-            if (seat == null) { st = St.Think; return; }
-            transform.position = seat.Pos; yaw = seat.Yaw; transform.rotation = Quaternion.Euler(0, yaw, 0); body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y); if (cheer < 0 || !GameMode.Playing) cheer -= dt;
+            if (seat == null) { st = St.Think; lastSeat = null; return; }
+            var sp = new Vector2(seat.Pos.x, seat.Pos.z);
+            if (lastSeat != seat || lastSeatPos != sp || !Mathf.Approximately(yaw, seat.Yaw))
+            {
+                transform.position = seat.Pos; yaw = seat.Yaw; transform.rotation = Quaternion.Euler(0, yaw, 0);
+                lastSeat = seat; lastSeatPos = sp;
+            }
+            body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y); if (cheer < 0 || !GameMode.Playing) cheer -= dt;
             if (GameMode.InNight && role is Role.Guest or Role.Rich && GameMode.InNight && seat.spec.kind is SeatKind.Table or SeatKind.Slot && GameMode.InNight && (betIn -= dt) <= 0) { betIn = Economy.BetEvery * Random.Range(.8f, 1.2f); GameMode.Bet(this, seat.item); if (seat == null) return; }
             if (sad > 0 && cheer >= 0) { body.act = Act.Sad; return; } if (body.act == Act.Sad) SetUseAct();
             if (cheer < 0 && seat.spec.kind is SeatKind.Table or SeatKind.Slot && cheer < 0) { body.act = Act.Cheer; if (cheer < -joy) { cheer = Random.Range(12f, 40f); joy = ShortJoy; SetUseAct(); } } else if (seat.spec.kind == SeatKind.Dealer) body.act = C.HasPlayers(seat.item) ? Act.Deal : Act.Idle;
@@ -144,6 +155,7 @@ namespace Casino
         public void StandUp()
         {
             up = Rejoicing || Tycoon.PlinkoCrowd.Falling(this); if (up) return; // plinkoda topu yere inmeden gitmez
+            lastSeat = null;
             if (seat != null) { goal = Approach(seat); seat.user = null; seat = null; } else if (!Nav.Nearest(new Vector2(transform.position.x, transform.position.z), 4, out goal)) goal = pos;
             from = transform.position; pos = goal; lerp = 0; st = St.StandUp;
         }
@@ -151,7 +163,7 @@ namespace Casino
         /// Eşya silindiğinde ya da değiştiğinde çağrılır.
         public void LoseSeat()
         {
-            seat = null; up = false; if (st is St.Use or St.SitDown) { var p = new Vector2(transform.position.x, transform.position.z); if (!Nav.Nearest(p, 4, out goal)) goal = p; from = transform.position; lerp = 0; st = St.StandUp; } else if (st == St.Walk) { path.Clear(); st = St.Think; timer = Random.Range(.2f, .8f); arrive = null; }
+            seat = null; lastSeat = null; up = false; if (st is St.Use or St.SitDown) { var p = new Vector2(transform.position.x, transform.position.z); if (!Nav.Nearest(p, 4, out goal)) goal = p; from = transform.position; lerp = 0; st = St.StandUp; } else if (st == St.Walk) { path.Clear(); st = St.Think; timer = Random.Range(.2f, .8f); arrive = null; }
         }
 
         internal static Vector2 Approach(Seat s)
