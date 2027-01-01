@@ -30,10 +30,14 @@ namespace Casino
         public float TopRightWidth => topR != null && topR.resolvedStyle.display != DisplayStyle.None && topR.layout.width > 1 ? topR.layout.width + 32f : 350f;
         Label spotTag; VisualElement shutDrawer; VisualElement stats, bSample, bClear, bUndoSep, dockL, dockR, topR; readonly Dictionary<VisualElement, float> prices = new();
 
+        static readonly Dictionary<string, StyleSheet> styleCache = new();
+        /// Stil dosyasını bir kez yükleyip önbellekten döndürür.
+        public static StyleSheet Style(string path) => styleCache.TryGetValue(path, out var s) ? s : styleCache[path] = Resources.Load<StyleSheet>(path);
+
         void Awake() => I = this;
         void Start()
         {
-            var doc = GetComponent<UIDocument>(); root = new VisualElement { pickingMode = PickingMode.Ignore }; root.AddToClassList("root"); root.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); doc.rootVisualElement.pickingMode = PickingMode.Ignore; doc.rootVisualElement.Add(root); root.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); Build();
+            var doc = GetComponent<UIDocument>(); root = new VisualElement { pickingMode = PickingMode.Ignore }; root.AddToClassList("root"); root.styleSheets.Add(Style("UI/Hud")); doc.rootVisualElement.pickingMode = PickingMode.Ignore; doc.rootVisualElement.Add(root); root.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); Build();
             B.SelectionChanged += Refresh; W.Changed += Refresh; ThumbStudio.Ready += k => { if (pics.TryGetValue(k, out var e)) e.style.backgroundImage = ThumbStudio.Pics[k]; }; Refresh();
         }
 
@@ -469,6 +473,8 @@ namespace Casino
         public static (float left, float width) DrawerSpan(float screen) => (DrawerLeft, screen - DrawerLeft - DrawerEdge);
         /// Bildirim seçili eşyanın düğmelerine binecekse onların altına iner. bar: düğmelerin yeri, yoksa boş.
         public static float ToastTop(float top, Rect say, Rect bar) => bar.height > 0 && say.xMin < bar.xMax + 8 && say.xMax > bar.xMin - 8 && top < bar.yMax + 8 && top + say.height > bar.yMin - 8 ? bar.yMax + 8 : top;
+        float lastFitW = -1f, lastToastTop = float.NaN;
+        bool lastFitDrawer, lastFitHouseEdge;
         void Fit()
         {
             string theme = houseEdge ? Tycoon.GaugeInfo.VenueTheme(Tycoon.Game.I?.Venue?.tier ?? 1) : null;
@@ -478,14 +484,37 @@ namespace Casino
                 if (theme != null) root.AddToClassList(theme);
                 drawerTheme = theme;
             }
-            if (!houseEdge) { drawer.style.left = drawer.style.width = StyleKeyword.Null; toast.style.top = StyleKeyword.Null; Bar(true); return; }
-            if (drawer.style.display != DisplayStyle.None)
+            if (!houseEdge)
             {
-                var (left, width) = DrawerSpan(root.resolvedStyle.width); drawer.style.left = left; drawer.style.width = width; drawer.style.right = StyleKeyword.Auto;
-                Bar(cards.childCount * CardStep + DrawerPad > width);
+                if (lastFitHouseEdge)
+                {
+                    lastFitHouseEdge = false; lastFitW = -1f; lastToastTop = float.NaN;
+                    drawer.style.left = drawer.style.width = StyleKeyword.Null; toast.style.top = StyleKeyword.Null; Bar(true);
+                }
+                return;
             }
-            else if (tip != null) Peek(null, null);
-            toast.style.top = ToastTop(ToastRest, root.WorldToLocal(toastIn.worldBound), floating.style.display == DisplayStyle.None ? Rect.zero : floating.layout);
+            lastFitHouseEdge = true;
+            bool drawerVis = drawer.style.display != DisplayStyle.None;
+            float rw = root.resolvedStyle.width;
+            if (drawerVis)
+            {
+                if (!lastFitDrawer || !Mathf.Approximately(rw, lastFitW))
+                {
+                    lastFitDrawer = true; lastFitW = rw;
+                    var (left, width) = DrawerSpan(rw); drawer.style.left = left; drawer.style.width = width; drawer.style.right = StyleKeyword.Auto;
+                    Bar(cards.childCount * CardStep + DrawerPad > width);
+                }
+            }
+            else
+            {
+                lastFitDrawer = false;
+                if (tip != null) Peek(null, null);
+            }
+            if (toast.ClassListContains("show") || toast.resolvedStyle.opacity > .01f)
+            {
+                float tt = ToastTop(ToastRest, root.WorldToLocal(toastIn.worldBound), floating.style.display == DisplayStyle.None ? Rect.zero : floating.layout);
+                if (!Mathf.Approximately(tt, lastToastTop)) { lastToastTop = tt; toast.style.top = tt; }
+            }
         }
         /// Kartların hepsi sığıyorsa kaydırma çubuğu hiç çizilmez: şerit daralırken bir an çıkıp öyle kalıyordu.
         void Bar(bool needed) { var v = needed ? ScrollerVisibility.Auto : ScrollerVisibility.Hidden; if (cardScroll.horizontalScrollerVisibility != v) cardScroll.horizontalScrollerVisibility = v; }
@@ -704,11 +733,18 @@ namespace Casino
             selectionBox.style.width = b.x - a.x; selectionBox.style.height = b.y - a.y;
         }
 
-        void Hints(string key, params string[] kv) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = kv.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex; for (int i = 0; i < kv.Length; i += 2) { if (kv[i] != "") { var k = Text(kv[i], "key"); if (i == 0) k.AddToClassList("first"); hintIn.Add(k); } hintIn.Add(Text(kv[i + 1], "hint-text")); } }
+        void Hints(string key) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.None; }
+        void Hints(string key, string k0, string v0) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); }
+        void Hints(string key, string k0, string v0, string k1, string v1) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); }
+        void Hints(string key, string k0, string v0, string k1, string v1, string k2, string v2) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); AddHint(k2, v2, false); }
+        void Hints(string key, string k0, string v0, string k1, string v1, string k2, string v2, string k3, string v3) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); AddHint(k2, v2, false); AddHint(k3, v3, false); }
+        void Hints(string key, string k0, string v0, string k1, string v1, string k2, string v2, string k3, string v3, string k4, string v4) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); AddHint(k2, v2, false); AddHint(k3, v3, false); AddHint(k4, v4, false); }
+        void AddHint(string k, string v, bool first) { if (k != "") { var kl = Text(k, "key"); if (first) kl.AddToClassList("first"); hintIn.Add(kl); } hintIn.Add(Text(v, "hint-text")); }
 
         Vector2 lastPickMouse = new(float.NaN, float.NaN);
-        bool lastSqueezed, lastPinned, lastFloatOn;
-        float lastSideRoom = -1f;
+        bool lastSqueezed, lastPinned, lastFloatOn, lastSpotOn, lastGroupOn, lastTurns;
+        float lastSideRoom = -1f, lastSpotX = float.NaN, lastSpotY = float.NaN, lastPutX = float.NaN, lastPutY = float.NaN;
+        VisualElement lastPutBar;
 
         void Update()
         {
@@ -734,12 +770,17 @@ namespace Casino
         void SpotTag()
         {
             var at = DrawerOn ? Tycoon.ZoneView.Best : null;
-            spotTag.style.display = at != null ? DisplayStyle.Flex : DisplayStyle.None;
+            bool on = at != null;
+            if (on != lastSpotOn) { lastSpotOn = on; spotTag.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
             if (at is not { } p || !(spotTag.layout.width > 1)) return;
             var sp = IsoCamera.I.cam.WorldToScreenPoint(p);
             var pp = root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)));
             var spot = TagPlace(pp, spotTag.layout.size, new Rect(10, 100, root.resolvedStyle.width - 20, DockTop - 110), tip?.layout ?? Rect.zero);
-            spotTag.style.left = spot.x; spotTag.style.top = spot.y;
+            if (!Mathf.Approximately(spot.x, lastSpotX) || !Mathf.Approximately(spot.y, lastSpotY))
+            {
+                lastSpotX = spot.x; lastSpotY = spot.y;
+                spotTag.style.left = spot.x; spotTag.style.top = spot.y;
+            }
         }
         /// Yazının sol üst köşesi: gösterdiği noktanın üstünde, ekranın içinde; ayrıntı kutusuna binecekse onun üstünde.
         public static Vector2 TagPlace(Vector2 at, Vector2 size, Rect inside, Rect box)
@@ -753,7 +794,9 @@ namespace Casino
         void GroupBar()
         {
             if (groupBar == null) return;
-            bool on = B.GroupCount > 1 && !B.GroupDragged && !B.CopyAsked; groupBar.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; if (!on) return;
+            bool on = B.GroupCount > 1 && !B.GroupDragged && !B.CopyAsked;
+            if (on != lastGroupOn) { lastGroupOn = on; groupBar.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
+            if (!on) return;
             float left = float.MaxValue, right = float.MinValue, top = float.MaxValue;
             foreach (var p in B.Group)
             {
@@ -772,7 +815,11 @@ namespace Casino
             x = Mathf.Clamp(x, 10, root.resolvedStyle.width - w - 360); y = Mathf.Clamp(y, 150, root.resolvedStyle.height - 380);
             if (houseEdge && Tycoon.TycoonHud.I?.DoorActions is { panel: not null } door && door.resolvedStyle.display != DisplayStyle.None)
                 x = LeftOfDoor(new Rect(x, y, w, bar.layout.height > 1 ? bar.layout.height : 62), root.WorldToLocal(door.worldBound));
-            bar.style.left = x; bar.style.top = y;
+            if (bar != lastPutBar || !Mathf.Approximately(x, lastPutX) || !Mathf.Approximately(y, lastPutY))
+            {
+                lastPutBar = bar; lastPutX = x; lastPutY = y;
+                bar.style.left = x; bar.style.top = y;
+            }
         }
         /// Araçlar kapı düğmesinin altında kalacaksa onun soluna çekilir (#1156): çöp kutusu örtülmez.
         public static float LeftOfDoor(Rect bar, Rect door) => door.width > 1 && bar.xMax + 8 > door.xMin && bar.xMin < door.xMax && bar.yMax + 8 > door.yMin && bar.yMin < door.yMax ? Mathf.Max(10, door.xMin - 8 - bar.width) : bar.xMin;
@@ -793,7 +840,14 @@ namespace Casino
             var s = B.mode == BuildController.Mode.Idle ? B.selected : null;
             bool floatOn = s != null;
             if (floatOn != lastFloatOn) { lastFloatOn = floatOn; floating.style.display = floatOn ? DisplayStyle.Flex : DisplayStyle.None; }
-            Fit(); SpotTag(); GroupBar(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; Put(floating, pp.x - w / 2, pp.y - hh, w);
+            Fit(); SpotTag(); GroupBar(); if (!s) return;
+            if (houseEdge) Tycoon.ItemCard.Ask(floatSell);
+            else
+            {
+                bool turns = Turns(s.def);
+                if (turns != lastTurns) { lastTurns = turns; turnL.style.display = turnR.style.display = turns ? DisplayStyle.Flex : DisplayStyle.None; }
+            }
+            var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; Put(floating, pp.x - w / 2, pp.y - hh, w);
         }
     }
 }

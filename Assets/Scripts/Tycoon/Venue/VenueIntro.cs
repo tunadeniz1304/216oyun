@@ -195,7 +195,7 @@ namespace Casino.Tycoon
             Clear();
             if (W) Items(true);
             if (Crowd.I) Crowd.I.enabled = true;
-            foreach (var e in root.Children()) if (e != layer) e.style.opacity = StyleKeyword.Null;
+            for (int i = 0; i < root.childCount; i++) { var e = root[i]; if (e != layer) e.style.opacity = StyleKeyword.Null; }
             layer.style.display = DisplayStyle.None;
             if (IsoCamera.I) IsoCamera.I.Frame();
         }
@@ -289,7 +289,7 @@ namespace Casino.Tycoon
         {
             float t = Clock, leave = Mathf.Clamp01((t - (EndAt - FadeOut)) / FadeOut), open = Mathf.SmoothStep(0, 1, t / .5f);
             layer.pickingMode = leave > 0 ? PickingMode.Ignore : PickingMode.Position;
-            foreach (var e in root.Children()) if (e != layer) e.style.opacity = leave;
+            for (int i = 0; i < root.childCount; i++) { var e = root[i]; if (e != layer) e.style.opacity = leave; }
             layer.style.opacity = 1 - leave;
 
             // ışık: harap oda karanlık, çalışırken biraz açık, bitince tamamen açık

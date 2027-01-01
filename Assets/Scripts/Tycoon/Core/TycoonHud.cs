@@ -182,7 +182,7 @@ namespace Casino.Tycoon
             s.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Look()); s.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Look()); s.verticalScroller.valueChanged += _ => Look();
         }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
-        static void AddStyle(VisualElement e, string uss) { var s = Resources.Load<StyleSheet>("UI/Tycoon/" + uss); if (s) e.styleSheets.Add(s); else Debug.LogWarning($"Resources/UI/Tycoon/{uss}.uss bulunamadı"); }
+        static void AddStyle(VisualElement e, string uss) { var s = Hud.Style("UI/Tycoon/" + uss); if (s) e.styleSheets.Add(s); else Debug.LogWarning($"Resources/UI/Tycoon/{uss}.uss bulunamadı"); }
 
         // ---------- oyun açılınca ----------
         internal void BeginGame(Game g)
@@ -553,14 +553,20 @@ namespace Casino.Tycoon
             var (text, look) = DoorLine(g);
             return look == DoorLook.Ready && g.Find<Costs>() is { } costs && text.StartsWith("Rent ") ? $"Costs tonight: {Lang.Money(costs.Tonight)}" : text;
         }
+        DoorLook? lastDoorLook;
         void Door()
         {
-            var (_, look) = DoorLine(G);
+            var (text, look) = DoorLine(G);
             string titleText = BoatNight.Tonight ? "BOARD THE BOAT" : "OPEN DOORS";
             if (titleText != lastOpenTitle) { lastOpenTitle = titleText; openTitle.text = titleText; }
-            string subText = DoorShort(G);
-            if (subText != lastOpenSub) { lastOpenSub = subText; openSub.text = subText; }
-            open.tooltip = look == DoorLook.Shut ? "" : G.Find<Costs>()?.Bill; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
+            string subText = look == DoorLook.Ready && G.Find<Costs>() is { } costs && text.StartsWith("Rent ") ? $"Costs tonight: {Lang.Money(costs.Tonight)}" : text;
+            if (subText != lastOpenSub || look != lastDoorLook)
+            {
+                lastOpenSub = subText; lastDoorLook = look;
+                openSub.text = subText;
+                open.tooltip = look == DoorLook.Shut ? "" : G.Find<Costs>()?.Bill;
+            }
+            openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
             open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); LayoutZones();
         }
 
@@ -577,7 +583,7 @@ namespace Casino.Tycoon
             if (menu != null)
             {
                 int chips = 0;
-                foreach (var b in menu.Children()) if (b.style.display != DisplayStyle.None) chips++;
+                for (int i = 0; i < menu.childCount; i++) if (menu[i].style.display != DisplayStyle.None) chips++;
                 bool tightMenu = (layer.layout.height - RailTop - RailBottom) / Mathf.Max(1, chips) < RailStep;
                 if (chips != lastMenuChips || tightMenu != lastMenuTight)
                 {

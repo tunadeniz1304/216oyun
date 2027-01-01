@@ -253,7 +253,7 @@ namespace Casino.Tycoon
                 if (at.xMin < of.xMax && at.xMax > of.xMin) bottom = Mathf.Min(bottom, at.yMin);
             }
             Above(hud.DoorActions);
-            if (hud.Layer.Q(className: "he-slot") is { } slot) foreach (var e in slot.Children()) Above(e);
+            if (hud.Layer.Q(className: "he-slot") is { } slot) for (int i = 0; i < slot.childCount; i++) Above(slot[i]);
             return bottom;
         }
 

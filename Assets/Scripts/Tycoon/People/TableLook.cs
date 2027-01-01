@@ -142,7 +142,7 @@ namespace Casino.Tycoon
         void Draw()
         {
             float k = IsoCamera.I.closer = Now;
-            foreach (var e in root.Children()) if (e != layer) e.style.opacity = 1 - Mathf.Clamp01(k * 5);
+            for (int i = 0; i < root.childCount; i++) { var e = root[i]; if (e != layer) e.style.opacity = 1 - Mathf.Clamp01(k * 5); }
             layer.style.opacity = Mathf.Clamp01(k * 2 - 1);
             layer.BringToFront();
         }
@@ -159,7 +159,7 @@ namespace Casino.Tycoon
             Sim.Scene = false;
             if (IsoCamera.I) IsoCamera.I.closer = 0;
             foreach (var b in live) if (b) b.real = false;
-            foreach (var e in root.Children()) if (e != layer) e.style.opacity = StyleKeyword.Null;
+            for (int i = 0; i < root.childCount; i++) { var e = root[i]; if (e != layer) e.style.opacity = StyleKeyword.Null; }
             layer.RemoveFromHierarchy();
         }
 

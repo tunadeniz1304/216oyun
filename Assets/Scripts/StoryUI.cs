@@ -197,10 +197,39 @@ namespace Casino
             rising.Clear();
         }
 
+        int lastStoryCash = int.MinValue, lastStoryNight = -1;
+        bool lastStoryDark;
+        string lastStoryClock, lastStoryOpenSub;
+
         void LateUpdate()
         {
             if (ui?.panel == null) return; float now = Time.unscaledTime; if (cur is { whisper: true } && now > whisperEnd) Next(); if (!GameMode.Playing) return;
-            if (Story.On) { float c = S.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Economy.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : new Color(.12f, .18f, .23f); cashFill.style.width = Length.Percent(Mathf.Clamp01(cashShown / (Story.Rise ? Economy.RiseDebt : Economy.Goal)) * 100); trustFill.style.width = Length.Percent(S.d.trust); heatFill.style.width = Length.Percent(Mathf.Min(100, S.d.heat)); bool dark = S.phase is Story.Phase.Night or Story.Phase.Closing; nightName.text = dark ? S.d.night + ". GECE" : "GECE"; night.text = dark ? S.ClockText : S.d.night + " / " + Economy.Nights; if (S.phase == Story.Phase.Day) openSub.text = $"~{S.Expected} misafir, gider {Economy.Money(S.NightCost())}"; }
+            if (Story.On)
+            {
+                float c = S.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime));
+                int cashInt = Mathf.RoundToInt(cashShown);
+                if (cashInt != lastStoryCash)
+                {
+                    lastStoryCash = cashInt;
+                    cash.text = Economy.Money(cashShown);
+                    cash.style.color = cashShown < 0 ? Bad : new Color(.12f, .18f, .23f);
+                    cashFill.style.width = Length.Percent(Mathf.Clamp01(cashShown / (Story.Rise ? Economy.RiseDebt : Economy.Goal)) * 100);
+                }
+                trustFill.style.width = Length.Percent(S.d.trust); heatFill.style.width = Length.Percent(Mathf.Min(100, S.d.heat));
+                bool dark = S.phase is Story.Phase.Night or Story.Phase.Closing;
+                string clk = dark ? S.ClockText : null;
+                if (dark != lastStoryDark || S.d.night != lastStoryNight || clk != lastStoryClock)
+                {
+                    lastStoryDark = dark; lastStoryNight = S.d.night; lastStoryClock = clk;
+                    nightName.text = dark ? S.d.night + ". GECE" : "GECE";
+                    night.text = dark ? clk : S.d.night + " / " + Economy.Nights;
+                }
+                if (S.phase == Story.Phase.Day)
+                {
+                    string sub = $"~{S.Expected} misafir, gider {Economy.Money(S.NightCost())}";
+                    if (sub != lastStoryOpenSub) { lastStoryOpenSub = sub; openSub.text = sub; }
+                }
+            }
             bool edge = GameMode.HouseEdge; float ceiling = edge && pins.Count + floats.Count + gains.Count > 0 ? Ceiling() : 0; pinSpots.Clear(); toastSpot = edge && Hud.I ? Hud.I.ToastBox : Rect.zero; if (toastSpot.height > 0) pinSpots.Add(toastSpot);
             for (int i = pins.Count - 1; i >= 0; i--) { var p = pins[i]; if (!p.at || now > p.until) { p.e.RemoveFromHierarchy(); pins.RemoveAt(i); } else if (edge) PutPin(p, ceiling); else Put(p.e, p.at.position + Vector3.up * p.y); }
             for (int i = badges.Count - 1; i >= 0; i--) { var p = badges[i]; if (!p.at) { p.e.RemoveFromHierarchy(); badges.RemoveAt(i); } else Put(p.e, p.at.position + Vector3.up * p.y); }

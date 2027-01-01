@@ -62,8 +62,7 @@ namespace Casino.Tycoon
         {
             var view = IsoCamera.I.cam.WorldToViewportPoint(at);
             var size = layer.layout.size;
-            e.style.left = view.x * size.x;
-            e.style.top = (1 - view.y) * size.y;
+            e.style.translate = new Translate(view.x * size.x, (1 - view.y) * size.y);
         }
         static Vector3 Top(PlacedItem p) => p.transform.position + Vector3.up * (p.built.height * p.data.scale + .5f);
 
