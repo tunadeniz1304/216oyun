@@ -232,7 +232,16 @@ namespace Casino
             if (on && !shaker) { var (m, s) = PersonMesh.Get("shaker", Shaker); shaker = Mats.Spawn("Shaker", m, s, transform).transform; }
             if (on && !step)
             {
-                var (m, s) = PersonMesh.Get("bar step", k => k.Box(new Vector3(0, StepUp / 2, .05f), new Vector3(.62f, StepUp, .4f), Pal.WoodDark, .012f)); step = Mats.Spawn("Step", m, s, transform).transform;
+                var (m, s) = PersonMesh.Get("bar step", k =>
+                {
+                    float w = .62f, d = .4f, h = StepUp, z = .05f;
+                    for (int sx = -1; sx <= 1; sx += 2)
+                        for (int sz = -1; sz <= 1; sz += 2)
+                            k.Box(new Vector3(sx * (w * .5f - .04f), (h - .04f) * .5f, z + sz * (d * .5f - .04f)), new Vector3(.05f, h - .04f, .05f), Pal.WoodBlack, .006f);
+                    k.Box(new Vector3(0, h - .025f, z), new Vector3(w, .045f, d), Pal.WoodMid, .012f);
+                    k.Box(new Vector3(0, h - .002f, z), new Vector3(w - .06f, .012f, d - .06f), Pal.Charcoal, .004f);
+                    k.Box(new Vector3(0, h - .025f, z - d * .5f + .004f), new Vector3(w - .03f, .014f, .012f), Pal.GoldDark, .003f);
+                }); step = Mats.Spawn("Step", m, s, transform).transform;
                 step.localScale = Vector3.one / Max(.3f, transform.lossyScale.y);
             }
             if (shaker && shaker.gameObject.activeSelf != on) { shaker.gameObject.SetActive(on); step.gameObject.SetActive(on); }
