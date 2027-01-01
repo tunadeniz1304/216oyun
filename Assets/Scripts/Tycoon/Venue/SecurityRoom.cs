@@ -99,6 +99,29 @@ namespace Casino.Tycoon
         float next, look;
         bool seated;
         string missing;
+        PlacedItem lastDesk;
+        bool? lastDeskLit;
+        MaterialPropertyBlock darkBlock;
+
+        /// Masa boşken modelin kendi mavi ekranlarını söndürür, biri oturunca geri açar.
+        void SetDeskScreens(PlacedItem desk, bool lit)
+        {
+            if (lastDesk == desk && lastDeskLit == lit) return;
+            lastDesk = desk; lastDeskLit = lit;
+            if (!lit && darkBlock == null)
+            {
+                darkBlock = new MaterialPropertyBlock();
+                darkBlock.SetColor("_BaseColor", new Color(.06f, .07f, .09f));
+                darkBlock.SetColor("_EmissionColor", Color.black);
+            }
+            foreach (var r in desk.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] && mats[i].name.Contains("s_cam"))
+                        r.SetPropertyBlock(lit ? null : darkBlock, i);
+            }
+        }
 
         public static SecurityScreens I { get; private set; }
         public bool Lit => screens && screens.enabled;
@@ -157,7 +180,9 @@ namespace Casino.Tycoon
                 if (now != missing) { missing = now; if (Hud.I) Hud.I.Restock(); }
             }
             PlacedItem desk = null;
-            bool lit = seated && SecurityRoom.DeskOf(g) is { } d && World.I && World.I.items.TryGetValue(d.id, out desk) && desk;
+            bool hasDesk = SecurityRoom.DeskOf(g) is { } d && World.I && World.I.items.TryGetValue(d.id, out desk) && desk;
+            bool lit = seated && hasDesk;
+            if (hasDesk) SetDeskScreens(desk, lit);
             if (!lit) { screens.enabled = false; next = 0; return; }
             transform.SetPositionAndRotation(desk.transform.position, desk.transform.rotation);
             transform.localScale = desk.transform.lossyScale;

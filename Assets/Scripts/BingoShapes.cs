@@ -17,13 +17,13 @@ namespace Casino
             const float up = Felt / .744f, cards = .4f; float y = Felt + .0045f;
             // Masa yüksekliği öteki masalarınkiyle bir olsun diye yalnız boyu değişir.
             NewModel(s, "bingo", 1, up, 1, Vector3.zero);
-            // Panonun arka yüzü boş kırmızı levha kalmasın diye ahşap/pirinç destek ve kontrol kutusu eklenir.
+            // Panonun arka yüzü boş kırmızı levha kalmasın diye ahşap/pirinç destek ve kontrol kutusu arka yüze eklenir.
             var k = s.k;
             for (int e = -1; e <= 1; e++)
-                k.Box(V(e * .85f, 1.05f * up, 2.34f), V(.08f, 1.65f * up, .04f), Pal.WoodDark, .01f);
-            k.Box(V(0, 1.38f * up, 2.34f), V(1.95f, .07f, .04f), Pal.GoldDark, .008f);
-            k.Box(V(0, .72f * up, 2.34f), V(1.95f, .07f, .04f), Pal.GoldDark, .008f);
-            k.Box(V(-.45f, 1.05f * up, 2.35f), V(.32f, .24f, .05f), Pal.Charcoal, .01f);
+                k.Box(V(e * .85f, 1.05f * up, 2.42f), V(.08f, 1.65f * up, .04f), Pal.WoodDark, .01f);
+            k.Box(V(0, 1.38f * up, 2.42f), V(1.95f, .07f, .04f), Pal.GoldDark, .008f);
+            k.Box(V(0, .72f * up, 2.42f), V(1.95f, .07f, .04f), Pal.GoldDark, .008f);
+            k.Box(V(-.45f, 1.05f * up, 2.43f), V(.32f, .24f, .05f), Pal.Charcoal, .01f);
             var globe = s.Part(Tycoon.TombalaRound.Cage, V(1.42f, 1.02f * up, 1.95f)); globe.Model(ModelFile.Get("bingoglobe"), n => ModelColour(s, n));
             // Çağırıcının çevirdiği kol (#1172).
             var grip = Tycoon.TombalaRound.BingoGrip; float elbow = grip.x + .035f;
