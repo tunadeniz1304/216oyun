@@ -55,7 +55,9 @@ namespace Casino
                 if ((m.middleButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame) && !ui) { dragging = true; grab = Ground(m.position.ReadValue(), size); }
                 if (dragging) { if (m.middleButton.isPressed || m.rightButton.isPressed) target += grab - Ground(m.position.ReadValue(), size); else dragging = false; }
             }
-            if (closer <= 0 && kb != null && !kb.ctrlKey.isPressed && !Tycoon.PauseMenu.On && !(Hud.I && Hud.I.Typing))
+            bool blocked = (Tycoon.TycoonHud.I && Tycoon.TycoonHud.I.Blocks) || Tycoon.Game.I?.Find<Tycoon.Events>()?.Card != null ||
+                Tycoon.VenueIntro.Playing || Tycoon.WhaleLuckyMoment.On || Tycoon.BossTributeScene.On || Tycoon.PatrolTutorial.On || Tycoon.FirstTimeHints.On;
+            if (closer <= 0 && kb != null && !kb.ctrlKey.isPressed && !blocked && !(Hud.I && Hud.I.Typing))
             {
                 var d = Vector2.zero; if (Keymap.Held(kb, KeyAct.CameraLeft)) d.x--; if (Keymap.Held(kb, KeyAct.CameraRight)) d.x++; if (Keymap.Held(kb, KeyAct.CameraUp)) d.y++; if (Keymap.Held(kb, KeyAct.CameraDown)) d.y--;
                 var q = Quaternion.Euler(0, Yaw, 0); target += q * new Vector3(d.x, 0, d.y * 1.6f) * (size * 1.1f * dt);
