@@ -36,8 +36,8 @@ namespace Casino.Tests
         [Test]
         public void Dartboard_stick_duration_is_positive()
         {
-            Assert.Greater(HarborPack.DartStick, 0f);
-            Assert.Greater(HarborPack.DartFlight, 0f);
+            Assert.Greater(HarborAtmosphere.DartStick, 0f);
+            Assert.Greater(HarborAtmosphere.DartFlight, 0f);
         }
 
         [Test]
