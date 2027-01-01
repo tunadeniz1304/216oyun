@@ -110,8 +110,8 @@ namespace Casino.Tests
 
             string note = evCard.Note("accept");
             Assert.IsNotNull(note);
-            StringAssert.Contains("70%", note);
-            StringAssert.Contains("30%", note);
+            StringAssert.Contains("62%", note);
+            StringAssert.Contains("38%", note);
         }
 
         [Test]

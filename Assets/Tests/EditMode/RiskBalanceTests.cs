@@ -40,7 +40,7 @@ namespace Casino.Tests
         [Test] public void Dirty_money_matches_kararlar()
         {
             Assert.AreEqual(1500, StaffEventTuning.ByTier(DebtNumbers.Dirty, 2));
-            Assert.AreEqual(5900, StaffEventTuning.ByTier(DebtNumbers.Dirty, 3));
+            Assert.AreEqual(3500, StaffEventTuning.ByTier(DebtNumbers.Dirty, 3));
         }
 
         [Test] public void Menu_hall_uses_latest_save_venue()

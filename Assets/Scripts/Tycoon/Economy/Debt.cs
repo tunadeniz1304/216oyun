@@ -29,7 +29,7 @@ namespace Casino.Tycoon
 
         // ---------- 7.1 harç (öneri) ----------
         /// Mekâna göre. 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri (#439).
-        public static readonly int[] Protection = { 180, 800, 4000 };
+        public static readonly int[] Protection = { 180, 800, 2200 };
         public const float Haggle = .2f, HagglePerReputation = .007f, HaggleMost = .9f;
         /// Pazarlık tutmazsa harç bu kadar artar (#418).
         public const float HaggleFine = .5f;
@@ -45,7 +45,7 @@ namespace Casino.Tycoon
 
         // ---------- 7.3 kara para (öneri) ----------
         /// Mekâna göre, 2. mekândan gelir. İki mekânda da gecelik kârın beşte ikisi kadar (#742) ve o mekânın en ucuz rüşvetinden az.
-        public static readonly int[] Dirty = { 1500, 1500, 5900 };
+        public static readonly int[] Dirty = { 1500, 1500, 3500 };
         public const int DirtyHeat = 20, DirtyTrust = 8;
         /// Isı 100'ü aşamaz: taşan her bu kadar ısı 1 itibar götürür (#742). Yoksa ısı zaten tavandayken para bedavaydı.
         public const float DirtySpill = 4;
@@ -249,8 +249,8 @@ namespace Casino.Tycoon
             loan.missedAt = G.Night;
             string score = l == Lender.Bank && Scored(DebtNumbers.Missed) ? $" Credit score {Data.score} of 100." : "";
             string who = l == Lender.Bank ? "the bank" : "Rıza";
-            report.notes.Add($"{MissedNote}: {who}, {loan.misses} of {DebtNumbers.Misses}."
-                + (loan.misses >= DebtNumbers.Misses ? " They come in the morning." : "") + score);
+            report.notes.Add($"{MissedNote}: {who}, {loan.misses} of {DebtNumbers.Misses} in a row."
+                + (loan.misses >= DebtNumbers.Misses ? " One last night, then game over." : "") + score);
         }
 
         /// Kredi notu değişir. false: zaten uçtaydı. Yeni not gece raporuna yazılır (#591).

@@ -273,14 +273,14 @@ namespace Casino.Tycoon
             }
             else if (result == BossDuelResult.Lost)
             {
-                Data.tripledTier = tier;
+                Data.tripledTier = 0;
                 Data.waivedTier = 0;
                 Data.lostCount++;
                 Data.lastOutcome = -1;
                 G.Count(LostCounter);
                 int penalty = BaseProtection * 3;
                 G.Add(Stat.Cash, -penalty, "Boss tribute (3x)");
-                Hud.I?.Toast($"Lost! Tribute tripled ({Lang.Money(penalty)}).", false);
+                Hud.I?.Toast($"Lost! Paid 3x tribute ({Lang.Money(penalty)}).", false);
             }
             else if (result == BossDuelResult.Folded)
             {
@@ -330,6 +330,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Venue tribute", () => WaivedThisVenue ? "Halved (50%)" : TripledThisVenue ? "Tripled (3x)" : $"Normal ({Lang.Money(BaseProtection)})");
+            m.Row("Boss Ledger record", () => $"W:{Data.wonCount} L:{Data.lostCount} Last:{Data.lastOutcome}");
             m.Button("Show Boss Ledger Invite", () => { Data.lastVenuePlayed = 0; Data.invitedTier = Tier; dismissedToday = false; RefreshOfferUI(); CloseDev(); });
             m.Button("Play Boss Tribute (FPS)", () => { CloseDev(); BossTributeScene.StartFromDev(this); });
             m.Button("Boss Tribute: Force Bluff", () => { CloseDev(); BossTributeScene.StartFromDev(this, forceBluff: true); });

@@ -30,7 +30,7 @@ namespace Casino.Tycoon
             rules = new HouseEdge.Rule[]
             {
                 new() { name = "5% commission", edge = Edge },
-                new() { name = "Tie returns bet", edge = 0 }
+                new() { name = "Tie returns bet", edge = Edge }
             },
             play = Deal
         };

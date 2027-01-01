@@ -29,6 +29,7 @@ namespace Casino.Tycoon
         static readonly string[] Samples = { Raid, Robbery, BurstPipe };
 
         public bool HasPhoto => !string.IsNullOrEmpty(Data.photo);
+        public int PhotoNight => Data.photoNight;
         public IReadOnlyList<Plaque> Plaques => Data.plaques;
 
         /// Plakette görünen yazı: "Raid, night 14".

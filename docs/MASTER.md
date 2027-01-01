@@ -713,7 +713,7 @@ Sahneler: MainMenu, CityMap (şehir haritası; oyunun başlangıcı), Venue (yö
 
 GameState: Gece, mekan basamağı, mahalle, kaynaklar, attribute'lar (hile becerisi yok), prestij, müşteri güveni, borçlar, bayraklar. Tek bir yerde tutulur, sahneler arasında taşınır.
 
-Veri (ScriptableObject): GameType, Item (kalite seviyeleriyle), Room, Renovation, CustomerArchetype, StaffCandidate, EventCard, Milestone, Outfit, Venue (basamak ve mahalle bilgisiyle). Tasarımcı sayıları Inspector'dan değiştirir.
+Veri katmanı: C# sabitleri ve yapılandırma sınıfları (`*Numbers`, `Tuning`, `RoomDefs`, `Catalog`) ile `GameSystem<T>` kayıt verileri; sayılar kodda tutulur, `ScriptableObject`/Inspector kullanılmaz.
 
 NightSimulator: MonoBehaviour olmayan saf bir C# sınıfı. Ekonomi formüllerini gecenin dilimlerinde çalıştırır; aynı formüller elektronik tabloda da tutulur ve sonuçlar uyuşmalıdır.
 
