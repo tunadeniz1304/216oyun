@@ -108,6 +108,27 @@ namespace Casino.Tests
         }
 
         [Test]
+        public void Moving_to_new_venue_resets_protection_and_bullet_holes()
+        {
+            Open();
+            mafia.Data.armoredGlass = true;
+            mafia.Data.steelShutter = true;
+            mafia.Data.guardBooth = true;
+            mafia.Data.shutterHits = 2;
+            mafia.Data.bulletHoles = true;
+            mafia.Data.aftermathPending = true;
+
+            mafia.MovedIn();
+
+            Assert.IsFalse(mafia.Data.armoredGlass);
+            Assert.IsFalse(mafia.Data.steelShutter);
+            Assert.IsFalse(mafia.Data.guardBooth);
+            Assert.AreEqual(0, mafia.Data.shutterHits);
+            Assert.IsFalse(mafia.Data.bulletHoles);
+            Assert.IsFalse(mafia.Data.aftermathPending);
+        }
+
+        [Test]
         public void Steel_shutter_blocks_drive_by_and_wears_down_after_max_hits()
         {
             Open();
