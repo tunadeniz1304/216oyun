@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() => shownReturnSummary = false;
 
         void Awake() => I = this;
-        void Start() { W.Changed += HallChanged; TycoonHud.I.ShowMenu(); }
+        void Start() { W.Changed += HallChanged; ApplyMenuBackdrop(); TycoonHud.I.ShowMenu(); IsoCamera.I.Frame(); }
 
         // ---------- oyuna giriş ve çıkış ----------
         public void StartNew() => StartNewSlot(Saves.ActiveSlot);
@@ -97,7 +97,32 @@ namespace Casino.Tycoon
         /// Kayıt başarısız olduğunda oyuncunun açıkça seçtiği kaydetmeden çıkış.
         public void ToMenuWithoutSaving() => LeaveToMenu();
 
-        void LeaveToMenu() { PauseMenu.I?.Close(); SaveUI.CloseOverlay(); Leave(); W.LoadFree(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
+        /// Ana menü fonu: oyuncunun son kaydı varsa o mekânın salonu, yoksa örnek salon.
+        internal static LayoutData MenuHall(SlotInfo[] slots)
+        {
+            var latest = SaveUI.Latest(slots);
+            return latest != null && latest.HasSave && latest.file?.core?.venue?.hall != null
+                ? latest.file.core.venue.hall
+                : null;
+        }
+
+        void ApplyMenuBackdrop()
+        {
+            var hall = MenuHall(Saves.List());
+            if (hall != null)
+            {
+                W.ClearUndo();
+                W.Apply(hall, false);
+                if (hall.room.look == RiverBoat.Look) RiverBoat.Show(true); else RiverBoat.Hide();
+            }
+            else
+            {
+                RiverBoat.Hide();
+                W.LoadFree();
+            }
+        }
+
+        void LeaveToMenu() { PauseMenu.I?.Close(); SaveUI.CloseOverlay(); Leave(); ApplyMenuBackdrop(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
 
         void Leave() { shown = null; BossTributeScene.ForceClose(); SaveUI.CloseOverlay(); closing.End(); MoveFeel.Clear(); RiverBoat.Hide(); if (Mood.I) { Mood.I.club = Mood.I.casino = false; Mood.I.hush = Mood.I.dawn = 0; } Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
 
@@ -107,7 +132,7 @@ namespace Casino.Tycoon
         void OpenOldMenu(bool seven) { EnterOld(); StoryUI.I.MainMenu(seven); Hud.I.ModeChanged(); StoryUI.I.Sync(); }
         public void OpenFree() { EnterOld(); Story.I.StartFree(); }
         void EnterOld() { if (Story.I.phase != Story.Phase.Title) Story.I.ToTitle(); if (G != null) { G.Save(); Leave(); W.LoadFree(); } Lang.English = false; GameMode.OldMenu = true; TycoonHud.I.HideMenu(); }
-        public void BackToHouseEdge() { if (Story.I.phase != Story.Phase.Title) Story.I.ToTitle(); Lang.English = true; GameMode.OldMenu = false; StoryUI.I.Sync(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); }
+        public void BackToHouseEdge() { if (Story.I.phase != Story.Phase.Title) Story.I.ToTitle(); Lang.English = true; GameMode.OldMenu = false; StoryUI.I.Sync(); ApplyMenuBackdrop(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
 
         // ---------- her kare ----------
         void Update()
