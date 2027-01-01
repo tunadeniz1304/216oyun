@@ -314,6 +314,23 @@ namespace Casino
                 poseDirty = pop < 1f || shake < 1f || yawLag != 0f;
             }
             if (ringing > 0) Tremble(dt);
+            if (data != null && Sim.Dt > 0 && !off && !asleep && Tycoon.Game.I?.OutOfUse(data) == null)
+            {
+                // Kuyruklu piyano çalarken hafif çalma hareketi
+                if (data.type == "piano" && seats.Exists(s => s.spec.kind == SeatKind.Pianist && s.user && s.user.Using))
+                {
+                    visual.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(Sim.Clock * 13f)) * .004f, 0);
+                    visual.localRotation = Quaternion.Euler(0, Mathf.Sin(Sim.Clock * 6.5f) * .4f, 0);
+                }
+                // Müzik ve ekran eşyalarına hafif canlılık tepkisi
+                else if (data.type is "jukebox" or "radio" or "tv" or "crttv" && !Tycoon.Effects.Fewer)
+                {
+                    float pulse = Mathf.Sin(Sim.Clock * (data.type is "jukebox" or "radio" ? 9f : 14f) + data.id);
+                    if (data.type is "jukebox" or "radio")
+                        visual.localScale = Vector3.one * (1f + pulse * .007f);
+                    LampDim = .88f + .12f * pulse;
+                }
+            }
             if (data != null && data.type == Tycoon.Service.Door) Tycoon.RevolvingDoor.Turn(this, dt);
             if (fan && Sim.Dt > 0 && !off && !Tycoon.Effects.Fewer && Tycoon.Game.I?.OutOfUse(data) == null) fan.Rotate(0, 42 * Sim.Dt, 0);
             if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
