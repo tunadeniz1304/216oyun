@@ -33,7 +33,7 @@ namespace Casino.Tycoon
     public static class DualCrisisTuning
     {
         public const int MinTier = 2, Cooldown = 6;
-        public const float Weight = 1.1f;
+        public const float Weight = .48f;
 
         // 12.1 VIP masası veya arka kapı su baskını
         public const int VipReputation = 3, VipTrust = 2;

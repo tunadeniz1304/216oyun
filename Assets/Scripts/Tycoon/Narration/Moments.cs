@@ -132,7 +132,7 @@ namespace Casino.Tycoon
         }
 
         /// Altın Saray hâlâ ayaktaysa kıyının patronu sahneye çıkar.
-        static bool PalaceAlive() => Game.I?.Find<Rivals>()?.Active.Exists(r => r.district == District.Coast) == true;
+        static bool PalaceAlive() => Game.I?.Find<Rivals>()?.Active.Exists(r => r.key == "coast") == true;
 
         /// Son mekânın açılışı daha büyüktür: konfeti yağar, kıyının eski patronu kapıya kadar gelir.
         static void Grand(Scene scene, bool line)
