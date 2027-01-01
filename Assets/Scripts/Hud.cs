@@ -738,6 +738,7 @@ namespace Casino
         void Hints(string key, string k0, string v0, string k1, string v1) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); }
         void Hints(string key, string k0, string v0, string k1, string v1, string k2, string v2) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); AddHint(k2, v2, false); }
         void Hints(string key, string k0, string v0, string k1, string v1, string k2, string v2, string k3, string v3) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); AddHint(k2, v2, false); AddHint(k3, v3, false); }
+        void Hints(string key, string k0, string v0, string k1, string v1, string k2, string v2, string k3, string v3, string k4, string v4) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = DisplayStyle.Flex; AddHint(k0, v0, true); AddHint(k1, v1, false); AddHint(k2, v2, false); AddHint(k3, v3, false); AddHint(k4, v4, false); }
         void AddHint(string k, string v, bool first) { if (k != "") { var kl = Text(k, "key"); if (first) kl.AddToClassList("first"); hintIn.Add(kl); } hintIn.Add(Text(v, "hint-text")); }
 
         Vector2 lastPickMouse = new(float.NaN, float.NaN);
