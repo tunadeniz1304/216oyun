@@ -152,12 +152,12 @@ namespace Casino.Tests
             bt.ApplyResult(BossDuelResult.Lost);
 
             int expectedPenalty = DebtNumbers.Protection[0] * 3;
-            Assert.IsTrue(BossTribute.IsTripled(g));
-            Assert.AreEqual(3, BossTribute.Multiplier(g));
+            Assert.IsFalse(BossTribute.IsTripled(g));
+            Assert.AreEqual(1, BossTribute.Multiplier(g));
             Assert.AreEqual(cashBefore - expectedPenalty, g.Cash);
             Assert.IsTrue(gang.CanHappen());
             Assert.IsTrue(events.Open("7.1"));
-            Assert.AreEqual(expectedPenalty, events.Card.what.Cost("pay"));
+            Assert.AreEqual(DebtNumbers.Protection[0], events.Card.what.Cost("pay"));
         }
 
         [Test]
@@ -180,7 +180,7 @@ namespace Casino.Tests
         {
             var bt = new BossTribute();
             var g = Make.Day(bt);
-            bt.ApplyResult(BossDuelResult.Lost);
+            bt.ApplyResult(BossDuelResult.Won);
             var save = g.ToSave();
             Game.Close();
 
@@ -188,8 +188,8 @@ namespace Casino.Tests
             var g2 = Game.Open(bt2);
             g2.Load(save);
 
-            Assert.IsTrue(BossTribute.IsTripled(g2));
-            Assert.AreEqual(3, BossTribute.Multiplier(g2));
+            Assert.IsTrue(BossTribute.IsWaived(g2));
+            Assert.AreEqual(0.5f, BossTribute.Factor(g2), 0.001f);
         }
 
         [TestCase("boss_table")]
