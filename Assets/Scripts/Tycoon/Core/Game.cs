@@ -90,7 +90,7 @@ namespace Casino.Tycoon
         public bool MoveIn(VenueData venue, int price)
         {
             if (Phase != Phase.Map || price > Cash) return false; if (Venue is { } old) Leave(old);
-            venue.moved = Night; Core.venue = venue; Add(Stat.Cash, -price, venue.name); foreach (var s in Systems) s.MovedIn(); EnterDay(); if (Phase == Phase.Day) OnMovedIn?.Invoke(ToSave()); return true;
+            venue.moved = Night; Core.venue = venue; Add(Stat.Cash, -price, venue.name); foreach (var s in Systems) s.MovedIn(); EnterDay(false); if (Phase == Phase.Day) { var f = ToSave(); SaveNow(f); OnMovedIn?.Invoke(f); } return true;
         }
 
         /// Eski mekân olduğu gibi saklanır. Ona bağlı durumunu ayırmak isteyen sistem MovingOut içinde yapar.
@@ -102,9 +102,9 @@ namespace Casino.Tycoon
         public void OpenMap() { if (Phase == Phase.Day) Go(Phase.Map); }
         public void CloseMap() { if (Phase == Phase.Map && Venue != null) Go(Phase.Day); }
 
-        void EnterDay()
+        void EnterDay(bool save = true)
         {
-            bool morning = Core.startedDay != Core.night; if (morning) { Core.startedDay = Core.night; foreach (var s in Systems) s.DayStart(); if (Ending != null) return; } Go(Phase.Day); Save();
+            bool morning = Core.startedDay != Core.night; if (morning) { Core.startedDay = Core.night; foreach (var s in Systems) s.DayStart(); if (Ending != null) return; } Go(Phase.Day); if (save) Save();
         }
 
         /// Gece neden açılamıyor? Açılabiliyorsa null.
@@ -124,6 +124,7 @@ namespace Casino.Tycoon
         {
             Save();
             eveningFile = null;
+            eveningDirty = false;
             evening = (OnSave == null && OnSaveCheck == null) ? null : JsonUtility.ToJson(ToSave());
             Clock = 0; LightsOff = ClosedEarly = false; Board(); Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; }
         }
@@ -256,15 +257,24 @@ namespace Casino.Tycoon
         /// Kapılar açılırken alınan kaydın metni. Kayıt bağlı değilse null.
         string evening;
         SaveFile eveningFile;
+        bool eveningDirty;
         /// Bu gecenin başındaki kayıt. Gece bırakılınca oyun buraya döner (#1155).
-        public SaveFile Evening => evening == null || Phase is not (Phase.Night or Phase.Closing) ? null : JsonUtility.FromJson<SaveFile>(evening);
+        public SaveFile Evening
+        {
+            get
+            {
+                if (evening == null || Phase is not (Phase.Night or Phase.Closing)) return null;
+                if (eveningDirty && eveningFile != null) { evening = JsonUtility.ToJson(eveningFile); eveningDirty = false; }
+                return JsonUtility.FromJson<SaveFile>(evening);
+            }
+        }
         /// Gece sürerken akşamın kaydında yalnız bu sistemin verisini değiştirir: oyun yine o akşamdan sürer ama gece verilen cevap unutulmaz (#544).
         internal bool AmendEvening(string id, Func<string, string> edit)
         {
             if (evening == null || Phase is not (Phase.Night or Phase.Closing)) return true;
             eveningFile ??= JsonUtility.FromJson<SaveFile>(evening);
             var s = eveningFile.systems.Find(x => x.id == id); if (s == null) return true;
-            s.json = edit(s.json); evening = JsonUtility.ToJson(eveningFile); return SaveNow(eveningFile);
+            s.json = edit(s.json); eveningDirty = true; return SaveNow(eveningFile);
         }
 
         public SaveFile ToSave()

@@ -41,5 +41,6 @@ namespace Casino.Tests
         [Test] public void Without_a_file_there_is_nothing_to_continue() { Assert.IsFalse(Saves.Exists); Assert.IsNull(Saves.Read(out var why)); Assert.IsNull(why); }
         [Test] public void The_menu_can_read_the_night_without_loading() { var g = Saved(); g.SkipNight(); g.NextDay(); Assert.AreEqual(2, Saves.Read(out _).core.night); }
         [Test] public void Every_save_carries_the_version() { Saved(); Assert.AreEqual(Saves.Version, Saves.Read(out _).version); }
+        [Test] public void Async_write_flushes_before_read() { var g = Saved(); g.Add(Stat.Cash, 123, "Test"); g.Save(); var f = Saves.Read(out var err); Assert.IsNull(err); Assert.IsNotNull(f); Assert.AreEqual(1623, Mathf.RoundToInt(f.core.stats[0])); }
     }
 }

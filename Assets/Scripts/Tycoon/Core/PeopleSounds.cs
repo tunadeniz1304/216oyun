@@ -119,6 +119,9 @@ namespace Casino.Tycoon
             var toilet = Rooms.Area(RoomKind.Toilet);
             bool calm = crowd.Count(Role.Guest) < QuietCrowd;
             if (opened != DoorLeaves.Openings) { opened = DoorLeaves.Openings; Ask("hinge", new Vector3(HallPlan.DoorX(World.I.data) + .5f, 0, 0), true); }
+            DanceMove bestDancer = null; float mostDance = 0;
+            Agent bestMurmur = null; float mostMurmur = 0;
+            bool needMurmur = Ready("murmur", now) && !(Rooms.Area(RoomKind.Stage) is { } && g.Find<RoomVisits>()?.Watching > 1) && g.Trust == TrustLevel.Low;
             foreach (var a in crowd.all)
             {
                 if (!a) continue;
@@ -128,16 +131,18 @@ namespace Casino.Tycoon
                 (s.used, s.gesture) = (a.Using, a.body.Doing);
                 if (s.used) (s.kind, s.height) = (a.seat.spec.kind, a.seat.spec.height);
                 Walk(a, s, calm);
+                if (a.role == Role.Guest)
+                {
+                    if (a.TryGetComponent(out DanceMove d) && d.Share > .5f && near(a.transform.position) is var nd && nd > mostDance) (bestDancer, mostDance) = (d, nd);
+                    if (needMurmur && !Outside(a) && !a.wantsOut && near(a.transform.position) is var nm && nm > mostMurmur) (bestMurmur, mostMurmur) = (a, nm);
+                }
             }
-            Dance(g, crowd);
+            if (bestDancer && bestDancer.Tapped) Ask("step", bestDancer.transform.position, false);
+            if (g.Find<ClubNight>() is { } club)
+                foreach (var dj in club.DJs)
+                    if (dj && dj.TryGetComponent(out DanceMove d) && d.Tapped) Ask("vinyl", dj.transform.position, false);
             if (Ready("murmur", now) && Rooms.Area(RoomKind.Stage) is { } stage && g.Find<RoomVisits>()?.Watching > 1) Ask("murmur", new Vector3(stage.center.x, 0, stage.center.y), false);
-            else if (Ready("murmur", now) && g.Trust == TrustLevel.Low)
-            {
-                Agent best = null; float most = 0;
-                foreach (var a in crowd.all)
-                    if (a && a.role == Role.Guest && !Outside(a) && !a.wantsOut && near(a.transform.position) is var d && d > most) (best, most) = (a, d);
-                if (best) Ask("murmur", best.transform.position, false, .9f);
-            }
+            else if (bestMurmur) Ask("murmur", bestMurmur.transform.position, false, .9f);
             Speak(now);
 
             if (seen.Count <= crowd.all.Count + 20) return;

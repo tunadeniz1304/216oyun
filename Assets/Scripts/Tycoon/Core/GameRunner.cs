@@ -62,7 +62,6 @@ namespace Casino.Tycoon
             Leave(); Lang.English = true; GameMode.OldMenu = false;
             var g = Game.Open(Game.FindSystems());
             g.OnSave = Saves.Write;
-            g.OnSaveCheck = save => Saves.TryWrite(Saves.ActiveSlot, save, out var err) ? null : err;
             g.OnMovedIn = Saves.WriteMorning;
             g.RoomEmpty = RoomEmpty; g.PhaseChanged += PhaseChanged;
             TycoonHud.I.BeginGame(g);
@@ -79,10 +78,11 @@ namespace Casino.Tycoon
         public bool TryToMenu(out string error)
         {
             error = null;
-            if (G != null && G.Phase is not (Phase.Night or Phase.Closing) && !G.Save())
+            if (G != null && G.Phase is not (Phase.Night or Phase.Closing))
             {
-                error = G.LastSaveError ?? "Could not save the game.";
-                return false;
+                Saves.FlushPendingWrites();
+                if (!Saves.TryWrite(Saves.ActiveSlot, G.ToSave(), out error))
+                    return false;
             }
             LeaveToMenu();
             return true;
