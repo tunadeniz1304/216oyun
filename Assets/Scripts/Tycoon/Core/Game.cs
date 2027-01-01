@@ -237,7 +237,20 @@ namespace Casino.Tycoon
         public float? PriceOf(ItemData d) { foreach (var s in Systems) if (s.PriceOf(d) is { } p) return p; return null; }
         public int TierOf(ItemDef d) { foreach (var s in Systems) if (s.TierOf(d) is { } t) return t; return 1; }
         public int? Guests() { foreach (var s in Systems) if (s.Guests() is { } n) return n; return null; }
-        public string OutOfUse(ItemData d) { foreach (var s in Systems) if (s.OutOfUse(d) is { } why) return why; return null; }
+        GameSystem[] outOfUseSystems;
+        public string OutOfUse(ItemData d)
+        {
+            if (outOfUseSystems == null)
+            {
+                var list = new List<GameSystem>();
+                foreach (var s in Systems)
+                    if (s.GetType().GetMethod(nameof(GameSystem.OutOfUse), new[] { typeof(ItemData) })?.DeclaringType != typeof(GameSystem))
+                        list.Add(s);
+                outOfUseSystems = list.ToArray();
+            }
+            foreach (var s in outOfUseSystems) if (s.OutOfUse(d) is { } why) return why;
+            return null;
+        }
         public int? DealerSkill(ItemData d) { foreach (var s in Systems) if (s.DealerSkill(d) is { } n) return n; return null; }
 
         /// Bu geceye özel zar. Aynı kayıt, aynı gece ve aynı ad hep aynı sonucu verir; bir kere al ve elinde tut.

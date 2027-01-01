@@ -194,12 +194,16 @@ namespace Casino.Tycoon
             }
         }
 
+        readonly List<Guest> spotScratch = new();
         void Flag(NightSim sim)
         {
-            foreach (var g in spotAt.Keys.ToArray())
+            if (spotAt.Count == 0) return;
+            spotScratch.Clear();
+            foreach (var kv in spotAt)
+                if (kv.Value >= 0 && sim.Time >= kv.Value)
+                    spotScratch.Add(kv.Key);
+            foreach (var g in spotScratch)
             {
-                float at = spotAt[g];
-                if (at < 0 || sim.Time < at) continue;
                 spotAt[g] = -1;
                 if (g.why == Leave.None && !caught.Contains(g)) flagged.Add(g);
             }
@@ -209,16 +213,31 @@ namespace Casino.Tycoon
         {
             if (seen) return;
             // kapıdan yeni giren polis daha salonu görmüyor
-            var cop = sim.Inside.Find(g => g.kind == GuestType.Undercover && sim.Time - g.arrive >= NightNumbers.WalkTime);
+            Guest cop = null;
+            foreach (var g in sim.Inside)
+                if (g.kind == GuestType.Undercover && sim.Time - g.arrive >= NightNumbers.WalkTime) { cop = g; break; }
             if (cop == null)
             {
                 trouble = 0;
                 return;
             }
             // yardım yoldaysa süre durur, ortalık yatışınca baştan başlar
-            var open = G.Find<Events>()?.Lives.Where(l => l.what.Id is "1.1" or "1.2" && l.guest != cop).ToList();
-            if (open == null || open.Count == 0) trouble = 0;
-            if (open == null || open.All(l => l.helper)) return;
+            var ev = G.Find<Events>();
+            int openCount = 0;
+            bool allHelper = true;
+            if (ev != null)
+            {
+                foreach (var l in ev.Lives)
+                {
+                    if (l.what.Id is "1.1" or "1.2" && l.guest != cop)
+                    {
+                        openCount++;
+                        if (!l.helper) allHelper = false;
+                    }
+                }
+            }
+            if (openCount == 0) trouble = 0;
+            if (openCount == 0 || allHelper) return;
             if ((trouble += dt) < HiddenNumbers.SeeSeconds) return;
 
             seen = true;
@@ -248,7 +267,15 @@ namespace Casino.Tycoon
             && G.Find<Whales>()?.Looked != true && G.Find<Events>()?.Lives.Any(l => l.what.Id == "1.2") != true;
 
         /// Fedai şu an bu hileciye mi yürüyor?
-        internal bool Awaits(Agent a) => a && G.Find<Events>()?.Lives.Any(l => l.helper && l.agent == a && l.what is CheatEvent) == true;
+        internal bool Awaits(Agent a)
+        {
+            if (!a) return false;
+            var ev = G.Find<Events>();
+            if (ev == null) return false;
+            foreach (var l in ev.Lives)
+                if (l.helper && l.agent == a && l.what is CheatEvent) return true;
+            return false;
+        }
 
         /// Fedai yakaladığını kapıya götürür; arada bir kamera da iner. seat: hilecinin kalktığı yer.
         public void TakeOut(Agent cheat, Agent guard, Seat seat)

@@ -164,7 +164,14 @@ namespace Casino.Tycoon
         static bool Visitor(Agent a) => a.role is Role.Guest or >= Role.Inspector;
         /// Kapanıştaki sönen lambalar (#831). Salona tıklayınca beklemeden rapora geçilir.
         readonly ClosingLights closing = new();
-        bool RoomEmpty() => closing.Skipped || closing.Done && !C.all.Any(Visitor);
+        bool HasVisitor()
+        {
+            var all = C.all;
+            for (int i = 0; i < all.Count; i++)
+                if (Visitor(all[i])) return true;
+            return false;
+        }
+        bool RoomEmpty() => closing.Skipped || closing.Done && !HasVisitor();
         static void SendHome() { foreach (var a in C.all.ToArray()) if (Visitor(a)) C.Gone(a); }
     }
 }

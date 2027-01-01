@@ -351,7 +351,8 @@ namespace Casino
             if (figure != null) rig.localPosition = new Vector3(Staggering ? swayX : 0, FigureLift(cur), 0);
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
             float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() && figure == null ? .87f : 1f);
-            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes(); if (figure != null) PlaceHands();
+            if (!Mathf.Approximately(lastHeadScale, headScale)) { lastHeadScale = headScale; head.localScale = Vector3.one * headScale; }
+            UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes(); if (figure != null) PlaceHands();
             if (Parting) OpenPalms();
             cur = own; // çay pozu yumuşatmaya geri beslenmez
         }
@@ -365,10 +366,14 @@ namespace Casino
         internal float barPause;
         internal bool Still(float dt) { if (still <= 0) return false; still -= dt; return true; }
 
+        float lastHeadScale = -1f;
         void LateUpdate()
         {
             if (still > 0 && !real) return;
-            float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; if (dt > 0) { Advance(dt); if (barPause > 0) barPause = Max(0, barPause - dt); } var g = Target(); float k = 1 - Exp(-(toss != TossPose.None || heldBy ? 26 : act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
+            float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt;
+            if (dt <= 0) return;
+            t += dt; Advance(dt); if (barPause > 0) barPause = Max(0, barPause - dt);
+            var g = Target(); float k = 1 - Exp(-(toss != TossPose.None || heldBy ? 26 : act == Act.Walk ? 18 : 9) * dt);
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
             // Temas bir kare geride kalmasın.

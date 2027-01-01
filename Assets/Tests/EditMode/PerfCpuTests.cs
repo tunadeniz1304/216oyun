@@ -117,5 +117,37 @@ namespace Casino.Tests
             int overflow = EventStrip.PickInto(list, new List<Live>());
             Assert.AreEqual(0, overflow);
         }
+
+        [Test]
+        public void Agent_StateName_returns_cached_string_without_allocation()
+        {
+            var go = new UnityEngine.GameObject("TestAgent");
+            try
+            {
+                var agent = go.AddComponent<Agent>();
+                string a = agent.StateName;
+                string b = agent.StateName;
+                Assert.IsTrue(object.ReferenceEquals(a, b));
+                Assert.AreEqual("Enter", a);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void Game_OutOfUse_returns_null_for_valid_item()
+        {
+            var g = Make.Day();
+            try
+            {
+                Assert.IsNull(g.OutOfUse(new ItemData { type = "slot" }));
+            }
+            finally
+            {
+                Game.Close();
+            }
+        }
     }
 }

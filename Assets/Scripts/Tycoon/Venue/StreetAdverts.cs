@@ -13,7 +13,9 @@ namespace Casino.Tycoon
         Transform[] tall;
         System.Action<Renderer> dress;
         readonly List<GameObject> hung = new();
-        string shown = "";
+        bool shownOn;
+        string shownName = "";
+        int shownEmblem = -1;
 
         /// Yoldaki yansıma yerleri: asılı flamaların altı. Afiş yokken boş.
         public readonly List<Vector3> Spots = new();
@@ -36,9 +38,10 @@ namespace Casino.Tycoon
             var g = Game.I;
             bool on = g?.Venue != null && g.Phase is not (Phase.Map or Phase.Over) && g.Find<Rivals>()?.Advertised == true;
             var s = on ? Branding.Current : null;
-            string want = on ? $"{Name(g.Venue)}|{s.emblem}" : "";
-            if (want == shown) return;
-            shown = want;
+            string wantName = on ? Name(g.Venue) : "";
+            int wantEmblem = on ? s.emblem : -1;
+            if (on == shownOn && wantEmblem == shownEmblem && wantName == shownName) return;
+            shownOn = on; shownName = wantName; shownEmblem = wantEmblem;
             foreach (var o in hung) if (o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
             hung.Clear();
             Spots.Clear();
