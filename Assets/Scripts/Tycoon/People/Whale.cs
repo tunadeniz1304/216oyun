@@ -135,7 +135,7 @@ namespace Casino.Tycoon
         /// Bu kişi balina mı ve büyük kazancında yakın çekim başlayacak mı? (#1280)
         public bool WillLook(Agent a) => a != null && Here != null && !Looked && Settings.CloseUps && TableLook.CanGo && G.Find<NightFloor>()?.BodyOf(Here) == a;
 
-        bool HasLikedSeat(IReadOnlyList<TableSlot> tables)
+        bool HasLikedSeat(IReadOnlyList<GameTable> tables)
         {
             for (int i = 0; i < tables.Count; i++)
                 if (Likes(tables[i]) && tables[i].HasSeat) return true;

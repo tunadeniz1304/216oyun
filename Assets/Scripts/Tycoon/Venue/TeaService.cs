@@ -182,7 +182,8 @@ namespace Casino.Tycoon
         public override void Tick(float dt)
         {
             if (G.Skipping || World.I == null) return;
-            if (!teaItem) { ClearVisuals(); return; }
+            var tea = teaItem;
+            if (!tea) { ClearVisuals(); return; }
             if (!keeper) Sync();
             if (GameMode.Dark) { if (keeper) keeper.act = Act.Idle; return; }
 
