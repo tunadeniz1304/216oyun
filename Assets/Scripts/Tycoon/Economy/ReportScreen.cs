@@ -392,7 +392,7 @@ namespace Casino.Tycoon
             head.Add(Hud.Text($"Night {r.night}", "rp-title"));
             head.Add(Hud.Text(PlaceOf(r)?.Shown ?? "", "rp-place"));
             VisualElement more = null;
-            head.Add(more = Hud.Btn(null, "Details", () => { Sfx.Play("click"); All(!details); }, null, "paper-btn rp-more-btn"));
+            head.Add(more = Hud.Btn(null, "Details", () => All(!details), null, "paper-btn rp-more-btn"));
 
             Top(TycoonHud.Box("rp-top", body), sheet, r);
 
