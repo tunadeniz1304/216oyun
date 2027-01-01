@@ -97,12 +97,14 @@ namespace Casino.Tycoon
             Sync();
         }
 
+        readonly HashSet<int> seen = new();
+
         void Sync()
         {
             world = World.I;
             if (!world || G == null || G.Phase != Phase.Night) { ClearRuntime(); return; }
             Hook();
-            var seen = new HashSet<int>();
+            seen.Clear();
             foreach (var p in world.items.Values)
             {
                 if (!p || p.data == null || p.data.type != HouseCatPack.Id) continue;
@@ -177,9 +179,9 @@ namespace Casino.Tycoon
         public override void Tick(float dt)
         {
             if (G == null || G.Skipping || !World.I) return;
-            Sync();
+            if (world != World.I || hooked != World.I) Sync();
             if (dt <= 0) return;
-            foreach (var cat in cats.ToArray()) Step(cat, dt);
+            for (int i = 0; i < cats.Count; i++) Step(cats[i], dt);
         }
 
         void Step(Cat cat, float dt)

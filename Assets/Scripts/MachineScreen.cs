@@ -122,7 +122,17 @@ namespace Casino
             _ => PokerDraw + .45f,
         };
 
-        static string Times(float x) => x.ToString(x < 9.995f ? "0.00" : "0.0", CultureInfo.InvariantCulture);
+        static readonly Dictionary<int, string> timesCache = new(), xTimesCache = new();
+        static string Times(float x, bool prefix = false)
+        {
+            bool small = x < 9.995f;
+            int key = small ? Mathf.RoundToInt(x * 100f) : 10000 + Mathf.RoundToInt(x * 10f);
+            var cache = prefix ? xTimesCache : timesCache;
+            if (cache.TryGetValue(key, out var s)) return s;
+            s = small ? (key / 100f).ToString("0.00", CultureInfo.InvariantCulture) : ((key - 10000) / 10f).ToString("0.0", CultureInfo.InvariantCulture);
+            if (prefix) s = "x" + s;
+            return cache[key] = s;
+        }
 
         // ---------- slot ----------
         /// Makaranın durduğu an, soldan sağa; hızı (sembol/sn); durunca geri yaylanması.
@@ -253,7 +263,7 @@ namespace Casino
                 else if (done && mine) c.Sprite(Bomb, x, y, 1, k => k == 'w' ? Pal.LightGray : Pal.Red, 3);
                 else { c.Box(x, y, 5, 5, Pal.Blue); c.Box(x, y, 5, 1, Pal.CarBlue, 2); c.Box(x + 4, y, 1, 5, Pal.CarBlue, 2); }
             }
-            string text = r == null ? "PLAY" : boom ? "BOOM" : "x" + Times(r.PaysAt(open));
+            string text = r == null ? "PLAY" : boom ? "BOOM" : Times(r.PaysAt(open), true);
             if (!done || Blink(r, t - end)) c.Text(text, 2, 35.5f, 29, 1.15f, r == null ? Pal.GlowWarm : boom ? Pal.GlowRed : done ? Pal.GlowGreen : Pal.GlowWarm);
         }
 
