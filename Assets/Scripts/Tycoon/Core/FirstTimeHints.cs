@@ -29,10 +29,10 @@ namespace Casino.Tycoon
         {
             new(RoomsId, "Rooms", "Rooms unlock new perks and income—open Rooms to expand your venue."),
             new(NightMovesId, "Night moves", "Use night moves or Close early before 02:00 to cool heat and lift guest mood."),
-            new(SecretExitId, "Secret exit", "Your secret exit lets guests slip out during a raid before police catch them."),
+            new(SecretExitId, "Secret entrance", "Your secret entrance lets guests slip out during a raid before police catch them."),
             new(UnfairGamesId, "Unfair games", "Keep average house edge at 10% or below from venue 2+, or heat rises and reputation drops."),
             new(TaxInspectorId, "Tax inspector", "Pay the fine, bribe quietly, or let your accountant handle the tax inspector."),
-            new(LoansId, "Loans", "Watch loan due dates—3 missed loan payments end the game.")
+            new(LoansId, "Loans", "Watch loan due dates—3 missed payments seize your items (and end the game if that's not enough).")
         };
 
         public override int Order => 60;
@@ -123,7 +123,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Hint: Unfair games", () => TryShow(UnfairGamesId, force: true));
-            m.Button("Hint: Secret exit", () => TryShow(SecretExitId, force: true));
+            m.Button("Hint: Secret entrance", () => TryShow(SecretExitId, force: true));
             m.Button("Hint: Tax inspector", () => TryShow(TaxInspectorId, force: true));
             m.Button("Hint: Rooms", () => TryShow(RoomsId, force: true));
             m.Button("Reset first-time hints", () => { Data.seen.Clear(); ClearQueue(); Hud.I.Toast("First-time hints reset", true); });

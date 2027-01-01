@@ -54,7 +54,7 @@ namespace Casino.Tycoon
             new()
             {
                 kind = RoomKind.Front, name = "Coffee house", price = 500, rent = 10, floor = 6, paint = Pal.WallCream, wood = Pal.WoodMid,
-                about = "The front of the business, on the street side. A better cover for what goes on in the back.",
+                about = "The front of the business, on the street side. A better cover for what goes on in the back, and raises your bank loan limit by 25%.",
             },
             new()
             {
