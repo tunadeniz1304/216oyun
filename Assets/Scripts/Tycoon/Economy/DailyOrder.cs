@@ -218,7 +218,7 @@ namespace Casino.Tycoon
         }
 
         public string Progress => Clean
-            ? (Value() == 1 ? "On track" : G.Phase == Phase.Day ? "Tonight" : "Missed")
+            ? (G.Phase == Phase.Day || Sim.Plan.tables.Sum(t => t.hands) == 0 ? "Tonight" : Value() == 1 ? "On track" : "Missed")
             : Money ? $"{Lang.Money(Value())} / {Lang.Money(Data.target)}" : $"{Value()} / {Data.target}";
 
         public override void NightEnd(NightReport report)
