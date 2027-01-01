@@ -20,6 +20,7 @@ namespace Casino.Tycoon
             if (!Offered) return "Not now";
             if (G.Find<Police>() is { } p && (p.Raiding || p.Coming && !p.Raided)) return "The police are here";
             if (G.Find<Events>()?.Lives.Any(e => e.what is RobberyEvent) == true) return "Stop the robber first";
+            if (G.Clock < Tuning.EarlyFrom) return "Too early to close";
             return G.Clock >= Tuning.EarlyUntil ? "Too late for tonight" : null;
         }
 
