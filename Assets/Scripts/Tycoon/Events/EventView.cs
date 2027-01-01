@@ -90,12 +90,14 @@ namespace Casino.Tycoon
             if (Game.I == game && events.Card != null) Sim.Hold = true;
         }
 
+        bool lastLayerOn = true;
         void LateUpdate()
         {
             if (Game.I != game) { Remove(); return; }
 
             if (!Narrator.Due && !TycoonHud.I.WindowOpen) events.Step(); // önce ara sahne, haciz penceresi ve gazete
-            layer.style.display = GameMode.FullScreen || Narrator.Busy || PhotoMode.On ? DisplayStyle.None : DisplayStyle.Flex;
+            bool layerOn = !(GameMode.FullScreen || Narrator.Busy || PhotoMode.On);
+            if (layerOn != lastLayerOn) { lastLayerOn = layerOn; layer.style.display = layerOn ? DisplayStyle.Flex : DisplayStyle.None; }
             if (dirty) DrawCard();
             if (events.Card != null)
             {
@@ -110,6 +112,7 @@ namespace Casino.Tycoon
                 }
                 if (!dirty) DrawTime();
             }
+            if (!layerOn) return;
             DrawPins();
             DrawStrip();
         }
