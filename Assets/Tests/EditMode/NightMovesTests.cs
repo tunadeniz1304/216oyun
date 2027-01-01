@@ -377,7 +377,7 @@ namespace Casino.Tests
         [Test]
         public void Poster_forecast_with_baseline_matches_without_baseline()
         {
-            var g = Make.Day(new NightPoster(), new NightShift(), new DrinkMenu(), new Service(), new Kitchen(), new Terrace(), new SlotFloor(), new StaffHelp(), new Rivals());
+            var g = Make.Day(new NightPoster(), new NightShift(), new Rivals());
             var poster = g.Find<NightPoster>();
             var shift = g.Find<NightShift>();
             var baseline = shift.Plan();

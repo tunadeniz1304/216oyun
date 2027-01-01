@@ -335,6 +335,7 @@ namespace Casino.Tycoon
         /// Tek bir yuvanın özetini okur; oyunu yüklemez.
         public static SlotInfo Inspect(int slot)
         {
+            FlushPendingWrites();
             slot = ClampSlot(slot);
             if (slot == 1) MigrateLegacy();
             string mainPath = SlotPath(slot), bakPath = BackupPath(slot);
