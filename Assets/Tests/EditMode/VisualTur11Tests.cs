@@ -26,6 +26,21 @@ namespace Casino.Tests
         }
 
         [Test]
+        public void Audio_and_screen_items_are_in_catalog_and_grandpiano_is_service_piano()
+        {
+            Assert.AreEqual("grandpiano", Service.Piano);
+            foreach (var key in new[] { "jukebox", "radio", "transistorradio", "boombox", "tv", "crttv" })
+                Assert.IsNotNull(Catalog.Get(key), $"{key} should exist in Catalog");
+        }
+
+        [Test]
+        public void Dartboard_stick_duration_is_positive()
+        {
+            Assert.Greater(HarborAtmosphere.DartStick, 0f);
+            Assert.Greater(HarborAtmosphere.DartFlight, 0f);
+        }
+
+        [Test]
         public void Table_step_mesh_has_detail_beyond_plain_box()
         {
             var (mesh, _) = PersonMesh.Get("table step", _ => { });
