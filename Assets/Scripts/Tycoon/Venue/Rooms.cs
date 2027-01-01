@@ -173,7 +173,10 @@ namespace Casino.Tycoon
         /// Lokanta (#935), mutfak (#1005) ve teras (#1006) isteğe bağlıdır, hedefe girmez.
         static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind is not (RoomKind.Restaurant or RoomKind.Kitchen or RoomKind.Terrace) && also(r));
         public static int Opened => ForGoal(r => Has(r.kind)).Count;
-        public static int Left => Hall == null ? -1 : ForGoal(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]))).Count;
+        public static int Left => Hall == null ? -1 : ForGoal(CanOpen).Count;
+        static bool CanOpen(RoomDef r) => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]));
+        /// Satın alınabilecek oda kaldı mı? İsteğe bağlı olanlar da sayılır (#1365).
+        public static bool AnyForSale => Hall != null && OnSale.Exists(r => !r.retired && CanOpen(r));
 
         // ---------- satın alma ----------
         public override void MovedIn() { Data.lines.Clear(); Forget(); }

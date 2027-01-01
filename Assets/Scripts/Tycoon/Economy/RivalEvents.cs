@@ -417,14 +417,23 @@ namespace Casino.Tycoon
         public override float Weight => 1.5f;
         public override int Cooldown => 6;
 
-        public override string SpeakerName => EventTexts.Name(Speaker.PalaceBoss);
-        public override Look MakeFace() => EventFaces.Of(Speaker.PalaceBoss);
+        /// Ortaklık adına ayaktaki rakiplerin en çok kazananı arar: binası alınan patron konuşmaz (#1365).
+        District lead = District.Coast;
+        protected override District Caller => lead;
+        public override string SpeakerName => EventTexts.Name(WeekBetEvent.BossOf(lead));
+        public override Look MakeFace() => EventFaces.Of(WeekBetEvent.BossOf(lead));
         public override string Intro(int times) => Text.Intro(times);
 
+        bool Partners => Rivals != null && G.Venue != null && Rivals.Active.Count >= 2;
         public override bool CanHappen() =>
-            base.CanHappen() && Rivals.Active.Count >= 2 && Rivals.Standing == 1 && Rivals.Data.coalitionUntil < G.Night;
+            Partners && Rivals.Standing == 1 && Rivals.Data.coalitionUntil < G.Night;
 
-        public override bool Prepare() => base.CanHappen() && Rivals.Active.Count >= 2;
+        public override bool Prepare()
+        {
+            if (!Partners) return false;
+            lead = Rivals.DistrictOf(Rivals.Active.OrderByDescending(r => r.Week).First().key);
+            return true;
+        }
 
         public override int Cost(string key) => key == "counter" ? Price(RivalNumbers.CoalitionCounter) : 0;
 

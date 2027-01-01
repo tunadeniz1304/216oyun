@@ -244,7 +244,8 @@ namespace Casino.Tycoon
 
         Building Building => G.Find<Building>();
 
-        public override bool CanHappen() => Building is { Calm: false } && G.Phase == Phase.Night &&
+        public override bool MayHappen() => Building is { Calm: false };
+        public override bool CanHappen() => MayHappen() && G.Phase == Phase.Night &&
             G.Find<NightShift>()?.Sim is { } sim && (sim.Inside.Count > 0 || sim.Plan.tables.Exists(t => t.hands > 0));
 
         public override int Cost(string key) =>

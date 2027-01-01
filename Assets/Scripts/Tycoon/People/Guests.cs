@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -35,6 +36,8 @@ namespace Casino.Tycoon
             public List<RememberedName> banned = new();
             /// Raporda bir kez "came for" diye yazılmış oyunlar (#893).
             public List<string> called = new();
+            /// Oyunun ilk gecesine gelenlerin adları, geliş sırasıyla (#1365). Bu sistemden önceki kayıtta boştur.
+            public List<string> first = new();
         }
 
         // Müşterinin yalnız sıra numarası var. Aynı gece aynı numaraya, görünüşüyle uyumlu aynı ad düşer.
@@ -55,7 +58,7 @@ namespace Casino.Tycoon
             return pool[(G.Dice("guest names", night).Next(pool.Length) + no) % pool.Length];
         }
         /// Oyunun ilk gecesinde bu numarayla gelenin adı.
-        public string FirstNightName(int no) => Name(no, 1);
+        public string FirstNightName(int no) => Data.first is { } first && no >= 1 && no <= first.Count ? first[no - 1] : Name(no, 1);
         public void Ban(string name) => RememberedName.Add(Data.banned ??= new(), name, G.Night);
 
         static readonly Dictionary<GuestType, Mod> pulls = new();
@@ -219,6 +222,7 @@ namespace Casino.Tycoon
         {
             boss = null;
             if (Sim is not { } sim) return;
+            if (G.Night == 1) Data.first = sim.Guests.OrderBy(g => g.no).Select(g => NameOf(g.no)).ToList();
             if (sim.Plan.friends.Count > 0) report.good.Add(OldFriend.List(sim.Plan.friends) + " came back for the last call.");
             Data.locals = Toward(Data.locals, GuestType.Local, sim);
             Data.tourists = Toward(Data.tourists, GuestType.Tourist, sim);

@@ -2,6 +2,49 @@
 
 Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), [#688](https://github.com/tunadeniz1304/216oyun/issues/688) ve son ölçüm [#696](https://github.com/tunadeniz1304/216oyun/issues/696). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri, gala gecesini, parselleri, oda basamaklarını, afişi ve gece hamlelerini de oynuyor.
 
+## Geçerli ölçüm: beş oyuncu tipi (#1365)
+
+1 Ocak 2027. Bot başına 30 oyun, 60 gece, tohumlar 0-29; main `0b778b11e` (#1364 içinde) ve #1365. **Oyuncu tipleri için geçerli tablo budur.** Aşağıdaki bölümler ve [EKSIKLER](EKSIKLER.md) kendi günlerinin ölçümüdür, oradaki başka sayılar bununla çelişmez, eskimiştir.
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %97, gece 11 | %100, gece 10 | %100, gece 10 | %97, gece 14 | %10 |
+| 3. mekâna geçen | %90, gece 30 | %93, gece 28 | %100, gece 26 | %47 | %0 |
+| Şehrin bir numarası olan | %43 | %63 | %73 | %33 | %0 |
+| 60 geceyi bitiren | %87 | %97 | %93 | %47 | %0 |
+| Baskınla biten | %13 | %3 | %7 | %53 | %83 |
+| Hacizle biten | %0 | %0 | %0 | %0 | %17 |
+| Gece başına kâr, 1. mekân | $2.024 | $1.878 | $2.192 | $3.123 | $157 |
+| Gece başına kâr, 2. mekân | $2.842 | $3.549 | $6.069 | $7.521 | -$195 |
+| Gece başına kâr, 3. mekân | $4.856 | $6.359 | $17.214 | $11.210 | - |
+| Son kasa, ortanca | $43.966 | $58.843 | $261.173 | $8.860 | $185 |
+
+### Hedefin dışında kalanlar
+
+- **2. mekâna geçiş erken:** hedef 15-25. gece, temkinli ve dengeli 10'da, borçsuz 11'de. #1234'te 18-19 idi.
+- **3. mekâna geçiş erken:** hedef 35-45, dengeli 26'da.
+- **Açgözlü fazla baskın yiyor:** %53, hedef %20-35. #1234'te %37 idi. Son kasası dengelininkinin 0,03 katı, hedef 1-2 katı.
+- **Borçsuz temkinli** oyunların %13'ünü baskınla bitiriyor.
+- **Bunlar #1365'ten gelmiyor.** Aynı botlar aynı main'de #1365 olmadan da ölçüldü (aşağıda). Değişim 30 Aralık ile 1 Ocak arasında birleşen işlerden. Hangisinden geldiği araştırılmadı, bu iş hiçbir gelir sayısını değiştirmedi.
+
+### #1365'in etkisi
+
+| Ölçü | Temkinli, önce → sonra | Dengeli | Açgözlü |
+| --- | --- | --- | --- |
+| 2. mekâna geçen | gece 10 → 10 | gece 10 → 10 | gece 14 → 14 |
+| 3. mekâna geçen | %93 → %93 | %100 → %100 | %53 → %47 |
+| 60 geceyi bitiren | %93 → %97 | %93 → %93 | %43 → %47 |
+| Baskınla biten | %7 → %3 | %7 → %7 | %57 → %53 |
+| Gece başına kart (45. geceye kadar / sonra) | 1,48 / 1,79 → 1,49 / 1,80 | 1,50 / 1,80 → 1,50 / 1,82 | 1,55 / 2,03 → 1,55 / 2,02 |
+| 12.1 gelen oyun | %87 → %43 | %77 → %53 | %60 → %57 |
+| 12.2 gelen oyun | %83 → %0 | %73 → %0 | %60 → %0 |
+| 13.1 gelen oyun | %40 → %60 | %37 → %50 | %43 → %50 |
+| 9.4 bayram, oyun başına | 2,90 → 3,90 | 2,90 → 3,90 | 1,73 → 2,30 |
+
+- 12.1 artık çalışan VIP odası ve masası, 12.2 kasa bankosu ister: eskiden ikisi de bunlar yokken geliyordu, azalmalarının sebebi bu. Bu botlar banko kurmaz, 12.2 onlara hiç gelmez. Kasiyer tutan temkinli botta (15 oyun) 12.2 oyunların %93'ünde, oyun başına 1,73 kez geldi.
+- Ölçümden sonra bulundu: 12.1 ve 12.2 bedeli iki kez kesiyordu, artık bir kez kesiyor. Tablolar iki kez kesen kodla ölçüldü; yalnız 12.1 etkiler (oyun başına en çok 1 kez), yeniden ölçülmedi.
+- Farkların çoğu şanstan da çıkar: 30 oyunda bir oyun %3 eder.
+
 ## Olay bedelleri yeni ölçeğe çekildi (#1234)
 
 30 Aralık 2026. Bot başına 30 oyun, 60 gece, tohumlar 0-29. **Önce:** main `749a03e66`. **Sonra:** #1234 dalı; arada main'e giren #1232, #1233, #1236, #1237, #1239, #1241 ve #1242 de içinde, yani fark yalnız bu işin değildir.
@@ -953,6 +996,8 @@ Ortanca geçiş gecesi bütün oyunlar üzerindendir, hiç geçemeyen en sona sa
 Kumarhanenin yeni hedefleri, dengeli bot: 7 gece birinci kalan %69, 3 balina ağırlayan %71, sığan bütün odaları açan %71.
 
 ## Hedefler
+
+Durum sütunu #1131 ölçümünündür (29 Aralık 2026). Bugünkü durum en üstte, #1365 bölümünde.
 
 | Hedef | Durum |
 | --- | --- |

@@ -33,7 +33,7 @@ namespace Casino.Tycoon
     public static class DualCrisisTuning
     {
         public const int MinTier = 2, Cooldown = 6;
-        public const float Weight = .48f;
+        public const float Weight = 1.1f;
 
         // 12.1 VIP masası veya arka kapı su baskını
         public const int VipReputation = 3, VipTrust = 2;
@@ -326,10 +326,13 @@ namespace Casino.Tycoon
         public override Urgency Urgency => Urgency.Urgent;
 
         int Tier => G.Venue?.tier ?? 2;
+        /// Cost'ta yazılan para kart cevaplanınca kesilir (Events.Pick), Choose bir daha kesmez.
         int BackdoorCost => StaffEventTuning.ByTier(DualCrisisTuning.BackdoorLoss, Tier);
         int FloorGain => StaffEventTuning.ByTier(DualCrisisTuning.FloorCash, Tier);
 
-        public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
+        /// Öfkelenecek bir VIP masası olmalı: oda açık, içinde çalışan bir masa var.
+        public override bool MayHappen() => G.Venue != null && G.Venue.tier >= MinTier && Rooms.Works(RoomKind.Vip) && G.Venue.hall.items.Exists(d => VipRoom.Holds(d) && G.OutOfUse(d) == null);
+        public override bool CanHappen() => MayHappen() && GuestsToday;
 
         public override int Cost(string key) => key == "vip" ? BackdoorCost : 0;
         public override string WhyNot(string key) => key == "vip" && G.Cash < BackdoorCost ? "Not enough cash" : null;
@@ -338,8 +341,7 @@ namespace Casino.Tycoon
             ? new[]
             {
                 Change(Stat.Reputation, DualCrisisTuning.VipReputation),
-                Change(Stat.Trust, DualCrisisTuning.VipTrust),
-                Change(Stat.Cash, -BackdoorCost)
+                Change(Stat.Trust, DualCrisisTuning.VipTrust)
             }
             : new[]
             {
@@ -354,7 +356,6 @@ namespace Casino.Tycoon
             {
                 G.Add(Stat.Reputation, DualCrisisTuning.VipReputation, Text.title);
                 G.Add(Stat.Trust, DualCrisisTuning.VipTrust, Text.title);
-                G.Add(Stat.Cash, -BackdoorCost, Text.title);
             }
             else
             {
@@ -379,7 +380,9 @@ namespace Casino.Tycoon
         int Tier => G.Venue?.tier ?? 2;
         int Stolen => StaffEventTuning.ByTier(DualCrisisTuning.ThiefLoss, Tier);
 
-        public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
+        /// Hırsızın el uzatacağı bir kasa bankosu olmalı.
+        public override bool MayHappen() => G.Venue != null && G.Venue.tier >= MinTier && G.Venue.hall.items.Exists(Staff.IsDesk);
+        public override bool CanHappen() => MayHappen() && GuestsToday;
 
         public override int Cost(string key) => key == "police" ? Stolen : 0;
         public override string WhyNot(string key) => key == "police" && G.Cash < Stolen ? "Not enough cash" : null;
@@ -387,8 +390,7 @@ namespace Casino.Tycoon
         public override StatChange[] Effects(string key) => key == "police"
             ? new[]
             {
-                Change(Stat.Heat, DualCrisisTuning.PoliceHeat),
-                Change(Stat.Cash, -Stolen)
+                Change(Stat.Heat, DualCrisisTuning.PoliceHeat)
             }
             : new[]
             {
@@ -399,11 +401,7 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
-            if (key == "police")
-            {
-                G.Add(Stat.Heat, DualCrisisTuning.PoliceHeat, Text.title);
-                G.Add(Stat.Cash, -Stolen, Text.title);
-            }
+            if (key == "police") G.Add(Stat.Heat, DualCrisisTuning.PoliceHeat, Text.title);
             else
             {
                 G.Add(Stat.Trust, DualCrisisTuning.CatchTrust, Text.title);

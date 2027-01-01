@@ -98,7 +98,7 @@ namespace Casino.Tycoon
             int first = EventCalendar.FirstNight(c.Id);
             if (first > 0 && G.Night <= first) return false;
             if (Data.waiting.Contains(c.Id) || Card?.what == c || queue.Contains(c)) return false;
-            return Rested(c.Id, c.Cooldown) && c.CanHappen();
+            return Rested(c.Id, c.Cooldown) && (G.Phase == Phase.Day && !c.Morning ? c.MayHappen() : c.CanHappen());
         }
 
         void PlanNight()

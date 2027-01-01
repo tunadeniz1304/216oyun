@@ -150,7 +150,7 @@ namespace Casino.Tycoon
                 // sayaç borçla birlikte kayda girer: kaydı açmak aynı eli yeniden atmaz, hakkı da geri vermez
                 if (G.Dice("riza hand " + Debt.Data.hands++).NextDouble() < DebtNumbers.HandChance)
                 {
-                    Debt.Forgive(Lender.Shark);
+                    Debt.Forgive(Lender.Shark, Debt.ByHand);
                     return Outcome.Done;
                 }
                 Loan.owed += Growth; // süre tanınmaz: taksit bu gece büyümüş hâliyle istenir

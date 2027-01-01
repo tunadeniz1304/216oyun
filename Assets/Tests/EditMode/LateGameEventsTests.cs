@@ -159,19 +159,17 @@ namespace Casino.Tests
         }
 
         // ---------- Gece ikili ikilemleri (12.1, 12.2) ----------
-        [Test] public void Dual_crisis_cards_are_rare_and_each_choice_sacrifices_the_other_side()
+        [Test] public void Each_dual_crisis_choice_sacrifices_the_other_side()
         {
             Setup(tier: 3, reputation: 60, cash: 30000);
             var two = (CardEvent)events.Find("12.1");
             var raid = (CardEvent)events.Find("12.2");
-            Assert.Less(two.Weight, .5f);
-            Assert.Less(raid.Weight, .5f);
+            Assert.GreaterOrEqual(two.Weight, 1, "öteki kartlardan seyrek değil (#1365)");
+            Assert.GreaterOrEqual(raid.Weight, 1);
             Assert.IsFalse(two.CanHappen(), "gündüz gelmez");
 
             Assert.IsTrue(g.OpenNight());
             g.Find<NightShift>().Sim.Bring(GuestType.Local, 1);
-            Assert.IsTrue(two.CanHappen());
-            Assert.IsTrue(raid.CanHappen());
 
             // 12.1 vip: itibar artar ama nakit kaybı olur
             float rep0 = g.Get(Stat.Reputation);
@@ -180,7 +178,7 @@ namespace Casino.Tests
             events.Pick("vip");
             events.Continue();
             Assert.Greater(g.Get(Stat.Reputation), rep0);
-            Assert.Less(g.Cash, cash0);
+            Assert.AreEqual(cash0 - two.Cost("vip"), g.Cash, "bedel bir kez kesilir (#1365)");
 
             // 12.2 police: ısı düşer ama hırsız nakit çalar
             float heat0 = g.Get(Stat.Heat);
@@ -189,7 +187,7 @@ namespace Casino.Tests
             events.Pick("police");
             events.Continue();
             Assert.Less(g.Get(Stat.Heat), heat0);
-            Assert.Less(g.Cash, cash1);
+            Assert.AreEqual(cash1 - raid.Cost("police"), g.Cash, "bedel bir kez kesilir (#1365)");
         }
     }
 }

@@ -72,6 +72,9 @@ namespace Casino.Tycoon
         }
 
         public virtual float Weight => 1;
+        /// Gündüz, bu gecenin kart yuvaları ayrılırken sorulur: kart bu gece gelebilir mi?
+        /// Şartı gecenin o anına bakan kart (salonda müşteri, boş koltuk) burada gündüzden belli olanı söyler; yoksa kendi yuvasını hiç açamaz (#1365).
+        public virtual bool MayHappen() => CanHappen();
         /// true: gündüz, kapılar açılmadan sorulur (o geceki müşteriyi etkileyenler).
         public virtual bool Morning => false;
 
@@ -150,6 +153,8 @@ namespace Casino.Tycoon
         /// true: olayın sebebi kalmadı, ceza da ödül de olmadan sessizce kalkar.
         public virtual bool Over(Live e) => false;
         public virtual void Solved(Live e) { }
+        /// Çözülünce ekranda çıkan söz.
+        public virtual string SolvedText(Live e) => Text.solved;
         public virtual void Missed(Live e) { }
     }
 }

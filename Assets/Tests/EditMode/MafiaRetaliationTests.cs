@@ -229,10 +229,12 @@ namespace Casino.Tests
 
             // Durdurulursa masa sağlam kalır
             staff.ForceHire(Role.Guard);
+            int cash = g.Cash;
             events.Attend(live);
             g.Tick(live.what.WorkSeconds + 1f);
             Assert.IsFalse(target.broken);
-            Assert.AreEqual(1, g.CountOf("fights"));
+            Assert.AreEqual(cash, g.Cash, "fedai bedava durdurur");
+            Assert.AreEqual(0, g.CountOf("fights"), "müşteri kavgası değildir (#1365)");
 
             // Kaçırılırsa masa kırılır
             var live2 = events.Start("7.5");
@@ -240,6 +242,27 @@ namespace Casino.Tests
             var target2 = g.Venue.hall.items.Find(i => i.id == live2.item);
             g.Tick(MafiaNumbers.SledgehammerSeconds + 1f);
             Assert.IsTrue(target2.broken);
+        }
+
+        [Test]
+        public void Without_a_bouncer_the_sledgehammer_crew_has_to_be_paid()
+        {
+            Open();
+            Assert.IsTrue(g.OpenNight());
+            var live = events.Start("7.5");
+            int price = DebtNumbers.Protection[0], cash = g.Cash;
+            StringAssert.Contains(Lang.Money(price), live.what.Hint(live));
+            float heat = g.Get(Stat.Heat), reputation = g.Get(Stat.Reputation);
+            events.Attend(live);
+            Assert.IsEmpty(events.Lives);
+            Assert.AreEqual(cash - price, g.Cash);
+            Assert.AreEqual((heat, reputation), (g.Get(Stat.Heat), g.Get(Stat.Reputation)), "kavga olmadı");
+            Assert.AreEqual(0, g.CountOf("fights"));
+
+            g.Set(Stat.Cash, price - 1, "test");
+            live = events.Start("7.5");
+            events.Attend(live);
+            Assert.AreEqual(1, events.Lives.Count, "parası yetmeyen gönderemez");
         }
 
         [TestCase("mafiacar")]

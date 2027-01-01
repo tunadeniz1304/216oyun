@@ -16,7 +16,7 @@ namespace Casino.Tests
             g.Core.night = night; g.Set(Stat.Cash, cash, "test"); events = g.Find<Events>();
         }
 
-        [TestCase(20, 1, "9.4")] [TestCase(45, 3, "9.2")] [TestCase(45, 1, "8.5")] [TestCase(30, 2, "9.4")] [TestCase(60, 3, "9.4")]
+        [TestCase(20, 1, "9.4")] [TestCase(45, 3, "9.4")] [TestCase(45, 1, "9.4")] [TestCase(30, 2, "9.4")] [TestCase(60, 3, "9.4")]
         [TestCase(14, 2, "8.5")] [TestCase(28, 2, "8.6")] [TestCase(49, 3, "8.1")] [TestCase(53, 3, "9.11")] [TestCase(58, 3, "9.12")]
         [TestCase(24, 2, "6.5")] [TestCase(24, 1, null)] [TestCase(24, 3, null)] [TestCase(42, 3, "8.4")] [TestCase(50, 3, "8.7")] [TestCase(50, 2, null)]
         public void Every_stretch_has_a_fixed_night(int night, int tier, string id) => Assert.AreEqual(id, EventCalendar.Fixed(night, tier));
@@ -34,7 +34,7 @@ namespace Casino.Tests
 
         [Test] public void A_small_holiday_is_smaller_and_cheaper()
         {
-            Assert.Less(CityTuning.HolidayDemandOn(20), CityTuning.HolidayDemandOn(30)); Assert.Greater(CityTuning.HolidayDemandOn(20), 1);
+            Assert.AreEqual(CityTuning.HolidayDemandOn(20), CityTuning.HolidayDemandOn(45)); Assert.Less(CityTuning.HolidayDemandOn(20), CityTuning.HolidayDemandOn(30)); Assert.Greater(CityTuning.HolidayDemandOn(20), 1);
             Assert.Less(CityTuning.HolidayShareOn(20), CityTuning.HolidayShareOn(60));
             Open(1, 20); g.Find<Staff>().ForceHire(Role.Guard);
             Assert.IsNull(events.Try("9.4")); StringAssert.Contains("small holiday", events.Card.what.Intro(0));
@@ -94,7 +94,7 @@ namespace Casino.Tests
         {
             var casino = Enumerable.Range(1, Tuning.Nights).Select(n => EventCalendar.Fixed(n, 3)).Where(id => id != null).ToArray();
             Assert.LessOrEqual(casino.Count(id => id == "8.4"), 5, "8.4 haftalık iddia artık 8 kez tekrarlanmaz");
-            Assert.AreEqual(3, casino.Count(id => id == "9.4"), "9.4 bayram 3 kez gelir");
+            Assert.AreEqual(4, casino.Count(id => id == "9.4"), "20 ve 45 küçük, 30 ve 60 büyük bayram (#743)");
             Assert.Contains("9.11", casino);
             Assert.Contains("9.12", casino);
 

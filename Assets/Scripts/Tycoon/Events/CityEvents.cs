@@ -196,6 +196,7 @@ namespace Casino.Tycoon
     {
         public override string Id => "9.2";
         public override string Default => "door";
+        public override bool MayHappen() => true;
         public override bool CanHappen() => GuestsToday;
         public override StatChange[] Effects(string key) => key switch
         {
