@@ -899,6 +899,29 @@ namespace Casino.Tests
             Assert.IsNull(g.OutOfUse(d));
         }
 
+        [Test] public void Wilted_flower_towers_are_renewed_together_after_a_second_press()
+        {
+            var (g, s, d) = With("flowertower");
+            VisualElement Panel() { var p = new VisualElement(); s.ItemPanel(d, p); return p; }
+            d.wear = ShortLived.FreshNights;
+            Assert.IsNull(Panel().Q(className: "flowers-all"), "tek solan için kendi düğmesi yeter");
+            for (int id = 8; id <= 10; id++) { var more = Catalog.Get("flowertower").NewData(); more.id = id; more.wear = id == 10 ? 2 : ShortLived.FreshNights; g.Venue.hall.items.Add(more); }
+            int price = 3 * ShortLived.FreshPrice, cash = g.Cash;
+            var all = Panel().Q(className: "flowers-all");
+            Assert.AreEqual($"Refresh all 3 for {Lang.Money(price)}", all.Q<Label>().text);
+            ((System.Action)all.userData)();
+            Assert.AreEqual((cash, 3), (g.Cash, ShortLived.AllWilted.Count), "ilk basış yalnız sorar");
+            Assert.AreEqual($"Sure? {Lang.Money(price)}", all.Q<Label>().text);
+            ((System.Action)all.userData)();
+            Assert.AreEqual(cash - price, g.Cash);
+            CollectionAssert.AreEqual(new[] { 0, 0, 0, 2 }, g.Venue.hall.items.Select(i => i.wear), "taze olana dokunulmaz");
+
+            foreach (var i in g.Venue.hall.items) i.wear = ShortLived.FreshNights;
+            g.Set(Stat.Cash, 4 * ShortLived.FreshPrice - 1, "test");
+            Assert.AreEqual(0, s.RefreshAll(), "para yetmezse hiçbiri yenilenmez");
+            Assert.AreEqual((4, $"{Lang.Money(1)} short"), (ShortLived.AllWilted.Count, s.WhyNotAll()));
+        }
+
         [Test] public void The_ice_swan_melts_by_morning_and_pays_nothing_back()
         {
             var shop = new Shop();

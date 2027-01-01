@@ -44,7 +44,8 @@ namespace Casino.Tycoon
             (Stat.Trust, "Customer trust", "how fair people think you are. High trust brings bigger bets, low trust cheats and fewer guests.")
         };
         /// Yardımın iki sütunu: oyun (ve Kurallar & Riskler kartı) ile tuşlar.
-        public static readonly (string, string)[] HelpGame = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins") };
+        public static readonly (string, string)[] HelpGame = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins"),
+            ("Click a guest", "See their mood and winnings. From venue 2 you can throw them out"), ("Click a table", "See what it earns. By day set its rule, at night raise it") };
         /// Tek bakışta kurallar ve riskler kartı.
         public static readonly (string key, string text)[] HelpRisks =
         {

@@ -29,9 +29,9 @@ namespace Casino.Tycoon
         void Update()
         {
             if (Game.I != game) { Destroy(gameObject); return; }
-            bool on = patrol.Here && game.Phase == Phase.Night;
-            panel.EnableInClassList("police-none", !on);
-            if (!on) return;
+            bool night = patrol.Here && game.Phase == Phase.Night;
+            panel.EnableInClassList("police-none", !night || !patrol.Needed);
+            if (!night) return;
 
             var kb = Keyboard.current;
             if (kb != null && Keymap.Pressed(kb, KeyAct.Lights) && !TycoonHud.I.Blocks && !Hud.I.Typing) patrol.Switch();

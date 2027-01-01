@@ -132,6 +132,10 @@ namespace Casino.EditorTools
                 const string wrong = "Threw out the wrong guest"; // yalnız bu satır: aynı anda başka şey de değişebilir
                 float trust = Line(Stat.Trust, wrong), reputation = Line(Stat.Reputation, wrong);
                 Click(button);
+                yield return 6;
+                Check(honest.why == Leave.None && button.ClassListContains("ask"), "ilk basış sormadan attı");
+                Look("6_throw_ask", Card);
+                Click(button);
                 yield return 20;
                 Check(Card == null && honest.why == Leave.SentAway, "yanlış kişi çıkarılmadı");
                 Check(Mathf.Abs(Line(Stat.Trust, wrong) - trust + HiddenNumbers.WrongTrust) < .01f && Mathf.Abs(Line(Stat.Reputation, wrong) - reputation + HiddenNumbers.WrongReputation) < .01f, "yanlış kişinin bedeli");

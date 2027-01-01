@@ -22,6 +22,8 @@ namespace Casino.Tycoon
 
         /// Işık düğmesi yalnız burada var.
         public bool Here => G.Venue?.tier == 1;
+        /// Düğme gösterilsin mi? Devriyenin gelmeyeceği ilk gecede gerek yok (#1332). Işık L ile kapatıldıysa ya da denemeden polis geldiyse yine çıkar.
+        public bool Needed => Here && (G.Night >= PoliceNumbers.FirstPatrol || G.LightsOff || Outside || plan.Exists(c => c.cop));
         /// Sokakta polis arabası var.
         public static bool Outside => Street.I && Street.I.Police;
 

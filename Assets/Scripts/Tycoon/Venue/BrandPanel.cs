@@ -75,6 +75,7 @@ namespace Casino.Tycoon
         {
             var b = TycoonHud.Box("br-pick " + cls, null, true);
             b.name = name;
+            if (cls != "br-word") b.tooltip = name; // renk karesinde ve amblemde ad yalnız ipucunda yazar (#1332)
             return b;
         }
         /// Yan yana düğmeler; seçilen çerçevelidir. Pencere baştan çizilmez: yazılan ad ve kaydırma yeri durur.

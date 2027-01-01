@@ -153,7 +153,7 @@ namespace Casino.Tycoon
             if (kb == null) return;
             if (!PhotoMode.On)
             {
-                if (!PauseMenu.On && !Narrator.Busy && TycoonHud.I != null && !TycoonHud.I.Blocks && Keymap.Pressed(kb, KeyAct.Photo) && PhotoMode.CanOpen(game))
+                if (!PauseMenu.On && !Narrator.Busy && TycoonHud.I != null && !TycoonHud.I.Blocks && !(Hud.I && Hud.I.Typing) && Keymap.Pressed(kb, KeyAct.Photo) && PhotoMode.CanOpen(game))
                     PhotoMode.Enter();
                 return;
             }
