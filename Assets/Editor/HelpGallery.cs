@@ -89,7 +89,7 @@ namespace Casino.EditorTools
             // ---------- yardımdaki her tuş ----------
             foreach (var (key, _) in TycoonHud.HelpKeys)
             {
-                if (key is "L" or "Drag on the floor") continue; // biri gece, en sonda; ötekini toplu seçim galerisi dener
+                if (key is "L" or "Drag on the floor" or "Click a guest" or "Click a table") continue; // L gece, en sonda; ötekileri toplu seçim, güvenlik ve masa galerileri dener
                 if (!tries.TryGetValue(key, out var go)) { Problems.Add($"yardımdaki \"{key}\" denenmiyor"); continue; }
                 for (var e = go(); e.MoveNext();) yield return e.Current;
                 Debug.Log($"YARDIM tuş {key} denendi");

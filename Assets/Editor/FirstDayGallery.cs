@@ -23,7 +23,8 @@ namespace Casino.EditorTools
         {
             HelpGallery.Devices();
             GameRunner.I.StartNew(); yield return 10;
-            Click(Root.Q(className: "map-buy")); yield return 2;
+            for (int i = 0; i < 2; i++) { Click(Root.Q(className: "map-buy")); yield return 4; } // ilk basış sorar
+            Check(G.Venue != null, "mekân alınamadı");
             IntroStage.I.End(); yield return 20;
             Check(!On(Float), "ilk gün eşya çubuğu seçim yokken duruyor");
             Shot("firstday_1_start");
@@ -35,7 +36,7 @@ namespace Casino.EditorTools
                 Size(w, h); yield return 12;
                 Click(HelpGallery.Help); yield return 8;
                 var help = Root.Q(className: "help").worldBound;
-                Check(help.yMin >= 0 && help.yMax <= Root.worldBound.yMax, $"yardım {w}x{h} ekrana sığmıyor: {help}");
+                Check(help.yMin >= Root.Q("gauge " + Stat.Heat).worldBound.yMax && help.yMax <= Root.worldBound.yMax, $"yardım {w}x{h} ekrana sığmıyor: {help}");
                 Shot($"firstday_2_help_{w}");
                 Click(HelpGallery.Help); yield return 5;
             }
@@ -56,7 +57,7 @@ namespace Casino.EditorTools
 
             // ---------- solmuş kuleler ve renk adları ----------
             ItemData last = null;
-            for (int i = 0; i < 3; i++) { var d = Catalog.Get(ShortLived.Flowers).NewData(); d.x = -1.5f + i * 1.5f; d.z = 0; d.wear = ShortLived.FreshNights; last = World.I.Add(d).data; }
+            for (int i = 0; i < 3; i++) { var d = Catalog.Get(ShortLived.Flowers).NewData(); d.x = -1.5f + i * 1.5f; d.z = 0; last = World.I.Add(d).data; last.wear = ShortLived.FreshNights; }
             BuildController.I.Select(World.I.items[last.id]); yield return 8;
             var all = Root.Q(className: "flowers-all");
             Check(On(Float), "eşya seçilince çubuk çıkmadı");
@@ -64,7 +65,7 @@ namespace Casino.EditorTools
             Shot("firstday_3_flowers");
             int cash = G.Cash;
             Click(all); yield return 4;
-            Check(G.Cash == cash, "toplu çiçek sormadan ödedi");
+            yield return 20; Check(G.Cash == cash, "toplu çiçek sormadan ödedi");
             Shot("firstday_3_flowers_ask");
             Click(Root.Q(className: "flowers-all")); yield return 8;
             Check(G.Cash == cash - 3 * ShortLived.FreshPrice && ShortLived.AllWilted.Count == 0 && Root.Q(className: "flowers-all") == null, $"toplu çiçek: {cash} > {G.Cash}, solmuş {ShortLived.AllWilted.Count}");
@@ -85,7 +86,6 @@ namespace Casino.EditorTools
             // ---------- tabela adı yazarken P ----------
             Click(MenuButton("Venue")); yield return 6;
             Click(Root.Query(className: "vs-tab").ToList()[1]); yield return 6;
-            var colour = Root.Q(className: "br-colour");
             Check(Root.Query(className: "br-colour").ToList().All(c => !string.IsNullOrEmpty(c.tooltip)), "Look sekmesinde adsız renk var");
             for (var e = Hover(Root.Query(className: "br-colour").ToList()[1]); e.MoveNext();) yield return e.Current;
             Check(!string.IsNullOrEmpty(TycoonHud.I.ShownTip), "Look sekmesinde ipucu çıkmadı");

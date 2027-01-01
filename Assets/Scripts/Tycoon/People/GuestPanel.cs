@@ -126,7 +126,7 @@ namespace Casino.Tycoon
         }
 
         /// Yanlış misafir atmanın bedeli, yazıyla: ilk basışta düğmenin altında çıkar (#1332).
-        public static string WrongGuestCost => "If this is not a cheat: " + StatNames.Say(new List<StatChange>
+        public static string WrongGuestCost => "Not a cheat: " + StatNames.Say(new List<StatChange>
         {
             new() { stat = Stat.Trust, amount = -HiddenNumbers.WrongTrust }, new() { stat = Stat.Reputation, amount = -HiddenNumbers.WrongReputation }
         }).ToLowerInvariant();

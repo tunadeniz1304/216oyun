@@ -50,7 +50,7 @@ namespace Casino.Tests
 
         [Test] public void The_help_teaches_clicking_guests_and_tables()
         {
-            var keys = TycoonHud.HelpGame.Select(h => h.Item1).ToList();
+            var keys = TycoonHud.HelpKeys.Select(h => h.Item1).ToList();
             CollectionAssert.Contains(keys, "Click a guest"); CollectionAssert.Contains(keys, "Click a table");
         }
 
