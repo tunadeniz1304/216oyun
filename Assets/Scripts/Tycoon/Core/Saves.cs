@@ -79,7 +79,7 @@ namespace Casino.Tycoon
         static string dir;
         static readonly Dictionary<int, (string path, long ticks, long len, SlotInfo info)> inspectCache = new();
         /// Testler başka klasör kullanır; null ise oyunun kendi klasörü.
-        public static string Dir { get => dir; set { dir = value; ActiveSlot = 1; FailWrite = null; inspectCache.Clear(); } }
+        public static string Dir { get => dir; set { FlushPendingWrites(); dir = value; ActiveSlot = 1; FailWrite = null; inspectCache.Clear(); } }
         /// Şu an oynanan ya da seçili kayıt yuvası (1..3).
         public static int ActiveSlot = 1;
         /// Testler ve F1 menüsü yazma hatasını taklit etmek için kullanır.
