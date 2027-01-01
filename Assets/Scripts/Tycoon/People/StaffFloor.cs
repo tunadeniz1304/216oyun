@@ -153,7 +153,8 @@ namespace Casino.Tycoon
 
             employedSet.Clear();
             foreach (var w in s.All) employedSet.Add(w);
-            if (StarNight.Star is { } star) employedSet.Add(star);
+            var star = StarNight.Star;
+            if (star != null) employedSet.Add(star);
 
             present.Clear();
             foreach (var a in C.all)
