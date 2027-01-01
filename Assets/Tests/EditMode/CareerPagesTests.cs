@@ -176,6 +176,12 @@ namespace Casino.Tests
             StringAssert.StartsWith("You still owe him $", Row("Rıza"));
             debt.Data.shark = new Loan();
             Assert.AreEqual("You paid him back", Row("Rıza"));
+            foreach (var (how, line) in new[] { (Debt.ByHand, "You won your debt back in one hand"), (Debt.BySmuggler, "The smuggler settled your debt"), ("", "You paid him back") })
+            {
+                debt.Data.shark = new Loan { owed = 100, principal = 100, left = 1 };
+                debt.Forgive(Lender.Shark, how);
+                Assert.AreEqual(line, Row("Rıza"));
+            }
 
             (book.Data.haydarPaid, book.Data.haydarRefused) = (3, 1);
             Assert.AreEqual("Paid 3 times, refused once", Row("Haydar"));
