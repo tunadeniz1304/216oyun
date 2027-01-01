@@ -270,11 +270,11 @@ namespace Casino.Tycoon
         void ChoiceButton(VisualElement parent, int number, Choice c)
         {
             VisualElement button;
-            if (c.why == null) button = Hud.Btn(null, null, () => events.Pick(c.key), null, "ev-choice");
+            if (c.why == null) button = Hud.Btn(null, null, () => { if (!MayAnswer(shownAt, Time.unscaledTime)) return; events.Pick(c.key); }, null, "ev-choice");
             else
             {
                 button = TycoonHud.Box("btn ev-choice off", null, true);
-                button.RegisterCallback<ClickEvent>(_ => Sfx.Play("no"));
+                button.RegisterCallback<ClickEvent>(_ => { if (!MayAnswer(shownAt, Time.unscaledTime)) return; Sfx.Play("no"); });
             }
             parent.Add(button);
             string tip = ChoiceTip(c, events.TimeoutChoice == c);

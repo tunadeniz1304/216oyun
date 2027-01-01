@@ -73,6 +73,10 @@ namespace Casino.Tycoon
             ("13.2", "protect", Trait.Generous), ("13.2", "fire", Trait.Careful),
             ("13.3", "welcome", Trait.Bold), ("13.3", "refuse", Trait.Careful),
             ("13.4", "accept", Trait.Greedy), ("13.4", "refuse", Trait.Fair),
+            ("1.7", "pay", Trait.Fair), ("1.7", "comp", Trait.Generous), ("1.7", "stand", Trait.Bold),
+            ("7.4", "armored", Trait.Careful), ("7.4", "keep", Trait.Bold),
+            ("9.11", "host", Trait.Generous), ("9.11", "vip", Trait.Careful), ("9.11", "pass", Trait.Careful),
+            ("9.12", "open", Trait.Bold), ("9.12", "quiet", Trait.Careful), ("9.12", "decline", Trait.Careful),
         };
 
         public static Trait? Of(string card, string option)
@@ -554,7 +558,7 @@ namespace Casino.Tycoon
         {
             var memory = g.Find<HasanMemory>();
             string paper = g.Find<CoffeeHouse>()?.Data.paper switch { CoffeeHouse.Give => "has his old paper back", CoffeeHouse.Frame => "his paper is on your wall", _ => null };
-            string work = memory == null ? null : memory.Hired ? "works for you" : memory.Fired ? "you let him go" : memory.Data.worked ? "worked for you once" : null;
+            string work = memory == null ? null : memory.Hired ? "works for you" : memory.Away ? "works at your old place" : memory.Fired ? "you let him go" : memory.Data.worked ? "worked for you once" : null;
             string last = work ?? memory?.Data.last switch { "play" => "played his savings here", "refuse" => "you kept him from playing", _ => null };
             var both = new[] { last, paper }.Where(x => x != null).ToList();
             return both.Count == 0 ? null : Capital(string.Join(", ", both));

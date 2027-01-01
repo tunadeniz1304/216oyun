@@ -206,7 +206,7 @@ namespace Casino.Tycoon
                     break;
                 case RoomKind.Front:
                     tags.Add(($"Privacy +{VenueNumbers.FrontPrivacy[at]}", "good"));
-                    if (tier >= 2) tags.Add(("Bigger loans", "amber"));
+                    tags.Add(($"Bank limit +{Mathf.RoundToInt((DebtNumbers.FrontTimes - 1) * 100)}%", "amber"));
                     break;
                 case RoomKind.Vault:
                     tags.Add(("Security +5", "good"));
