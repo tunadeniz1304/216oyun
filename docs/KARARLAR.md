@@ -232,7 +232,7 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
 - **Taşınırken uyarı:** şehir haritasında Buy düğmesinin altında taşınınca kalacak para ve oradaki baskın rüşveti yazar. Taşınmayı engellemez.
 - **9.6 otel servisi:** gecelik $150 taban ve servisin getirdiği turist başına $15. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
-- **10.1 ve 10.3:** gümüş çerçeve mekâna göre $60, $290, $1.400; eski kâğıt $450, $2.200, $10.000 (#1234).
+- **10.1 ve 10.3:** gümüş çerçeve mekâna göre $150+, $290, $1.400 (#1335); eski kâğıt $450, $2.200, $10.000 (#1234).
 
 ## Şimdilik önemli değil denenler
 
@@ -585,7 +585,7 @@ Dördü de yalnız görüntüdür, sayılar öneridir. Yeni görev, panel ya da 
 
 ## Sayım odası (#1004)
 Bedel, kira ve oran öneridir.
-- 2. ve 3. mekânda: $1.500, kira $20 (3. mekânda $3.750 ve $60). Müdür ve güvenlik odası gibi yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
+- 2. ve 3. mekânda: $800, kira $0 (3. mekânda $2.000 ve $0; #1335). Müdür ve güvenlik odası gibi yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
 - Krupiyenin kasadan çekme ihtimali (3.2) yarıya iner. Para sayma makinesi (#977) de varsa çeyreğe.
 - Kapanışa yakın dört kasa asansörden banda çıkar, muhasebeci desteleri sayıp masaya dizer. Muhasebeci yoksa kapılar kapanınca kasiyer gelir. Yalnız görüntüdür.
 - Oda varken fiş sayımı (#1002) kasa odasında değil burada geçer, rapordaki kapanış sayımı (#909) "Count room:" diye başlar.
@@ -619,7 +619,7 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 
 ## Yükleme kapısı (#1007)
 Bedel, kira ve puan öneridir.
-- 2. ve 3. mekânda: $1.200, kira $20 (3. mekânda $3.000 ve $60). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
+- 2. ve 3. mekânda: $650, kira $0 (3. mekânda $1.625 ve $0; #1335). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
 - Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
 - Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
 - F1: "Add the loading door", "Call the van".
@@ -663,7 +663,7 @@ Kural işte yazılıydı, sayılar öneridir.
 
 ## Teras (#1006)
 Bedel, kira ve sayılar öneridir.
-- 2. ve 3. mekânda: $1.300, kira $25 (3. mekânda $3.250 ve $75). Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı. "Bütün odalar" hedefine girmez: 3. mekânda hepsi birden sığmıyor.
+- 2. ve 3. mekânda: $750, kira $10 (3. mekânda $1.875 ve $25; #1335). Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı. "Bütün odalar" hedefine girmez: 3. mekânda hepsi birden sığmıyor.
 - Dış kenarı cam korkuluktur, duvar yükselmez. Kulüpte çarşı, kumarhanede sahil ve deniz görünür. İçine süs ve koltuk konur, oyun konmaz. Dürbün odayla gelir.
 - Bütçesinin en az beşte birini kaybetmiş müşteri 5 ile 9 saniye çıkar, masasına döner; önce keyfi en düşük olan. Keyfi 5 artar. Gecede bir kişi bir kez, 2. mekânda en çok 6, 3. mekânda en çok 10 kişi. Paraya dokunmaz: dışarıdayken de masasında sayılır.
 - Yağmurda ve karda kapalıdır: kimse girmez, kapısına zincir çekilir. Kirası o gece de ödenir.

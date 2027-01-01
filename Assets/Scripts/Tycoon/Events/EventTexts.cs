@@ -173,7 +173,7 @@ namespace Casino.Tycoon
             // 4. Güvenlik
             Instant("4.1", "Suspected cheat",
                 "A player is flagged. Catch the cheat.",
-                "Caught. The money comes back and the cheat goes out.",
+                "Caught. You take back what they still have.",
                 "The cheat keeps playing, and your table pays for it."),
             Instant("4.3", "Robbery attempt",
                 "Robber! {odds} to stop him, or he takes up to {loss}.",
@@ -208,7 +208,7 @@ namespace Casino.Tycoon
                      "Open the door, dear friend. I would hate to scratch such a nice one."),
                 Opt("bribe", "Offer a bribe", "Haydar weighs the envelope and finds that he has the wrong address.",
                     fail: "Haydar pushes the envelope back. Money will not end this one."),
-                Opt("backdoor", "Use the hidden exit", "The guests slip out the back. The police find chairs and silence.",
+                Opt("backdoor", "Use the secret entrance", "The guests slip out the back. The police find chairs and silence.",
                     fail: "The police are waiting behind the hidden door. Everyone comes back in, hands up.",
                     needs: "You need the secret entrance."),
                 Opt("lawyer", "Hire a lawyer", "Your lawyer reads the warrant aloud, slowly, until the police give up.")),
