@@ -669,6 +669,7 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 | `MinTier` | En erken geldiği mekân (1) |
 | `Cooldown` | Rastgele tekrar gelmeden önce geçen gece (4) |
 | `CanHappen()` | Rastgele gelme şartı |
+| `MayHappen()` | Yalnız gece açılan kartın gündüzden belli olan şartı. Yazılmazsa `CanHappen()` sorulur; gece müşteri arayan kart bunu yazmazsa kendine yuva açamaz (#1365) |
 | `Prepare()` | Kişisini seçer; `false`: şu an olamaz. Elle çağırmada da sorulur |
 | `Mods(m)`, `NightEnd(report)` | Ortak değerlere katkı, gece sonu |
 | Kart: `Weight`, `Morning` | Seçilme payı (0: yalnız `Open` ile gelir); gündüz mü sorulacak |

@@ -255,7 +255,7 @@ namespace Casino.EditorTools
         /// Oyunun son bölümü: bu geceden sonrası ayrı sayılır.
         const int Late = Tycoon.Events.LateFrom;
 
-        class Row { public int games, times, open, nights; }
+        class Row { public string title; public int games, times, open, nights; }
         readonly SortedDictionary<string, Row> rows = new(StringComparer.Ordinal);
         int games, early, late, earlyNights, lateNights;
 
@@ -266,12 +266,12 @@ namespace Casino.EditorTools
             var events = g.Find<Tycoon.Events>();
             HashSet<string> came = new(), could = new();
             OpenCard last = null;
-            foreach (var card in Cards(events)) if (!rows.ContainsKey(card.Id)) rows[card.Id] = new Row();
+            foreach (var card in Cards(events)) RowOf(card);
             events.Changed += () =>
             {
                 if (events.Card == null || events.Card == last) return;
                 last = events.Card;
-                var row = rows[last.what.Id];
+                var row = RowOf(last.what); // metni EventTexts'te olmayan kart da sayılır (whale.lucky, #1365)
                 row.times++;
                 if (came.Add(last.what.Id)) row.games++;
                 if (could.Add(last.what.Id)) row.open++; // şartı gece içinde tutan kart (6.6)
@@ -291,6 +291,12 @@ namespace Casino.EditorTools
             };
         }
 
+        Row RowOf(CardEvent card)
+        {
+            if (!rows.TryGetValue(card.Id, out var row)) rows[card.Id] = row = new Row { title = card.Text.title };
+            return row;
+        }
+
         static IEnumerable<CardEvent> Cards(Tycoon.Events events) => EventTexts.All.Select(t => events.Find(t.id)).OfType<CardEvent>();
 
         public string Table()
@@ -300,7 +306,7 @@ namespace Casino.EditorTools
             var t = new StringBuilder();
             t.AppendLine($"Gece başına kart: {Late}. geceye kadar {Each(early, earlyNights)}, sonra {Each(late, lateNights)}").AppendLine();
             t.AppendLine("| Kart | Geldiği oyun | Şartı tutan oyun | Oyun başına kaç kez | Şartı tutan gece, oyun başına |").AppendLine("| --- | --- | --- | --- | --- |");
-            foreach (var (id, r) in rows) t.AppendLine($"| {id} {EventTexts.Get(id).title} | {Share(r.games)} | {Share(r.open)} | {Each(r.times, games)} | {Each(r.nights, games)} |");
+            foreach (var (id, r) in rows) t.AppendLine($"| {id} {r.title} | {Share(r.games)} | {Share(r.open)} | {Each(r.times, games)} | {Each(r.nights, games)} |");
             return t.ToString();
         }
     }
