@@ -748,7 +748,8 @@ namespace Casino.Tycoon
         bool TooHot => G.Get(Stat.Heat) + SpecialTuning.StakeHeat > 100;
 
         /// Salon boşsa, karşılığı kasada yoksa ya da ısı tavandaysa kart rastgele gelmez.
-        public override bool CanHappen() => G.Venue != null && GuestsToday && G.Cash >= Stake && !TooHot;
+        public override bool MayHappen() => G.Venue != null && G.Cash >= Stake && !TooHot;
+        public override bool CanHappen() => MayHappen() && GuestsToday;
         public override bool Prepare() => G.Venue != null;
 
         public override float? Chance(string key) => key == "accept" ? SpecialTuning.StakeChance : null;

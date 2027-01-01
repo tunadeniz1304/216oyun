@@ -23,6 +23,9 @@ namespace Casino.Tycoon
         /// Oyuncuya ipucunda söylenen bedel. Sonradan artarsa ilk tıklama ödemez, yeni bedeli söyler (#597).
         public int Told { get; internal set; }
 
+        /// Oyuncunun bu olay için ödediği. 0: personel gitti ya da bedeli yok.
+        public int Spent { get; internal set; }
+
         internal float age, retry;
         internal bool paid, hadAgent, hadItem;
 
@@ -109,6 +112,7 @@ namespace Casino.Tycoon
                     return;
                 }
                 if (cost > 0) G.Add(Stat.Cash, -cost, e.what.Text.title);
+                e.Spent = Mathf.Max(0, cost);
                 e.paid = true;
             }
             if (!SendHelper(e, e.what.Helpers)) Finish(e);
@@ -136,7 +140,7 @@ namespace Casino.Tycoon
         {
             if (!lives.Remove(e)) return;
             e.what.Solved(e);
-            if (Hud.I && !e.Quiet) Hud.I.Toast(e.what.Text.solved, true);
+            if (Hud.I && !e.Quiet) Hud.I.Toast(e.what.SolvedText(e), true);
             Changed?.Invoke();
         }
 

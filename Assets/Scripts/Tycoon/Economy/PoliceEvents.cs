@@ -307,6 +307,7 @@ namespace Casino.Tycoon
     {
         public override string Id => "5.1";
         public override string Default => "refuse";
+        public override bool MayHappen() => true;
         public override bool CanHappen() => GuestsToday;
         public override StatChange[] Effects(string key) => key == "pay"
             ? WhyNot(key) != null ? None : new[] { Change(Stat.Heat, -PoliceNumbers.BribeDrop(G)) }

@@ -76,7 +76,8 @@ namespace Casino.Tycoon
     /// Banka ve tefeci borcu, taksit ve haciz. Ekransız çalışır; ekranı LoanView gösterir.
     public class Debt : GameSystem<Debt.Save>
     {
-        [Serializable] public class Save { public Loan bank = new(), shark = new(); public int score = DebtNumbers.Score, paidOff; /* Rıza ile oynanan el (#835) */ public int hands; }
+        [Serializable] public class Save { public Loan bank = new(), shark = new(); public int score = DebtNumbers.Score, paidOff; /* Rıza ile oynanan el (#835) */ public int hands; /* tefecinin son borcu ödenmeden nasıl bitti (#1365); boş: ödendi */ public string ended = ""; }
+        public const string ByHand = "hand", BySmuggler = "smuggler", BySeizure = "seized";
 
         /// Game.Ending: borca yetmeyen haciz.
         public const string Ending = "debt";
@@ -97,11 +98,12 @@ namespace Casino.Tycoon
         public bool News;
 
         public Loan Of(Lender l) => l == Lender.Bank ? Data.bank : Data.shark;
-        /// Rıza ile el kazanıldı: borç ödenmeden silinir (#835).
-        public void Forgive(Lender l) => Clear(l);
+        /// Borç ödenmeden silinir: Rıza ile el kazanıldı (#835) ya da kaçakçı kapattı. how: kariyer sayfası nasıl bittiğini yazar.
+        public void Forgive(Lender l, string how = "") => Clear(l, how);
         /// Borcu sil.
-        void Clear(Lender l)
+        void Clear(Lender l, string how = "")
         {
+            if (l == Lender.Shark && (how == "" || Data.shark.left > 0)) Data.ended = how;
             if (l == Lender.Bank) Data.bank = new Loan();
             else Data.shark = new Loan();
         }
@@ -356,7 +358,7 @@ namespace Casino.Tycoon
                     game |= HouseEdge.Of(x.type) != null;
                 }
             }
-            Clear(l);
+            Clear(l, BySeizure);
             if (owed > 0 || game && !hall.items.Concat(hall.box).Any(d => HouseEdge.Of(d.type) != null)) G.GameOver(Ending);
         }
 

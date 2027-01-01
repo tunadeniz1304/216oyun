@@ -225,7 +225,7 @@ namespace Casino.Tycoon
         public static bool NothingLeftToBuy(Game g)
         {
             if (g?.Venue == null || VenueDefs.Of(g.Venue.tier + 1) != null) return false;
-            if (Rooms.Left > 0) return false;
+            if (Rooms.AnyForSale) return false;
             foreach (var p in Rooms.Parcels) if (!Rooms.Owns(p.kind)) return false;
             foreach (var r in Rooms.Owned) if (Rooms.NextStep(r.kind) != null) return false;
             foreach (var r in VenueNumbers.Renovations)

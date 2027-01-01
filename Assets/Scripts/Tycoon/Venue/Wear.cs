@@ -202,13 +202,15 @@ namespace Casino.Tycoon
 
         static readonly List<Vector2> path = new();
         /// Boşta ve oraya yürüyebilen bir teknisyen var mı? Varsa iş bedavadır: maaşı zaten ödeniyor. Ekransız oyunda (test, denge botu) işe alınmış olması yeter.
-        public static bool TechnicianCanGo(Game g, Live e)
+        public static bool TechnicianCanGo(Game g, Live e) => CanGo(g, Role.Technician, e);
+        /// Bu işten biri boşta mı, olayın yanına yürüyebilir mi? Ekran yoksa çalışıyor olması yeter.
+        public static bool CanGo(Game g, Role role, Live e)
         {
             if (g.Find<Staff>() is not { } staff) return false;
-            if (!Crowd.I || !World.I) return staff.Has(Role.Technician);
+            if (!Crowd.I || !World.I) return staff.OnFloor(role);
             var nav = World.I.nav;
             var to = new Vector2(e.At.x, e.At.z);
-            return staff.Nearest(Role.Technician, to) is { } a && a && nav.Nearest(to, 2.5f, out var at, Mathf.Max(1, nav.Region(Crowd.I.DoorInside))) && nav.FindPath(a.Pos, at, path);
+            return staff.Nearest(role, to) is { } a && a && nav.Nearest(to, 2.5f, out var at, Mathf.Max(1, nav.Region(Crowd.I.DoorInside))) && nav.FindPath(a.Pos, at, path);
         }
 
         // ---------- bakım fonu ----------

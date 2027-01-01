@@ -394,6 +394,10 @@ namespace Casino.Tycoon
         }
         public override Role[] Helpers => guard;
         public override float WorkSeconds => 2.5f;
+        /// Gönderilecek fedai yoksa adamlar ancak harcını alınca gider (#1365).
+        public override int Cost(Live e) => Wear.CanGo(G, Role.Guard, e) ? 0 : StaffEventTuning.ByTier(DebtNumbers.Protection, G.Venue.tier);
+        public override string Hint(Live e) => "Mafia thugs are heading for a table. " + (e.Told > 0 ? $"Pay them {Lang.Money(e.Told)} to leave." : "Send a bouncer.");
+        public override string SolvedText(Live e) => e.Spent > 0 ? "They count the money and walk out." : base.SolvedText(e);
 
         MafiaRetaliation Mafia => G.Find<MafiaRetaliation>();
 
@@ -438,10 +442,12 @@ namespace Casino.Tycoon
 
         public override void Solved(Live e)
         {
-            if (!G.Skipping) Sfx.Play("fight");
-            G.Add(Stat.Reputation, 1, "Stopped mafia thugs");
-            G.Add(Stat.Heat, 3, "Fought off mafia thugs");
-            G.Count("fights");
+            if (e.Spent == 0) // müşteri kavgası değildir: fights sayacına yazılmaz
+            {
+                if (!G.Skipping) Sfx.Play("fight");
+                G.Add(Stat.Reputation, 1, "Stopped mafia thugs");
+                G.Add(Stat.Heat, 3, "Fought off mafia thugs");
+            }
             Mafia?.CoolHostility(1);
             Leave();
         }

@@ -9,7 +9,7 @@ namespace Casino.Tycoon
         /// Bir kere: kulüpte ünlü konuk, kumarhanede iki kat iddia ve rakibin gösterisi.
         public const int ClubStar = 24, BigBet = 42, RivalShow = 50;
         /// Küçük bayramlar: kaybeden oyuncu da bir bayram görsün diye büyüğünden önce de gelir.
-        public static bool SmallHoliday(int night) => night == 20;
+        public static bool SmallHoliday(int night) => night is 20 or 45;
         /// Bu geceki haftalık iddia iki katı mı?
         public static bool IsBigBet(int night, int tier) => night == BigBet && tier >= 3;
 
@@ -23,10 +23,9 @@ namespace Casino.Tycoon
                 6 => "7.1",
                 7 or 21 or 35 or 42 or 56 => "8.4",
                 14 => tier <= 2 ? "8.5" : "8.3",
-                20 or 30 or 60 => "9.4",
+                20 or 30 or 45 or 60 => "9.4",
                 ClubStar when tier == 2 => "6.5",
                 28 => tier >= 2 ? "8.6" : "8.4",
-                45 => tier >= 2 ? "9.2" : "8.5",
                 49 => tier >= 2 ? "8.1" : "8.4",
                 RivalShow when tier >= 3 => "8.7",
                 53 when tier >= 3 => "9.11",

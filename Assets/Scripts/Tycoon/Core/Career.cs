@@ -567,7 +567,14 @@ namespace Casino.Tycoon
         static string Riza(Debt debt, CareerBook book)
         {
             if (debt.Data.shark.owed > 0) return $"You still owe him {Lang.Money(debt.Data.shark.owed)}";
-            if (book?.Data.riza == true) return "You paid him back";
+            if (book?.Data.riza == true)
+                return debt.Data.ended switch
+                {
+                    Debt.ByHand => "You won your debt back in one hand",
+                    Debt.BySmuggler => "The smuggler settled your debt",
+                    Debt.BySeizure => "He took your things for the debt",
+                    _ => "You paid him back"
+                };
             return book?.WholeStory == true ? "You never took his money" : null;
         }
 

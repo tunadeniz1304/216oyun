@@ -33,7 +33,7 @@ namespace Casino.Tycoon
     public static class DualCrisisTuning
     {
         public const int MinTier = 2, Cooldown = 6;
-        public const float Weight = .48f;
+        public const float Weight = 1.1f;
 
         // 12.1 VIP masası veya arka kapı su baskını
         public const int VipReputation = 3, VipTrust = 2;
@@ -329,7 +329,9 @@ namespace Casino.Tycoon
         int BackdoorCost => StaffEventTuning.ByTier(DualCrisisTuning.BackdoorLoss, Tier);
         int FloorGain => StaffEventTuning.ByTier(DualCrisisTuning.FloorCash, Tier);
 
-        public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
+        /// Öfkelenecek bir VIP masası olmalı: oda açık, içinde çalışan bir masa var.
+        public override bool MayHappen() => G.Venue != null && G.Venue.tier >= MinTier && Rooms.Works(RoomKind.Vip) && G.Venue.hall.items.Exists(d => VipRoom.Holds(d) && G.OutOfUse(d) == null);
+        public override bool CanHappen() => MayHappen() && GuestsToday;
 
         public override StatChange[] Effects(string key) => key == "vip"
             ? new[]
@@ -376,7 +378,9 @@ namespace Casino.Tycoon
         int Tier => G.Venue?.tier ?? 2;
         int Stolen => StaffEventTuning.ByTier(DualCrisisTuning.ThiefLoss, Tier);
 
-        public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
+        /// Hırsızın el uzatacağı bir kasa bankosu olmalı.
+        public override bool MayHappen() => G.Venue != null && G.Venue.tier >= MinTier && G.Venue.hall.items.Exists(Staff.IsDesk);
+        public override bool CanHappen() => MayHappen() && GuestsToday;
 
         public override StatChange[] Effects(string key) => key == "police"
             ? new[]

@@ -258,6 +258,7 @@ namespace Casino.Tycoon
 
         bool CanPartner(Worker w) => w.loyalty <= StaffEventTuning.ThiefLoyalty && Trouble.CanSteal(w);
 
+        public override bool MayHappen() => Staff != null && Trouble != null && G.Cash > 0 && Staff.All.Any(CanPartner);
         /// Ortaksız anlaşma olmaz: krupiyenin masasında o an oturan biri de olmalı.
         public override bool CanHappen()
         {
@@ -331,7 +332,8 @@ namespace Casino.Tycoon
 
         Staff Staff => G.Find<Staff>();
 
-        public override bool CanHappen() => Staff != null && Staff.FloorGuards > 0 && GuestsToday;
+        public override bool MayHappen() => Staff != null && Staff.FloorGuards > 0;
+        public override bool CanHappen() => MayHappen() && GuestsToday;
 
         /// Salondaki en acemi fedai: kamera masasında oturan kimseyle uğraşmaz (#1168).
         public override bool Prepare()

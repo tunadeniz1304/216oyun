@@ -496,11 +496,11 @@ namespace Casino.Tycoon
 
             // 12. Gece ikili ikilemleri
             Card("12.1", "Two crises at once", Speaker.Staff,
-                Says("A VIP table is furious over a payout while a pipe bursts by the back door. You can only fix one.",
-                     "High rollers threaten to walk out just as the back door lock gives way. Choose fast.",
+                Says("A VIP table is furious over a payout while a pipe bursts in the hall. You can only fix one.",
+                     "High rollers threaten to walk out just as water comes up through the floor. Choose fast.",
                      "Two alarms at once: VIPs are shouting at the dealer and the floor is flooding."),
-                Opt("vip", "Save the VIP table", "You calm the VIPs and keep your name intact, while the back door takes a costly hit."),
-                Opt("floor", "Stop the floor breach", "You seal the floor and save the cash, while the VIPs walk out angry.")),
+                Opt("vip", "Save the VIP table", "You calm the VIPs and keep your name intact, while the water does costly damage."),
+                Opt("floor", "Stop the floor breach", "You stop the water and keep the tables open, while the VIPs walk out angry.")),
             Card("12.2", "Raid tip and cash thief", Speaker.Staff,
                 Says("A patrol car pulls up outside at the exact moment a thief grabs from the cash desk.",
                      "Police are at the door while someone slips behind the cashier desk. Only one can be stopped.",

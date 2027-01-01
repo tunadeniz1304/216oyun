@@ -9,7 +9,9 @@ namespace Casino.Tycoon
     public static class StoryArcTuning
     {
         // 11.1 Yağmurlu gecede ıslak denizci (15 gece sonra kurtuluş)
-        public const int SailorCoffeeCost = 10, SailorTrust = 1, SailorDelayNights = 15, SailorEarlyMaxNight = 14;
+        public const int SailorCoffeeCost = 10, SailorTrust = 1, SailorDelayNights = 15;
+        /// Denizci bu geceye kadar gelir: iyiliği SailorDelayNights gece sonra, 60 gece bitmeden döner (#1365).
+        public const int SailorLastNight = 40;
         // 11.2 Çalışanın borçluları
         public static readonly int[] DebtorsCost = { 150, 600, 2500 };
         public const int ProtectLoyalty = 2, TeamLoyaltyDrop = 1;
@@ -75,7 +77,7 @@ namespace Casino.Tycoon
         }
     }
 
-    /// 11.1 Erken yağmurlu gecede ıslak bir denizci gelir: $10 kahve ver ya da kov. 15 gece sonra kurtuluşa döner.
+    /// 13.1 Yağmurlu gecede ıslak bir denizci gelir: $10 kahve ver ya da kov. 15 gece sonra kurtuluşa döner.
     public class WetSailorEvent : CardEvent
     {
         public override string Id => "13.1";
@@ -84,7 +86,8 @@ namespace Casino.Tycoon
 
         StoryArcs Story => G.Find<StoryArcs>();
 
-        public override bool CanHappen() => Story != null && Story.Data.sailorChoice == "" && G.Night <= StoryArcTuning.SailorEarlyMaxNight && Rain.Active && GuestsToday;
+        public override bool MayHappen() => Story != null && Story.Data.sailorChoice == "" && G.Night <= StoryArcTuning.SailorLastNight && Rain.Active;
+        public override bool CanHappen() => MayHappen() && GuestsToday;
         public override bool Prepare() => Story != null;
 
         public override int Cost(string key) => key == "coffee" ? StoryArcTuning.SailorCoffeeCost : 0;
@@ -168,7 +171,8 @@ namespace Casino.Tycoon
         NightSim Sim => G.Phase == Phase.Night ? G.Find<NightShift>()?.Sim : null;
         bool HasOpenSeat => Sim?.Plan.tables.Exists(t => t.open && t.HasSeat) == true;
 
-        public override bool CanHappen() => G.Cash < StoryArcTuning.LastChanceMaxCash && HasOpenSeat;
+        public override bool MayHappen() => G.Cash < StoryArcTuning.LastChanceMaxCash;
+        public override bool CanHappen() => MayHappen() && HasOpenSeat;
         public override bool Prepare() => HasOpenSeat;
 
         public override Outcome Choose(string key)
@@ -218,7 +222,7 @@ namespace Casino.Tycoon
                 if (Debt != null)
                 {
                     Debt.Forgive(Lender.Bank);
-                    Debt.Forgive(Lender.Shark);
+                    Debt.Forgive(Lender.Shark, Debt.BySmuggler);
                 }
             }
             else
