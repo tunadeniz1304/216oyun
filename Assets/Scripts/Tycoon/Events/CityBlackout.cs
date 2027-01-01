@@ -11,7 +11,7 @@ namespace Casino.Tycoon
         public const float Chance = .06f;
         public const float DemandMultiplier = 1.55f;
         /// Jeneratörün başlangıç mazotu (gecenin bir kısmına yeter, tam gece için yakıt gerekir) ve tam depo süresi (saniye).
-        public const float StartFuel = .35f, TankSeconds = 60f, RefuelAmount = .50f;
+        public const float StartFuel = .35f, TankSeconds = 90f, RefuelAmount = .50f;
         /// İlk tıktan sonra düğmenin onay beklediği gerçek saniye süresi.
         public const float SureSeconds = 5f;
         public static readonly int[] RefuelCost = { 150, 350, 700 };
