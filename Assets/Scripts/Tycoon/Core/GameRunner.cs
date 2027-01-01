@@ -108,7 +108,7 @@ namespace Casino.Tycoon
 
         void ApplyMenuBackdrop()
         {
-            var hall = MenuHall(Saves.List());
+            var hall = MenuHall(Saves.InspectAll());
             if (hall != null)
             {
                 W.ClearUndo();
