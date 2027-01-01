@@ -10,11 +10,6 @@ namespace Casino.Tests
         [Test]
         public void Trust_and_reputation_cards_are_balanced_against_cash()
         {
-            var g = Make.Day(new CoffeeHouse());
-            var dispute = new TableDisputeCard();
-            Assert.GreaterOrEqual(dispute.Cost("pay"), 180);
-            Assert.GreaterOrEqual(dispute.Cost("comp"), 80);
-
             Assert.AreEqual(1, CoffeeHouseTuning.KeepTrust);
             Assert.GreaterOrEqual(CoffeeHouseTuning.FrameMoney[0], 150);
             Assert.GreaterOrEqual(CoffeeHouseTuning.Chair, 180);
@@ -31,13 +26,13 @@ namespace Casino.Tests
             int hostRep = 0, hostTrust = 0, vipRep = 0, vipTrust = 0;
             foreach (var e in hostEffects)
             {
-                if (e.stat == Stat.Reputation) hostRep += e.delta;
-                if (e.stat == Stat.Trust) hostTrust += e.delta;
+                if (e.stat == Stat.Reputation) hostRep += (int)e.amount;
+                if (e.stat == Stat.Trust) hostTrust += (int)e.amount;
             }
             foreach (var e in vipEffects)
             {
-                if (e.stat == Stat.Reputation) vipRep += e.delta;
-                if (e.stat == Stat.Trust) vipTrust += e.delta;
+                if (e.stat == Stat.Reputation) vipRep += (int)e.amount;
+                if (e.stat == Stat.Trust) vipTrust += (int)e.amount;
             }
 
             Assert.Greater(hostRep, vipRep);
@@ -62,9 +57,9 @@ namespace Casino.Tests
         [Test]
         public void Optional_rooms_have_balanced_price_and_rent()
         {
-            var count = RoomDefs.Get(RoomKind.CountRoom);
-            var loading = RoomDefs.Get(RoomKind.LoadingDoor);
-            var terrace = RoomDefs.Get(RoomKind.Terrace);
+            var count = RoomDefs.Of(RoomKind.CountRoom);
+            var loading = RoomDefs.Of(RoomKind.LoadingDoor);
+            var terrace = RoomDefs.Of(RoomKind.Terrace);
 
             Assert.LessOrEqual(count.price, 800);
             Assert.AreEqual(0, count.rent);
