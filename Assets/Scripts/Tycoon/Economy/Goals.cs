@@ -129,6 +129,7 @@ namespace Casino.Tycoon
         public bool AllowsLateGoals(int tier, int night)
         {
             if (tier < LateGoalNumbers.MinTier) return false;
+            if (tier == 1) return IsDone(VenueDefs.FirstRenovation) && IsDone(VenueDefs.SecondTable);
             if (tier < LateGoalNumbers.Tier) return IsDone(VenueDefs.FiveQuietNights) || night >= LateGoalNumbers.ClubOpenNight || Open.Count == 0;
             return night >= LateGoalNumbers.OpenNight || G.Venue is { moved: > 0 } here && here.tier == tier && night >= here.moved + LateGoalNumbers.SettleNights || IsDone(NumberOne) || Open.Count == 0;
         }

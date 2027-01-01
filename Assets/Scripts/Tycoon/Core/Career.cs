@@ -554,7 +554,7 @@ namespace Casino.Tycoon
         {
             var memory = g.Find<HasanMemory>();
             string paper = g.Find<CoffeeHouse>()?.Data.paper switch { CoffeeHouse.Give => "has his old paper back", CoffeeHouse.Frame => "his paper is on your wall", _ => null };
-            string work = memory == null ? null : memory.Hired ? "works for you" : memory.Fired ? "you let him go" : memory.Data.worked ? "worked for you once" : null;
+            string work = memory == null ? null : memory.Hired ? "works for you" : memory.Away ? "works at your old place" : memory.Fired ? "you let him go" : memory.Data.worked ? "worked for you once" : null;
             string last = work ?? memory?.Data.last switch { "play" => "played his savings here", "refuse" => "you kept him from playing", _ => null };
             var both = new[] { last, paper }.Where(x => x != null).ToList();
             return both.Count == 0 ? null : Capital(string.Join(", ", both));

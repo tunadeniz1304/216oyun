@@ -75,7 +75,7 @@ namespace Casino.Tycoon
         /// Fotoğrafa ne yapıldığını bilir.
         public const string HiredIntro = " Now I serve tea here again.";
         public const string AwayIntro = " Now I serve tea at your old place.";
-        public const string FiredIntro = " I miss serving tea here since you let me go.";
+        public const string FiredIntro = " I miss serving tea since you let me go.";
         public override string Intro(int times) =>
             Text.intros[House.Data.photo switch { "hang" => 1, "keep" => 2, _ => 0 }] +
             (Memory?.Hired == true ? HiredIntro : Away ? AwayIntro : Memory?.Fired == true ? FiredIntro : "");

@@ -131,19 +131,23 @@ namespace Casino.Tycoon
             return scene;
         }
 
+        /// Altın Saray hâlâ ayaktaysa kıyının patronu sahneye çıkar.
+        static bool PalaceAlive() => Game.I?.Find<Rivals>()?.Active.Exists(r => r.district == District.Coast) == true;
+
         /// Son mekânın açılışı daha büyüktür: konfeti yağar, kıyının eski patronu kapıya kadar gelir.
         static void Grand(Scene scene, bool line)
         {
             var at = SceneStage.Free(In + new Vector2(2.1f, -1.5f));
             var cast = scene.cast;
+            bool palace = PalaceAlive();
             scene.confetti = true;
             scene.cast = s =>
             {
                 cast(s);
-                s.Add(EventFaces.Of(Speaker.PalaceBoss), at, Act.Idle, In);
+                if (palace) s.Add(EventFaces.Of(Speaker.PalaceBoss), at, Act.Idle, In);
             };
             if (line) scene.beats[1].line = "From a coffee house to this, boss. I had to buy a new hat.";
-            scene.beats.Insert(2, Says(Speaker.PalaceBoss, "So the harbor has come to my coast. Sleep lightly, my dear.", at, 2.4f));
+            if (palace) scene.beats.Insert(2, Says(Speaker.PalaceBoss, "So the harbor has come to my coast. Sleep lightly, my dear.", at, 2.4f));
             foreach (var b in scene.beats) b.seconds = 2.9f; // dört parça da kısa kalsın
         }
 
@@ -236,7 +240,8 @@ namespace Casino.Tycoon
             title.begin = _ => { ClubGlow.Flicker(); Sfx.Play("win"); };
             var party = Says(Speaker.Necmi, "Number one, boss. I read the list three times, and it was still you.", middle, 3);
             party.photo = NewsTexts.NumberOne;
-            return new Scene
+            bool palace = PalaceAlive();
+            var scene = new Scene
             {
                 key = FirstScene,
                 confetti = true,
@@ -248,10 +253,12 @@ namespace Casino.Tycoon
                         float turn = i * Mathf.PI * 2 / 10, far = i % 2 == 0 ? 1.5f : 2.4f;
                         s.Add(Look.For(i < 2 ? GuestType.Whale : i < 5 ? GuestType.Tourist : GuestType.None), SceneStage.Free(middle + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * far), Act.Cheer, middle);
                     }
-                    s.Add(EventFaces.Of(Speaker.PalaceBoss), rival, Act.Idle, middle);
+                    if (palace) s.Add(EventFaces.Of(Speaker.PalaceBoss), rival, Act.Idle, middle);
                 },
-                beats = { title, party, Says(Speaker.PalaceBoss, "Enjoy the top, my dear. I know every stair that leads down from it.", rival, 2.4f) }
+                beats = { title, party }
             };
+            if (palace) scene.beats.Add(Says(Speaker.PalaceBoss, "Enjoy the top, my dear. I know every stair that leads down from it.", rival, 2.4f));
+            return scene;
         }
 
         /// Veda gecesi (#942): Necmi defterinin son sayfasını okur, eski tanıdıklar kapıdadır. Gazeteye çıkmaz, F1'deki listede yoktur: oyun içinden gelir.
