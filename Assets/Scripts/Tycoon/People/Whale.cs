@@ -135,15 +135,22 @@ namespace Casino.Tycoon
         /// Bu kişi balina mı ve büyük kazancında yakın çekim başlayacak mı? (#1280)
         public bool WillLook(Agent a) => a != null && Here != null && !Looked && Settings.CloseUps && TableLook.CanGo && G.Find<NightFloor>()?.BodyOf(Here) == a;
 
+        bool HasLikedSeat(IReadOnlyList<TableSlot> tables)
+        {
+            for (int i = 0; i < tables.Count; i++)
+                if (Likes(tables[i]) && tables[i].HasSeat) return true;
+            return false;
+        }
+
         public override void Tick(float dt)
         {
             if (winner) { if (!Looked && Settings.CloseUps) Looked = TableLook.Go(winner); winner = null; }
             if (Here is { nature: { quirk: Quirk.Early } } early && G.Minutes >= WhaleNumbers.LeavesAt && !Sim.Kept(early)) Sim.SendAway(early, Leave.Done);
             Welcome.Tick(dt);
-            if (!called && ComingIn < WhaleWelcome.Lead && !G.Skipping && BackDoor && Sim.Plan.tables.Any(t => Likes(t) && t.HasSeat)) { called = true; Welcome.Call(); }
+            if (!called && ComingIn < WhaleWelcome.Lead && !G.Skipping && BackDoor && HasLikedSeat(Sim.Plan.tables)) { called = true; Welcome.Call(); }
             if (due < 0 || Sim is not { } sim || sim.Time < due) return;
             if (sim.Time > WhaleNumbers.Latest) due = -1;
-            else if (sim.Plan.tables.Any(t => Likes(t) && t.HasSeat)) Enter();
+            else if (HasLikedSeat(sim.Plan.tables)) Enter();
         }
 
         /// Balina kapıdan girer. İçeride biri varken ikincisi gelmez.
