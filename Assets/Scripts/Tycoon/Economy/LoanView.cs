@@ -76,9 +76,9 @@ namespace Casino.Tycoon
                 if (loan.left == 0) continue;
                 var box = TycoonHud.Box("debt-loan" + (loan.misses >= DebtNumbers.Misses - 1 ? " late" : ""), panel);
                 box.Add(Hud.Text($"{Name(l)}  {Next(l)}", "debt-next"));
-                box.Add(Hud.Text($"{loan.left} left, missed {loan.misses} of {DebtNumbers.Misses}", "debt-left"));
+                box.Add(Hud.Text($"{loan.left} left, {loan.misses} of {DebtNumbers.Misses} missed in a row", "debt-left"));
                 if (ByDay) box.Add(dues[l] = Hud.Text(DueText(loan), "debt-left debt-due"));
-                if (loan.misses == DebtNumbers.Misses - 1) box.Add(Hud.Text("Miss one more and they take your items.", "debt-warn"));
+                if (loan.misses == DebtNumbers.Misses - 1) box.Add(Hud.Text("Miss one more in a row: last night, then game over.", "debt-warn"));
             }
         }
 
@@ -233,9 +233,15 @@ namespace Casino.Tycoon
         /// İlk tık sorar, ikincisi yapar. true: şimdi soruldu. Tutar değiştiyse (faizsiz süre bitti) yeniden sorulur.
         bool Ask((Lender, bool, int) what)
         {
-            if (asked == what) { asked = null; return false; }
-            Sfx.Play("click");
+            if (asked == what)
+            {
+                if (!ConfirmGate.Ready(("loan", what))) return true;
+                asked = null;
+                ConfirmGate.Clear();
+                return false;
+            }
             asked = what;
+            ConfirmGate.Arm(("loan", what));
             Fill();
             return true;
         }

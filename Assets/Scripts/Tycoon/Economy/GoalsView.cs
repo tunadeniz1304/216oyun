@@ -423,7 +423,7 @@ namespace Casino.Tycoon
                 if (game.Phase == Phase.Day)
                     section.Add(Hud.Btn(Ico.Close, late.IsClub ? "Cancel club gala" : "Cancel gala", () =>
                     {
-                        if (late.CancelGala()) { Sfx.Play("click"); Hud.I.Toast(late.IsClub ? "Club gala cancelled, cash is back" : "Gala cancelled, cash is back", true); drawn = null; Draw(); }
+                        if (late.CancelGala()) { Hud.I.Toast(late.IsClub ? "Club gala cancelled, cash is back" : "Gala cancelled, cash is back", true); drawn = null; Draw(); }
                         else Sfx.Play("no");
                     }, null, "goals-buy"));
             }
@@ -456,8 +456,9 @@ namespace Casino.Tycoon
             var btn = Hud.Btn(ask ? null : Ico.Star, ask ? $"Sure? Host {name} {fee}" : $"Host {name} ({fee})", () =>
             {
                 if (late.WhyNotGala(grand) is { } w) { Sfx.Play("no"); Hud.I.Toast(w); }
-                else if (late.PressGala(grand)) { Sfx.Play("cash"); Hud.I.Toast($"{late.GalaTitle} booked", true); }
-                else Sfx.Play("click");
+                else if (ask && !ConfirmGate.Ready(("gala", grand))) return;
+                else if (late.PressGala(grand)) { ConfirmGate.Clear(); Sfx.Play("cash"); Hud.I.Toast($"{late.GalaTitle} booked", true); }
+                else ConfirmGate.Arm(("gala", grand));
                 drawn = null;
                 Draw();
             }, null, "goals-buy");
