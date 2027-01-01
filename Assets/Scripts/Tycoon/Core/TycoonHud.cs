@@ -49,10 +49,10 @@ namespace Casino.Tycoon
         public static readonly (string key, string text)[] HelpRisks =
         {
             ("Heat", "Rises with profits, brawls, and patrols. 30+ heat risks a raid."),
-            ("Raids", "Start after night 3 at 30+ heat. Escape via bribe, secret exit, or lawyer."),
+            ("Raids", "Start after night 3 at 30+ heat. Escape via bribe, secret entrance, or lawyer."),
             ("Bribes", "Fixed fee by venue (higher at 80+ heat). Failed bribes cost reputation and add heat."),
             ("Unfair games", "From venue 2+, average house edge over 10% adds heat and costs reputation."),
-            ("Unpaid debt", "3 missed loan payments end the game.")
+            ("Unpaid debt", "3 missed payments seize your items, or end the game if that's not enough.")
         };
         public static (string, string)[] HelpKeys
         {

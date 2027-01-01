@@ -53,7 +53,7 @@ namespace Casino
         // ---------- yapı taşları ----------
         VisualElement Panel(string cls, VisualElement parent = null) { var e = new VisualElement(); e.AddToClassList("panel"); e.AddToClassList(cls); (parent ?? root).Add(e); return e; }
         public static Label Text(string t, string cls) { var l = new Label(Lang.T(t)) { pickingMode = PickingMode.Ignore }; foreach (var c in cls.Split(' ')) l.AddToClassList(c); return l; }
-        public static VisualElement Btn(Ico? icon, string text, Action act, string tip = null, string cls = null) { var b = new VisualElement { tooltip = Lang.T(tip) }; b.AddToClassList("btn"); if (cls != null) foreach (var c in cls.Split(' ')) b.AddToClassList(c); if (icon is { } i) b.Add(new Icon(i)); if (text != null) b.Add(Text(text, icon == null ? "hint-text" : "btn-text")); Click(b, () => { Sfx.Play("click"); act(); }); return b; }
+        public static VisualElement Btn(Ico? icon, string text, Action act, string tip = null, string cls = null) { var b = new VisualElement { tooltip = Lang.T(tip) }; b.AddToClassList("btn"); if (cls != null) foreach (var c in cls.Split(' ')) b.AddToClassList(c); if (icon is { } i) b.Add(new Icon(i)); if (text != null) b.Add(Text(text, icon == null ? "hint-text" : "btn-text")); Click(b, () => { if (act == null) { Sfx.Play("no"); return; } if (!b.ClassListContains("off")) Sfx.Play("click"); act(); }); return b; }
         static void Click(VisualElement e, Action act) => e.RegisterCallback<ClickEvent>(_ => act());
 
         void Top()
@@ -701,12 +701,8 @@ namespace Casino
             if (m != null)
             {
                 var sp = m.position.ReadValue();
-                if (dragBar || (sp - lastPickMouse).sqrMagnitude > .25f || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)
-                {
-                    lastPickMouse = sp;
-                    var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y));
-                    PointerOverUI = root.panel.Pick(pp) != null || dragBar;
-                }
+                var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y));
+                PointerOverUI = root.panel.Pick(pp) != null || dragBar;
             }
             if (Time.unscaledTime > toastUntil) toast.RemoveFromClassList("show");
             if (!GameMode.HouseEdge && Time.frameCount % 15 == 0) { sGuest.text = Crowd.I.Count(Role.Guest).ToString(); sSeat.text = Crowd.I.SeatedGuests.ToString(); }
