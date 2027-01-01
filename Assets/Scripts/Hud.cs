@@ -64,7 +64,7 @@ namespace Casino
         {
             var bar = new VisualElement { pickingMode = PickingMode.Ignore }; bar.AddToClassList("topbar"); root.Add(bar); var p = stats = Panel("stats", bar); Label Stat(string n, bool last = false) { var s = new VisualElement(); s.AddToClassList("stat"); if (last) s.AddToClassList("last"); s.Add(Text(n, "stat-name")); var v = Text("0", "stat-value"); s.Add(v); p.Add(s); return v; }
             sGuest = Stat("MİSAFİR"); sSeat = Stat("OTURAN"); sItem = Stat("EŞYA"); sRoom = Stat("SALON", true);
-            var c = topR = Panel("corner"); c.AddToClassList("tr"); c.Add(bUndo = Btn(Ico.Undo, null, () => { B.Cancel(); W.Undo(); }, "Geri al (Ctrl+Z)", "square")); c.Add(bRedo = Btn(Ico.Redo, null, () => { B.Cancel(); W.Redo(); }, "İleri al (Ctrl+Y)", "square")); var s1 = new VisualElement(); s1.AddToClassList("sep"); c.Add(s1); bUndoSep = s1;
+            var c = topR = Panel("corner"); c.AddToClassList("tr"); c.Add(bUndo = Btn(Ico.Undo, null, () => { if (!W.CanUndo) return; B.Cancel(); W.Undo(); }, "Geri al (Ctrl+Z)", "square")); c.Add(bRedo = Btn(Ico.Redo, null, () => { if (!W.CanRedo) return; B.Cancel(); W.Redo(); }, "İleri al (Ctrl+Y)", "square")); var s1 = new VisualElement(); s1.AddToClassList("sep"); c.Add(s1); bUndoSep = s1;
             c.Add(bSample = Btn(Ico.Sample, "Örnek salon", () => { B.Cancel(); B.Select(null); W.Remember(); Crowd.I.Clear(); var l = SampleHall.Make(); W.Apply(l, true); IsoCamera.I.Frame(); Toast("Örnek salon kuruldu. Eskisi için Geri al.", true); })); c.Add(bClear = Btn(Ico.Clear, "Boşalt", () => { B.Cancel(); B.Select(null); W.Remember(); W.Apply(SampleHall.Empty(W.data), true); Toast("Salon boşaltıldı. Geri al ile dönebilirsin.", true); }));
             bPhoto = Btn(null, null, () => Tycoon.PhotoMode.Toggle(), null, "square");
             var photoIcon = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -187,7 +187,7 @@ namespace Casino
                 foreach (var section in sections) tabOf[section] = t;
                 Click(t, () =>
                 {
-                    cat = sections[0]; ClearSearch(); cardScroll.scrollOffset = Vector2.zero; Sfx.Play("click");
+                    cat = sections[0]; ClearSearch(); ResetCardScroll(); Sfx.Play("click");
                     if (cat != FloorsTab && Tycoon.Decorating.On) Tycoon.Decorating.Stop();
                     Cards(); Refresh();
                 });
@@ -204,7 +204,7 @@ namespace Casino
         public static bool Searching => typing || Application.isPlaying && Time.frameCount == typedAt;
         void SearchBox(VisualElement head)
         {
-            head.Add(nowBtn = Btn(null, "Available now", () => { onlyNow = !onlyNow; cardScroll.scrollOffset = Vector2.zero; Cards(); Refresh(); }, "Only items you can buy now", "tray-now"));
+            head.Add(nowBtn = Btn(null, "Available now", () => { onlyNow = !onlyNow; ResetCardScroll(); Cards(); Refresh(); }, "Only items you can buy now", "tray-now"));
             search = new TextField { maxLength = 24, tooltip = "Search all items (/)" }; search.AddToClassList("tray-search");
             search.textEdition.placeholder = "Search ( / )"; search.textEdition.hidePlaceholderOnFocus = true; head.Add(search);
             search.RegisterCallback<FocusInEvent>(_ => typing = true);
@@ -220,7 +220,7 @@ namespace Casino
         {
             string clean = text.Replace("/", ""); if (clean != text) search?.SetValueWithoutNotify(clean); // kutuyu açan tuş yazıya karışmasın
             if (query == clean.Trim()) return;
-            query = clean.Trim(); cardScroll.scrollOffset = Vector2.zero; Cards(); Refresh();
+            query = clean.Trim(); ResetCardScroll(); Cards(); Refresh();
         }
         /// Aranan yazı eşyanın adında ya da sekmesinin adında geçiyor mu? Boş arama hepsini gösterir.
         public static bool Matches(string query, string name, string section) => string.IsNullOrEmpty(query) ||
@@ -275,7 +275,7 @@ namespace Casino
                 NoCards($"No items match \"{query}\""); return;
             }
             var selected = TabOf(cat);
-            if (groupTitle.text != selected.tooltip) cardScroll.scrollOffset = Vector2.zero; // yeni kategori hep baştan başlar
+            if (groupTitle.text != selected.tooltip) ResetCardScroll(); // yeni kategori hep baştan başlar
             groupTitle.text = selected.tooltip;
             foreach (var (_, _, sections) in DrawerGroups)
             {
@@ -518,6 +518,12 @@ namespace Casino
         }
         /// Kartların hepsi sığıyorsa kaydırma çubuğu hiç çizilmez: şerit daralırken bir an çıkıp öyle kalıyordu.
         void Bar(bool needed) { var v = needed ? ScrollerVisibility.Auto : ScrollerVisibility.Hidden; if (cardScroll.horizontalScrollerVisibility != v) cardScroll.horizontalScrollerVisibility = v; }
+        void ResetCardScroll()
+        {
+            if (cardScroll == null) return;
+            cardScroll.scrollOffset = Vector2.zero;
+            if (cardScroll.horizontalScroller != null) cardScroll.horizontalScroller.value = 0;
+        }
         const float ToastRest = 152;
 
         // ---------- sağ panel ----------
@@ -537,7 +543,7 @@ namespace Casino
         bool dragBar;
 
         void Swatches(string name, Pal[] cols, int cur, Action<int> set) => Swatches(side, name, cols, cur, set);
-        void Swatches(VisualElement parent, string name, Pal[] cols, int cur, Action<int> set) { Group(parent, name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < cols.Length; i++) { int k = i; var s = new VisualElement(); s.AddToClassList("sw"); s.EnableInClassList("on", i == cur); s.style.backgroundColor = Palette.Get(cols[i]); if (GameMode.HouseEdge) s.tooltip = Palette.NameOf(cols[i]); Click(s, () => { Sfx.Play("click"); set(k); }); r.Add(s); } parent.Add(r); }
+        void Swatches(VisualElement parent, string name, Pal[] cols, int cur, Action<int> set) { Group(parent, name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < cols.Length; i++) { int k = i; var s = new VisualElement(); s.AddToClassList("sw"); s.EnableInClassList("on", i == cur); var col = Palette.Get(cols[i]); s.style.backgroundColor = col; if (i == cur) { var tick = new Icon(Ico.Check, 16); tick.AddToClassList("sw-tick"); float lum = col.r * 0.299f + col.g * 0.587f + col.b * 0.114f; tick.style.color = lum > 0.62f ? new Color32(0x16, 0x1E, 0x28, 255) : Color.white; s.Add(tick); } if (GameMode.HouseEdge) s.tooltip = Palette.NameOf(cols[i]); Click(s, () => { Sfx.Play("click"); set(k); }); r.Add(s); } parent.Add(r); }
         void Options(string name, string[] opts, int cur, Action<int> set) => Options(side, name, opts, cur, set);
         void Options(VisualElement parent, string name, string[] opts, int cur, Action<int> set) { Group(parent, name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < opts.Length; i++) { int k = i; var o = new Label(Lang.T(opts[i])); o.AddToClassList("opt"); o.EnableInClassList("on", i == cur); Click(o, () => { Sfx.Play("click"); set(k); }); r.Add(o); } parent.Add(r); }
         static string M(float v) => v.ToString("0.0#", Lang.English ? System.Globalization.CultureInfo.InvariantCulture : System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " m"; static string Pct(float v) => Lang.English ? Mathf.RoundToInt(v * 100) + "%" : "%" + Mathf.RoundToInt(v * 100);
@@ -849,5 +855,20 @@ namespace Casino
             }
             var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; Put(floating, pp.x - w / 2, pp.y - hh, w);
         }
+    }
+
+    /// İki adımlı onaylarda hızlı çift tıkın onayı aşmasını önler (#1361).
+    public static class ConfirmGate
+    {
+        public const double CooldownSeconds = 0.35;
+        static readonly long CooldownTicks = (long)(CooldownSeconds * System.Diagnostics.Stopwatch.Frequency);
+        static object armedKey;
+        static long armedAt;
+        internal static Func<long> Now = System.Diagnostics.Stopwatch.GetTimestamp;
+
+        public static void Clear() { armedKey = null; armedAt = 0; }
+        public static void Arm(object key) { armedKey = key; armedAt = Now(); }
+        public static bool Ready(object key) => armedKey != null && Equals(armedKey, key) && Now() - armedAt >= CooldownTicks;
+        public static bool Cooling(object key) => armedKey != null && Equals(armedKey, key) && Now() - armedAt < CooldownTicks;
     }
 }
