@@ -865,3 +865,13 @@ Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.9
 - Sabit tuşlar: Esc, Enter, `/` (arama), F1, Shift, Ctrl ve Ctrl'lü kısayollar. Kartları cevaplayan 1-5 yalnız hız düğmelerine verilir.
 - Düğme ipuçları, alttaki tuş şeridi ve yardım penceresi seçilen tuşu yazar. Eski modlar varsayılan tuşlarla oynanır.
 - Ayar penceresinin listesi 306 yerine 440 pikseldir, dört sekmede de boy aynıdır.
+
+## Olay yuvaları ve olayların dünyayla uyumu (#1365, 1 Ocak 2027)
+- **Yalnız gece açılan kartlar da yuva açar.** Gündüz planı bu kartlara yalnız gündüzden belli olanı sorar (`MayHappen`: mekân, oda, personel, kasa), müşteri ve saat şartına gece bakılır. Eskiden hep "olmaz" deniyordu, bu kartlar ancak başka kartın yerine gelebiliyordu.
+- **12.1 ve 12.2** öteki kartlar kadar sık gelir (ağırlık 1,1). 12.1 için çalışan VIP odası ve içinde açık masa, 12.2 için kasa bankosu gerekir.
+- **45. gece küçük bayramdır** (9.4), 20. gece gibi. 30 ve 60 büyük bayramdır.
+- **13.1 denizci** 40. geceye kadar yağmurlu gecelerde gelebilir (eskiden 14), iyiliği oyun bitmeden döner.
+- **8.9 rakip ortaklığı:** konuşan, ayakta kalan rakiplerden en çok kazananın patronudur. Ortaklık için en az iki rakip gerekir.
+- **7.5 balyoz ekibi:** gidecek fedai yoksa haraç kadar para alıp giderler ($180 / $800 / $4.000). Ödeyince itibar ve ısı değişmez. Bu olay müşteri kavgası sayılmaz.
+- **"Nothing left to buy."** isteğe bağlı oda (lokanta, mutfak, teras) satıştayken yazmaz.
+- Kapanış sahnesindeki ilk misafir, 1. gecenin gerçekten gelen ilk misafiridir. Kariyer sayfası Rıza'nın borcunun nasıl bittiğini yazar: elle ödeme, tek elde kazanma, kaçakçı ya da haciz.
