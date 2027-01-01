@@ -44,7 +44,7 @@ namespace Casino.Tycoon
         public const float DoorChance = .8f;                                   // öneri: gizli çıkış ne kadar tutar
         public const int DoorReputation = 5;                                   // BALANCE
         /// Gecelik kârın ~2 katı (docs/DENGE.md #1010 dengeli bot: $850 / $4.122 / $18.918); rüşvet bunun 1/3'ü ya da ısı 80+ iken 1/2'si (#414, #494, #1162).
-        public static readonly int[] Lawyer = { 1800, 8100, 40500 };            // mekâna göre sabit
+        public static readonly int[] Lawyer = { 1800, 8100, 24000 };            // mekâna göre sabit
         /// BALANCE bunu gizli giriş için verir. Öneri: rüşvetle ya da gizli çıkışla kurtulunca ısı buna iner, yoksa ertesi gece yine aynı şans.
         public const float HeatAfterRaid = 60;
         /// Öneri (#688): avukat dosyayı da kapatır, ısı daha çok düşer. Pahalı ama kesin yolun bir üstünlüğü daha olsun.
@@ -56,7 +56,7 @@ namespace Casino.Tycoon
         public const string Discreet = "Discreet arrival";
 
         // ---------- 5.1 komiser ----------
-        public static readonly int[] Haydar = { 180, 800, 4000 };              // mekâna göre; üç mekânda da gecelik kârın yaklaşık beşte biri (#439, #547, #1162)
+        public static readonly int[] Haydar = { 180, 800, 2200 };              // mekâna göre; üç mekânda da gecelik kârın yaklaşık beşte biri (#439, #547, #1162)
         /// Mekâna göre düşen ısı. Ödenen paraya bağlı değildir (#439): bedel artınca etkisi büyümesin.
         static readonly int[] HaydarHeat = { 5, 10, 20 };
         /// BALANCE'taki 5'e 7 oranı: komiserle ara iyiyse ("5 gece baskınsız" hedefinin ödülü) daha çok düşer.

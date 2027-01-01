@@ -273,7 +273,7 @@ namespace Casino.Tests
             CollectionAssert.Contains(terrace, $"Stay +{TerraceNumbers.Stay:0}s");
 
             var kitchen = Rooms.BehaviorTags(RoomKind.Kitchen, 3, false).Select(t => t.text).ToList();
-            CollectionAssert.Contains(kitchen, $"Stay +{KitchenNumbers.Stay:0}s");
+            CollectionAssert.Contains(kitchen, $"Food: stay +{KitchenNumbers.Stay:0}s");
 
             var front = Rooms.BehaviorTags(RoomKind.Front, 1, false).Select(t => t.text).ToList();
             CollectionAssert.Contains(front, "Bank limit +25%");

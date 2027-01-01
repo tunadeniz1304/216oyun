@@ -182,7 +182,6 @@ namespace Casino.Tycoon
                 case RoomKind.Stage:
                     tags.Add(("Appeal +10", "good"));
                     tags.Add(("More guests", "good"));
-                    tags.Add(("Mood +", "good"));
                     break;
                 case RoomKind.Terrace:
                     tags.Add(($"Mood +{TerraceNumbers.Mood:0}", "good"));
@@ -190,7 +189,7 @@ namespace Casino.Tycoon
                     if (owned && Terrace.Closed) tags.Add(("Closed in rain", "bad"));
                     break;
                 case RoomKind.Kitchen:
-                    tags.Add(($"Stay +{KitchenNumbers.Stay:0}s", "amber"));
+                    tags.Add(($"Food: stay +{KitchenNumbers.Stay:0}s", "amber"));
                     tags.Add(($"All stay +{Mathf.RoundToInt((KitchenNumbers.FoodStay - 1) * 100)}%", "amber"));
                     break;
                 case RoomKind.RaceBook:
@@ -198,7 +197,7 @@ namespace Casino.Tycoon
                     tags.Add(("Extra wagers", "amber"));
                     break;
                 case RoomKind.Restaurant:
-                    tags.Add(("VIP bets", "amber"));
+                    tags.Add(("More VIP guests", "amber"));
                     tags.Add(("Dine & play", "amber"));
                     break;
                 case RoomKind.SlotHall:
