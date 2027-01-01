@@ -306,7 +306,7 @@ namespace Casino.Tycoon
             _ => $"Rent +{Odds(RaiseOf(key))}"
         };
         public override string FailNote(string key) => key == "accept" ? null : $"Rent +{Odds(RaiseOf(key))}";
-        static float RaiseOf(string key) => key == "haggle" ? BuildingNumbers.HardRaiseShare : BuildingNumbers.RaiseShare;
+        static float RaiseOf(string key) => key is "haggle" or "buy" ? BuildingNumbers.HardRaiseShare : BuildingNumbers.RaiseShare;
         /// Teklif tutmazsa ne olacağı seçmeden önce de okunur (#496).
         public override string WhyNot(string key) => key == "buy" && G.Cash < Price ? "Not enough cash" : null;
 
@@ -323,7 +323,7 @@ namespace Casino.Tycoon
                 more = " You pay no rent here any more.";
                 return Outcome.Done;
             }
-            Building?.Raise(key == "haggle");
+            Building?.Raise(key is "haggle" or "buy");
             more = $" You pay {Odds(RaiseOf(key))} more from now on.";
             return key == "accept" ? Outcome.Done : Outcome.Failed;
         }

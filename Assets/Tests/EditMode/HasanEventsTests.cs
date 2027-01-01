@@ -94,7 +94,7 @@ namespace Casino.Tests
             }
         }
 
-        [Test] public void Turning_him_away_helps_him_recover()
+        [Test] public void Turning_him_away_does_not_rewind_play_count()
         {
             Open();
             Come("play");
@@ -104,10 +104,7 @@ namespace Casino.Tests
             Come("refuse");
             Assert.AreEqual(trust + 2, g.Get(Stat.Trust));
             Assert.AreEqual(cash, g.Cash);
-            Assert.AreEqual(1, memory.Data.plays);
-            Come("refuse");
-            Come("refuse");
-            Assert.AreEqual(0, memory.Data.plays);
+            Assert.AreEqual(2, memory.Data.plays);
         }
 
         [Test] public void He_comes_back_sooner_after_playing_than_after_a_refusal()

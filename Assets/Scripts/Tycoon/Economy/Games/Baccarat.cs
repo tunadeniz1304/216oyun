@@ -27,7 +27,11 @@ namespace Casino.Tycoon
         {
             // Koltuk başına saniyede cebin %0,23'ü, standart pokerde %0,30'u.
             stake = .72f, pace = 3.6f,
-            rules = new HouseEdge.Rule[] { new() { name = "5% commission", edge = Edge } },
+            rules = new HouseEdge.Rule[]
+            {
+                new() { name = "5% commission", edge = Edge },
+                new() { name = "Tie returns bet", edge = 0 }
+            },
             play = Deal
         };
 

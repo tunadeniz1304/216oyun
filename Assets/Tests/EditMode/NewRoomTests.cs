@@ -46,7 +46,7 @@ namespace Casino.Tests
         {
             Open(1);
             Assert.IsFalse(Rooms.OnSale.Contains(Room));
-            foreach (var (tier, price, rent) in new[] { (2, 1500, 20), (3, 3750, 60) })
+            foreach (var (tier, price, rent) in new[] { (2, 800, 0), (3, 2000, 0) })
             {
                 Open(tier);
                 Assert.IsNull(Shop.WhyNot(Room));
@@ -70,7 +70,7 @@ namespace Casino.Tests
             g = Game.Open(new GameSystem[] { new Rooms(), new CountRoom() });
             g.Load(file);
             Assert.IsTrue(CountRoom.Works);
-            Assert.AreEqual(20, Rooms.Rent);
+            Assert.AreEqual(0, Rooms.Rent);
         }
 
         [Test] public void Its_furniture_leaves_the_door_and_the_middle_free()

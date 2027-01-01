@@ -118,7 +118,8 @@ namespace Casino.Tests
         {
             var early = new EarlyClose(); var g = Make.Day(new Heat(), early);
             Assert.IsFalse(early.Offered); g.OpenNight(); g.Tick(1); Assert.IsFalse(early.Offered); Assert.IsFalse(early.Close()); g.SkipNight(); g.NextDay();
-            Assert.IsFalse(early.Offered, "gündüz yok"); g.OpenNight(); g.Tick(1); Assert.IsTrue(early.Offered); Assert.IsNull(early.WhyNot()); Assert.IsTrue(early.Close()); Assert.AreEqual(Phase.Report, g.Phase);
+            Assert.IsFalse(early.Offered, "gündüz yok"); g.OpenNight(); g.Tick(1); Assert.IsTrue(early.Offered); Assert.AreEqual("Too early to close", early.WhyNot()); Assert.IsFalse(early.Close());
+            g.Tick(Tuning.EarlyFrom); Assert.IsNull(early.WhyNot()); Assert.IsTrue(early.Close()); Assert.AreEqual(Phase.Report, g.Phase);
         }
         [Test] public void It_is_shut_in_the_last_hour()
         {

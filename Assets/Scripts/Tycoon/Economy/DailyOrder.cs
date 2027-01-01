@@ -211,8 +211,8 @@ namespace Casino.Tycoon
                 Kind.Profit => G.Core.today.Profit,
                 Kind.Bets => Sim.Plan.tables.Sum(t => t.bets),
                 Kind.Satisfaction => Sim.Guests.Count == 0 ? 0 : Mathf.FloorToInt(G.Get(Stat.Satisfaction)),
-                Kind.NoFight => G.CountOf("fights") == fights ? 1 : 0,
-                Kind.AllPaid => Sim.Unpaid == 0 ? 1 : 0,
+                Kind.NoFight => Sim.Plan.tables.Sum(t => t.hands) > 0 && G.CountOf("fights") == fights ? 1 : 0,
+                Kind.AllPaid => Sim.Plan.tables.Sum(t => t.hands) > 0 && Sim.Unpaid == 0 ? 1 : 0,
                 _ => 0
             };
         }
