@@ -78,6 +78,7 @@ namespace Casino.EditorTools
             var swatches = Root.Query(className: "sw").ToList();
             Check(swatches.Count > 0 && swatches.All(s => !string.IsNullOrEmpty(s.tooltip)), "adsız renk karesi var");
             ItemCard.ToggleLook(Root.Q(className: "he-look")); yield return 4;
+            Root.Q<ScrollView>(className: "side-scroll").scrollOffset = new UnityEngine.Vector2(0, 9999); yield return 4;
             for (var e = Hover(swatches[1]); e.MoveNext();) yield return e.Current;
             Check(TycoonHud.I.ShownTip == swatches[1].tooltip, $"renk ipucu çıkmadı: {TycoonHud.I.ShownTip}");
             Shot("firstday_4_swatch");
@@ -113,8 +114,11 @@ namespace Casino.EditorTools
 
         static IEnumerator Hover(VisualElement e)
         {
-            using (var over = PointerOverEvent.GetPooled()) { over.target = e; e.SendEvent(over); }
-            yield return 4;
+            for (int i = 0; i < 5 && TycoonHud.I.ShownTip == null; i++) // ekrandaki gerçek fare ipucunu kapatabiliyor
+            {
+                using (var over = PointerOverEvent.GetPooled()) { over.target = e; e.SendEvent(over); }
+                yield return 2;
+            }
         }
     }
 }
