@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino
@@ -102,6 +103,19 @@ namespace Casino
         }
 
         // Arayüzdeki renk seçenekleri
+        /// Rengin oyuncuya yazılan adı: "FeltGreen" -> "Green", "WoodDark" -> "Dark wood", "RedDark" -> "Dark red" (#1332).
+        public static string NameOf(Pal p)
+        {
+            var words = System.Text.RegularExpressions.Regex.Matches(p.ToString(), "[A-Z][a-z]*").Select(m => m.Value).ToList();
+            if (words.Count > 1)
+            {
+                if (words[0] is "Felt" or "Glow" or "Wall") words.RemoveAt(0);
+                else if (words[0] == "Wood" || words[^1] == "Dark") words.Reverse();
+            }
+            string name = string.Join(" ", words).ToLowerInvariant();
+            return char.ToUpperInvariant(name[0]) + name[1..];
+        }
+
         public static readonly Pal[] Felts = { Pal.FeltGreen, Pal.FeltBlue, Pal.FeltRed, Pal.FeltPurple, Pal.FeltTeal, Pal.FeltBlack };
         public static readonly Pal[] Fabrics = { Pal.Red, Pal.Navy, Pal.GreenDark, Pal.Purple, Pal.Teal, Pal.Orange, Pal.Cream, Pal.Charcoal, Pal.Leather };
         public static readonly Pal[] Woods = { Pal.WoodDark, Pal.WoodMid, Pal.WoodLight, Pal.WoodRed, Pal.WoodBlack, Pal.WoodWhite };

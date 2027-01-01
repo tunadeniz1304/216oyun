@@ -37,6 +37,23 @@ namespace Casino.Tests
 
         }
 
+        // ---------- renk adları (#1332) ----------
+        [TestCase(Pal.FeltGreen, "Green")] [TestCase(Pal.WoodDark, "Dark wood")] [TestCase(Pal.RedDark, "Dark red")] [TestCase(Pal.Charcoal, "Charcoal")] [TestCase(Pal.GlowWarm, "Warm")]
+        public void A_colour_has_a_plain_name(Pal colour, string name) => Assert.AreEqual(name, Palette.NameOf(colour));
+
+        [Test] public void Two_colours_of_one_item_never_share_a_name()
+        {
+            foreach (var d in Catalog.All)
+                foreach (var s in new[] { d.a, d.b })
+                    if (s != null) CollectionAssert.AllItemsAreUnique(s.options.Select(Palette.NameOf), d.key);
+        }
+
+        [Test] public void The_help_teaches_clicking_guests_and_tables()
+        {
+            var keys = TycoonHud.HelpKeys.Select(h => h.Item1).ToList();
+            CollectionAssert.Contains(keys, "Click a guest"); CollectionAssert.Contains(keys, "Click a table");
+        }
+
         // ---------- üst şerit ve siren (#1156) ----------
         [TestCase(10, Ico.SirenOff)] [TestCase(29.9f, Ico.SirenOff)] [TestCase(30, Ico.SirenAmber)] [TestCase(45, Ico.SirenAmber)] [TestCase(70, Ico.Alarm)] [TestCase(85, Ico.Alarm)]
         public void The_siren_follows_the_heat(float heat, Ico look)

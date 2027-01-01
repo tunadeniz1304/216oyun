@@ -43,7 +43,7 @@ namespace Casino
         {
             houseEdge = GameMode.HouseEdge; english = Lang.English; search = null; query = ""; toast?.RemoveFromHierarchy(); root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None; lookOpen = false;
             Top(); Docks(); Drawer(); sideBox = Panel("side"); if (houseEdge) sideBox.AddToClassList("he-sheet"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer;
-            floating = Panel("float"); if (houseEdge) floating.AddToClassList("he-float");
+            floating = Panel("float"); floating.style.display = DisplayStyle.None; lastFloatOn = false; /* eşya seçilene dek gizli (#1332) */ if (houseEdge) floating.AddToClassList("he-float");
             if (houseEdge) { Tycoon.ItemCard.Float(floating); turnL = floating.Q(className: "turn-left"); turnR = floating.Q(className: "turn-right"); floatSell = floating.Q(className: "sell"); groupBar = Panel("float"); groupBar.AddToClassList("he-float"); groupBar.style.display = DisplayStyle.None; Tycoon.ItemCard.FloatGroup(groupBar); }
             else { floating.Add(turnL = Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(turnR = Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del); }
             if (houseEdge) { Tycoon.TycoonHud.I?.Watch(sideBox); Tycoon.TycoonHud.I?.Watch(floating); Tycoon.TycoonHud.I?.Watch(drawer); }
@@ -508,7 +508,7 @@ namespace Casino
         bool dragBar;
 
         void Swatches(string name, Pal[] cols, int cur, Action<int> set) => Swatches(side, name, cols, cur, set);
-        void Swatches(VisualElement parent, string name, Pal[] cols, int cur, Action<int> set) { Group(parent, name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < cols.Length; i++) { int k = i; var s = new VisualElement(); s.AddToClassList("sw"); s.EnableInClassList("on", i == cur); s.style.backgroundColor = Palette.Get(cols[i]); Click(s, () => { Sfx.Play("click"); set(k); }); r.Add(s); } parent.Add(r); }
+        void Swatches(VisualElement parent, string name, Pal[] cols, int cur, Action<int> set) { Group(parent, name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < cols.Length; i++) { int k = i; var s = new VisualElement(); s.AddToClassList("sw"); s.EnableInClassList("on", i == cur); s.style.backgroundColor = Palette.Get(cols[i]); if (GameMode.HouseEdge) s.tooltip = Palette.NameOf(cols[i]); Click(s, () => { Sfx.Play("click"); set(k); }); r.Add(s); } parent.Add(r); }
         void Options(string name, string[] opts, int cur, Action<int> set) => Options(side, name, opts, cur, set);
         void Options(VisualElement parent, string name, string[] opts, int cur, Action<int> set) { Group(parent, name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < opts.Length; i++) { int k = i; var o = new Label(Lang.T(opts[i])); o.AddToClassList("opt"); o.EnableInClassList("on", i == cur); Click(o, () => { Sfx.Play("click"); set(k); }); r.Add(o); } parent.Add(r); }
         static string M(float v) => v.ToString("0.0#", Lang.English ? System.Globalization.CultureInfo.InvariantCulture : System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " m"; static string Pct(float v) => Lang.English ? Mathf.RoundToInt(v * 100) + "%" : "%" + Mathf.RoundToInt(v * 100);
@@ -530,7 +530,14 @@ namespace Casino
                 foreach (var (l, say) in effects) l.text = say();
             }
             bItems.EnableInClassList("on", drawerOpen); RefreshNew(); drawer.style.display = drawerVisible ? DisplayStyle.Flex : DisplayStyle.None; bUndo.EnableInClassList("off", !W.CanUndo); bRedo.EnableInClassList("off", !W.CanRedo); bWalls.EnableInClassList("on", W.WallsDown); bSnap.EnableInClassList("on", B.snap); var d = B.Current; if (d != null || B.GroupCount > 0) open = Side.None; bRoom.EnableInClassList("on", open == Side.Room); bPeople.EnableInClassList("on", open == Side.People);
-            string floorKey = "floor:" + Tycoon.Decorating.Floor, wallKey = "wall:" + Tycoon.Decorating.Color;
+            MarkCards();
+            side.Clear(); bool decorSide = GameMode.HouseEdge && d == null && Tycoon.Decorating.On; bool sideOn = d != null || open != Side.None || decorSide; sideBox.style.display = sideOn ? DisplayStyle.Flex : DisplayStyle.None; string now = d != null ? d.type + d.id : decorSide ? $"decor:{Tycoon.Decorating.Floor}:{Tycoon.Decorating.Color}" : open.ToString(); if (now != sideOf) { sideOf = now; sideScroll.scrollOffset = Vector2.zero; lookOpen = false; } if (!GameMode.HouseEdge) drawer.style.right = sideOn ? 366 : 20; if (d != null) ItemPanel(d); else if (decorSide) DecorBrushPanel(); else if (open == Side.Room) RoomPanel(); else if (open == Side.People) PeoplePanel(); bool card = GameMode.HouseEdge && d != null; sideBox.EnableInClassList("he-item", card); if (card && B.mode == BuildController.Mode.Idle && B.selected != null) Tycoon.ItemCard.Sync(floating, d); sItem.text = W.data.items.Count.ToString(); sRoom.text = $"{W.data.room.w:0} × {W.data.room.d:0} m";
+        }
+
+        /// Elde tutulan eşyanın ya da fırçanın kartı çerçevelidir.
+        void MarkCards()
+        {
+            var d = B.Current; string floorKey = "floor:" + Tycoon.Decorating.Floor, wallKey = "wall:" + Tycoon.Decorating.Color;
             foreach (var c in cards.Children())
             {
                 string k = (string)c.userData;
@@ -538,7 +545,15 @@ namespace Casino
                 if (Tycoon.Decorating.On && (k == floorKey || k == wallKey)) on = true;
                 c.EnableInClassList("on", on);
             }
-            side.Clear(); bool decorSide = GameMode.HouseEdge && d == null && Tycoon.Decorating.On; bool sideOn = d != null || open != Side.None || decorSide; sideBox.style.display = sideOn ? DisplayStyle.Flex : DisplayStyle.None; string now = d != null ? d.type + d.id : decorSide ? $"decor:{Tycoon.Decorating.Floor}:{Tycoon.Decorating.Color}" : open.ToString(); if (now != sideOf) { sideOf = now; sideScroll.scrollOffset = Vector2.zero; lookOpen = false; } if (!GameMode.HouseEdge) drawer.style.right = sideOn ? 366 : 20; if (d != null) ItemPanel(d); else if (decorSide) DecorBrushPanel(); else if (open == Side.Room) RoomPanel(); else if (open == Side.People) PeoplePanel(); bool card = GameMode.HouseEdge && d != null; sideBox.EnableInClassList("he-item", card); if (card && B.mode == BuildController.Mode.Idle && B.selected != null) Tycoon.ItemCard.Sync(floating, d); sItem.text = W.data.items.Count.ToString(); sRoom.text = $"{W.data.room.w:0} × {W.data.room.d:0} m";
+        }
+        float cardCash = float.NaN;
+        /// Kasa değişince kartların soluk hâli ve "Available now" süzgeci tazelenir (#1332). Sağ panele dokunulmaz: yarım kalan soru kapanmasın.
+        void FollowCash()
+        {
+            if (!houseEdge || !DrawerOn || cardCash == GameMode.Cash) return;
+            cardCash = GameMode.Cash;
+            if (onlyNow) { Cards(); MarkCards(); }
+            foreach (var (e, pr) in prices) e.EnableInClassList("poor", pr > cardCash + .5f);
         }
 
         static bool Turns(ItemDef def) => !GameMode.HouseEdge || Tycoon.FixedSize.Turns(def);
@@ -697,7 +712,7 @@ namespace Casino
 
         void Update()
         {
-            if (root?.panel == null) return; SearchKeys(); KeyTips(); var m = Mouse.current;
+            if (root?.panel == null) return; SearchKeys(); KeyTips(); FollowCash(); var m = Mouse.current;
             if (m != null)
             {
                 var sp = m.position.ReadValue();

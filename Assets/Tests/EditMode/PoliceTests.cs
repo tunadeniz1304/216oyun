@@ -418,6 +418,13 @@ namespace Casino.Tests
             for (int tier = 1; tier <= 3; tier++) { Open(tier); g.OpenNight(); if (tier == 1) Assert.IsNotEmpty(patrol.Plan); else Assert.IsEmpty(patrol.Plan); }
         }
         [Test] public void The_guided_first_night_has_no_patrol() { Open(night: 1, heat: 0); g.OpenNight(); Assert.IsEmpty(patrol.Plan); }
+        [Test] public void The_light_button_waits_for_the_first_patrol_night()
+        {
+            Open(night: 1, heat: 0); g.OpenNight(); Assert.IsFalse(patrol.Needed, "ilk gece devriye gelmez");
+            patrol.Switch(); Assert.IsTrue(g.LightsOff && patrol.Needed, "L ile kapatan düğmeyle açabilir");
+            Open(night: PoliceNumbers.FirstPatrol, heat: 0); g.OpenNight(); Assert.IsTrue(patrol.Needed);
+            Open(tier: 2); g.OpenNight(); Assert.IsFalse(patrol.Needed, "ışık düğmesi yalnız 1. mekânda");
+        }
         [Test] public void Patrols_come_after_the_doors_open_and_leave_before_closing()
         {
             for (int seed = 0; seed < 200; seed++) { Open(seed: seed); g.OpenNight(); Assert.IsTrue(patrol.Plan.Any(p => p.cop)); foreach (var p in patrol.Plan) Assert.That(p.at, Is.InRange(8, Tuning.NightLength - 13)); }

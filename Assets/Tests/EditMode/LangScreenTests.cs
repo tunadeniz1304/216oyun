@@ -20,7 +20,7 @@ namespace Casino.Tests
         [TestCase("Kapıyı aç")] [TestCase("Masalar")] [TestCase("Bu gece")] [TestCase("KASA")] [TestCase("Halı")] [TestCase("Çınar açtı")]
         public void The_checker_finds_Turkish(string text) => Assert.IsTrue(LangCheck.IsTurkish(text));
 
-        [TestCase("Open the doors")] [TestCase("Rıza’s men")] [TestCase("Boss of Altın Saray")] [TestCase("Çınar asks for a raise")] [TestCase("Hasan Amca")] [TestCase("Poyraz")] [TestCase("$1,500")] [TestCase("Bar")] [TestCase("")] [TestCase(null)]
+        [TestCase("Open the doors")] [TestCase("Rıza’s men")] [TestCase("Boss of Altın Saray")] [TestCase("Cindy asks for a raise")] [TestCase("Hasan Amca")] [TestCase("Poyraz")] [TestCase("$1,500")] [TestCase("Bar")] [TestCase("")] [TestCase(null)]
         public void The_checker_leaves_English_and_names_alone(string text) => Assert.IsFalse(LangCheck.IsTurkish(text));
 
         [Test] public void The_checker_looks_inside_the_page_and_at_tooltips()
@@ -125,7 +125,7 @@ namespace Casino.Tests
             var help = new VisualElement();
             TycoonHud.FillHelp(help);
             Clean(help, "yardım");
-            var rows = help.Query(className: "help-row").ToList().ToDictionary(r => r.Q<Label>(className: "help-key").text, r => r.Q<Label>(className: "help-text").text);
+            var rows = help.Query(className: "help-row").Where(r => !r.parent.ClassListContains("help-risks")).ToList().ToDictionary(r => r.Q<Label>(className: "help-key").text, r => r.Q<Label>(className: "help-text").text);
             Assert.AreEqual(TycoonHud.HelpGame.Length + TycoonHud.Gauges.Length + TycoonHud.HelpKeys.Length, rows.Count);
             foreach (var (_, name, about) in TycoonHud.Gauges)
             {

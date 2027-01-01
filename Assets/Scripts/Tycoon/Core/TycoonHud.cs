@@ -63,7 +63,7 @@ namespace Casino.Tycoon
                 return new[]
                 {
                     (K(KeyAct.Pause), "Pause or go on"), ("Esc", "Menu and settings"), ($"{K(KeyAct.Speed1)} / {K(KeyAct.Speed2)} / {K(KeyAct.Speed3)}", "Speed"), (K(KeyAct.Lights), "Turn off the lights at night, only in the first venue"),
-                    (K(KeyAct.Photo), "Photo mode"), (K(KeyAct.HeatMap), "Heat map: earnings, bored guests, camera gaps"), ("Drag on the floor", "Select several items"),
+                    (K(KeyAct.Photo), "Photo mode"), (K(KeyAct.HeatMap), "Heat map: earnings, bored guests, camera gaps"), ("Click a guest", "See their mood and winnings. From venue 2 you can throw them out"), ("Click a table", "See what it earns. By day set its rule, at night raise it"), ("Drag on the floor", "Select several items"),
                     (K(KeyAct.Sell), "Sell the item"), (rotate, "Rotate the item"), ("Shift + " + rotate, "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), (K(KeyAct.Snap), "Snap to grid, on or off"),
                     (K(KeyAct.Walls), "Lower or raise the walls"), ($"{K(KeyAct.TurnLeft)} / {K(KeyAct.TurnRight)}", "Turn the camera"), (K(KeyAct.FitHall), "Fit the hall on the screen"),
                     ($"{K(KeyAct.CameraUp)} {K(KeyAct.CameraLeft)} {K(KeyAct.CameraDown)} {K(KeyAct.CameraRight)}", Keymap.Get(KeyAct.CameraUp, 1) == UnityEngine.InputSystem.Key.UpArrow ? "Move the camera, or use the arrow keys" : "Move the camera"), ("Right drag, wheel", "Move and zoom the camera")

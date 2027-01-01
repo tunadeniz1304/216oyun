@@ -348,6 +348,7 @@
 .side.he-sheet .side-scroll .btn { background-color: var(--card); border-color: var(--line-strong); border-bottom-color: var(--card-edge); color: var(--text); }
 .side.he-sheet .side-scroll .btn:hover { background-color: var(--slate-light); border-color: var(--card-over); }
 .side.he-sheet .side-scroll .btn.on, .side.he-sheet .side-scroll .btn.on:hover { background-color: var(--amber); border-color: var(--amber); border-bottom-color: var(--amber-deep); color: var(--ink); }
+.side.he-sheet .side-scroll .btn.ask, .side.he-sheet .side-scroll .btn.ask:hover { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: var(--white); }
 .side.he-sheet .side-scroll .btn.whole-venue { background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: #FFFFFF; }
 .side.he-sheet .side-scroll .btn.whole-venue:hover { background-color: var(--buy-light); }
 .side.he-sheet .side-scroll .btn.whole-venue.off, .side.he-sheet .side-scroll .btn.whole-venue.off:hover { background-color: var(--card-shut); border-color: var(--card-line); border-bottom-color: var(--card-edge); }

@@ -72,14 +72,37 @@ namespace Casino.Tycoon
         public bool Refresh(ItemData d)
         {
             if (d.id == 0 || d.type != Flowers || WhyNot(d) != null) return false;
-            if (BuildController.I) BuildController.I.Cancel(); // elde taşınan eşya eski hâliyle geri konmasın
-            d = Real(d);
-            int id = d.id;
-            d.wear = 0;
-            if (World.I && World.I.data == Hall) World.I.Extend(l => { if (l.items.Find(i => i.id == id) is { } old) old.wear = 0; });
-            Redraw(d);
-            G.Add(Stat.Cash, -FreshPrice, "Flowers");
+            Renew(new List<int> { d.id });
             return true;
+        }
+
+        /// Salondaki solmuş kuleler (#1332).
+        public static List<ItemData> AllWilted => Hall?.items.FindAll(Wilted) ?? new List<ItemData>();
+        public static int AllPrice => AllWilted.Count * FreshPrice;
+        /// Solmuşların hepsi neden birden yenilenemiyor? Yenilenebiliyorsa null.
+        public string WhyNotAll()
+        {
+            if (G.Phase != Phase.Day) return "Only by day";
+            if (AllWilted.Count == 0) return "Still fresh";
+            return G.Cash < AllPrice ? $"{Lang.Money(AllPrice - G.Cash)} short" : null;
+        }
+        /// Solmuş kulelerin hepsini tek seferde yeniler, kaçını yenilediğini söyler.
+        public int RefreshAll()
+        {
+            if (WhyNotAll() != null) return 0;
+            var ids = AllWilted.Select(d => d.id).ToList();
+            Renew(ids);
+            return ids.Count;
+        }
+
+        void Renew(List<int> ids)
+        {
+            if (BuildController.I) BuildController.I.Cancel(); // elde taşınan eşya eski hâliyle geri konmasın
+            var all = Hall.items.FindAll(i => ids.Contains(i.id));
+            foreach (var d in all) d.wear = 0;
+            if (World.I && World.I.data == Hall) World.I.Extend(l => { foreach (var old in l.items) if (ids.Contains(old.id)) old.wear = 0; });
+            foreach (var d in all) Redraw(d);
+            G.Add(Stat.Cash, -FreshPrice * all.Count, "Flowers");
         }
 
         public override void ItemPanel(ItemData d, VisualElement panel)
@@ -90,25 +113,34 @@ namespace Casino.Tycoon
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
             panel.Add(line);
             if (d.id == 0 || left > 0) return;
-            VisualElement renew = null;
+            Order(panel, $"Fresh flowers for {Lang.Money(FreshPrice)}", FreshPrice, () => WhyNot(d), () => Refresh(d), "wear-repair");
+            // başka solan da varsa hepsi buradan yenilenir (#1332)
+            int count = AllWilted.Count, total = AllPrice;
+            if (count > 1) Order(panel, $"Refresh all {count} for {Lang.Money(total)}", total, WhyNotAll, () => RefreshAll() > 0, "wear-repair flowers-all");
+        }
+
+        /// Çiçekçi düğmesi: ilk basış bedeliyle sorar, ikincisi öder.
+        static void Order(VisualElement panel, string text, int price, System.Func<string> whyNot, System.Func<bool> pay, string cls)
+        {
+            VisualElement button = null;
             System.Action act = () =>
             {
-                if (WhyNot(d) is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
-                if (!renew.ClassListContains("ask"))
+                if (whyNot() is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
+                if (!button.ClassListContains("ask"))
                 {
-                    renew.AddToClassList("ask");
-                    renew.Q<Label>().text = $"Sure? {Lang.Money(FreshPrice)}";
+                    button.AddToClassList("ask");
+                    button.Q<Label>().text = $"Sure? {Lang.Money(price)}";
                     return;
                 }
-                if (!Refresh(d)) return;
+                if (!pay()) return;
                 Sfx.Play("place");
                 Hud.I?.Toast("Fresh flowers are in", true);
             };
-            renew = Hud.Btn(null, $"Fresh flowers for {Lang.Money(FreshPrice)}", act, null, "wear-repair");
-            renew.userData = act;
-            renew.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Wear"));
-            renew.EnableInClassList("off", WhyNot(d) != null);
-            panel.Add(renew);
+            button = Hud.Btn(null, text, act, null, cls);
+            button.userData = act;
+            button.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Wear"));
+            button.EnableInClassList("off", whyNot() != null);
+            panel.Add(button);
         }
 
         // ---------- ayaklı saat ----------

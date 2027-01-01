@@ -3,6 +3,7 @@ using System.Text;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace Casino.Tests
@@ -508,6 +509,21 @@ namespace Casino.Tests
             Assert.IsFalse(GuestPanel.CanThrowOut(1));
             Assert.IsTrue(GuestPanel.CanThrowOut(2));
             Assert.IsTrue(GuestPanel.CanThrowOut(3));
+        }
+
+        [Test] public void Throwing_out_a_guest_asks_first_and_names_the_cost()
+        {
+            int outs = 0;
+            var card = new VisualElement();
+            var button = GuestPanel.OutButton(card, false, () => outs++);
+            ((System.Action)button.userData)();
+            Assert.AreEqual((0, "Sure? Throw out"), (outs, button.Q<Label>().text), "ilk basış yalnız sorar");
+            string cost = card.Q<Label>(className: "guest-warn").text;
+            StringAssert.Contains($"trust −{HiddenNumbers.WrongTrust}", cost); StringAssert.Contains($"reputation −{HiddenNumbers.WrongReputation}", cost);
+            ((System.Action)button.userData)();
+            Assert.AreEqual(1, outs);
+            ((System.Action)GuestPanel.OutButton(card, true, () => outs++).userData)();
+            Assert.AreEqual(2, outs, "tanınan polis sorulmadan uğurlanır");
         }
 
         // ---------- rapor ve ekran ----------

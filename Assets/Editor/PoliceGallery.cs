@@ -56,11 +56,11 @@ namespace Casino.EditorTools
             for (var e = Open(); e.MoveNext();) yield return e.Current;
             Check(!Visible(LightButton), "ışık düğmesi gündüz görünüyor");
 
-            // ---------- ilk gece: devriye yok, düğme var ----------
+            // ---------- ilk gece: devriye yok, düğme de yok (#1332) ----------
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             yield return Quiet;
             Check(Patrol.Plan.Count == 0, "ilk gecede devriye var");
-            Check(Visible(LightButton) && LightText == "Lights off", "ışık düğmesi yok: " + LightText);
+            Check(!Visible(LightButton), "devriyesiz gecede ışık düğmesi görünüyor");
             Shot("1_lights_on");
 
             // ---------- devriye ışığı görür ----------

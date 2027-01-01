@@ -5,3 +5,5 @@
 .guest-why.bad .guest-reason { color: var(--alarm); }
 .guest-key { font-size: 18px; margin: 0; padding: 0; }
 .guest-out { margin-top: 10px; justify-content: center; }
+.btn.guest-out.ask { background-color: var(--ask); border-color: var(--ask-line); border-bottom-color: var(--ask-deep); color: var(--white); }
+.guest-warn { margin-top: 8px; white-space: normal; color: var(--alarm); }

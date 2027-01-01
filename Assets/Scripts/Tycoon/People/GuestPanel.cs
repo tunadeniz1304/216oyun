@@ -114,7 +114,7 @@ namespace Casino.Tycoon
             Explain();
             Row("Winnings", () => Winnings(g.Net));
             foreach (var (name, value) in Traits(g)) Row(name, () => value);
-            if (CanThrowOut(G.Venue.tier)) card.Add(Hud.Btn(null, officer ? "Show out" : "Throw out", () => ThrowOut(g), null, "guest-out"));
+            if (CanThrowOut(G.Venue.tier)) OutButton(card, officer, () => ThrowOut(g));
             card.schedule.Execute(() =>
             {
                 // gitti ya da salondaki bedeni silindi
@@ -123,6 +123,28 @@ namespace Casino.Tycoon
                 foreach (var (label, value) in live) label.text = value();
                 Explain();
             }).Every(200);
+        }
+
+        /// Yanlış misafir atmanın bedeli, yazıyla: ilk basışta düğmenin altında çıkar (#1332).
+        public static string WrongGuestCost => "Not a cheat: " + StatNames.Say(new List<StatChange>
+        {
+            new() { stat = Stat.Trust, amount = -HiddenNumbers.WrongTrust }, new() { stat = Stat.Reputation, amount = -HiddenNumbers.WrongReputation }
+        }).ToLowerInvariant();
+        /// Dışarı atma düğmesi: ilk basış bedeli yazıp sorar, ikincisi atar. Tanınan polis bedelsiz uğurlanır, ona sorulmaz.
+        public static VisualElement OutButton(VisualElement card, bool officer, Action go)
+        {
+            VisualElement button = null;
+            Action act = () =>
+            {
+                if (officer || button.ClassListContains("ask")) { go(); return; }
+                button.AddToClassList("ask");
+                button.Q<Label>().text = "Sure? Throw out";
+                card.Add(Hud.Text(WrongGuestCost, "guest-key guest-warn"));
+            };
+            button = Hud.Btn(null, officer ? "Show out" : "Throw out", act, null, "guest-out");
+            button.userData = act;
+            card.Add(button);
+            return button;
         }
 
         /// Rakip patronda yalnız adı yazar (#833).
