@@ -95,9 +95,9 @@ namespace Casino.Tycoon
         [System.Serializable] public class Save { public bool giftDue; }
 
         public const float UmbrellaLitter = .6f, CanaryFirst = 2f, CanaryGapMin = 5f, CanaryGapMax = 9f;
-        public const float DartFirst = 2f, DartWaitMin = 6f, DartWaitMax = 12f, DartReach = 4.5f, DartFlight = .38f, GiftChance = .35f;
+        public const float DartFirst = 2f, DartWaitMin = 6f, DartWaitMax = 12f, DartReach = 4.5f, DartFlight = .38f, DartStick = 4.5f, GiftChance = .35f;
 
-        struct Flight { public GameObject dart; public Vector3 from, to; public float time; }
+        struct Flight { public GameObject dart; public Vector3 from, to; public float time, stick; public bool stuck; }
         readonly List<Flight> flights = new();
         readonly Dictionary<int, float> dartWait = new();
         float chirpIn;
@@ -222,8 +222,7 @@ namespace Casino.Tycoon
             var board2 = new Vector2(board.x, board.z);
             foreach (var a in Crowd.I.all)
             {
-                if (!a || a.role != Role.Guest || a.worker != null || a.brain != null || a.waitAt != null || a.Using || a.body == null) continue;
-                if (a.StateName != "Think" || a.body.act is not (Act.Look or Act.Idle)) continue;
+                if (!a || a.role != Role.Guest || a.worker != null || a.brain != null || a.waitAt != null || a.Using || a.wantsOut || a.body == null) continue;
                 float dist = (a.Pos - board2).sqrMagnitude;
                 if (dist < .36f || dist >= best) continue;
                 best = dist; pick = a;
@@ -251,6 +250,13 @@ namespace Casino.Tycoon
             {
                 var f = flights[i];
                 if (!f.dart) { flights.RemoveAt(i); continue; }
+                if (f.stuck)
+                {
+                    f.stick -= dt;
+                    if (f.stick <= 0f) { Kill(f.dart); flights.RemoveAt(i); }
+                    else flights[i] = f;
+                    continue;
+                }
                 f.time += dt;
                 float k = Mathf.Clamp01(f.time / DartFlight);
                 var dir = (f.to - f.from).normalized;
@@ -259,9 +265,11 @@ namespace Casino.Tycoon
                 if (dir != Vector3.zero) f.dart.transform.rotation = Quaternion.LookRotation(dir);
                 if (k >= 1f)
                 {
+                    f.dart.transform.position = f.to;
+                    f.stuck = true;
+                    f.stick = DartStick;
                     Sfx.At("tap", f.to, .35f);
-                    Kill(f.dart);
-                    flights.RemoveAt(i);
+                    flights[i] = f;
                 }
                 else flights[i] = f;
             }

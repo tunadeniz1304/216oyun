@@ -169,7 +169,18 @@ namespace Casino
             }
             else if (tableStep && tableStep.gameObject.activeSelf) tableStep.gameObject.SetActive(false);
         }
-        static void TableStepMesh(MeshKit k) => k.Box(new Vector3(0f, .13f, .03f), new Vector3(.38f, .26f, .30f), Pal.WoodDark, .012f);
+        static void TableStepMesh(MeshKit k)
+        {
+            // Süssüz kutu yerine dört ayaklı, kaymaz üstlü ve pirinç çıtalı ahşap basamak.
+            const float w = .38f, d = .30f, h = .26f, z = .03f;
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                    k.Box(new Vector3(sx * (w * .5f - .03f), (h - .04f) * .5f, z + sz * (d * .5f - .03f)), new Vector3(.045f, h - .04f, .045f), Pal.WoodBlack, .006f);
+            k.Box(new Vector3(0f, h - .025f, z), new Vector3(w, .045f, d), Pal.WoodMid, .01f);
+            k.Box(new Vector3(0f, h - .002f, z), new Vector3(w - .05f, .012f, d - .05f), Pal.Charcoal, .004f);
+            k.Box(new Vector3(0f, h - .025f, z - d * .5f + .004f), new Vector3(w - .02f, .014f, .012f), Pal.GoldDark, .003f);
+            k.Box(new Vector3(0f, .08f, z), new Vector3(w - .06f, .035f, d - .06f), Pal.WoodDark, .006f);
+        }
 
         /// Gövdenin kendi ölçüsünde nokta: yandan wx (dünya), ileri wz (dünya, gövdenin önü), masa üstünden yukarılık.
         Vector3 P(float wx, float wz, float above) => new Vector3(wx / poseS, poseTop + above / poseS, wz / poseS);
