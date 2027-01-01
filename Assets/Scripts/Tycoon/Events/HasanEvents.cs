@@ -213,7 +213,6 @@ namespace Casino.Tycoon
             else if (key == "refuse")
             {
                 G.Add(Stat.Trust, HasanTuning.SentHomeTrust, "Sent Hasan Amca home");
-                past.plays = Mathf.Max(0, past.plays - 1);
             }
             else
             {
