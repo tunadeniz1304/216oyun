@@ -281,12 +281,13 @@ namespace Casino.Tests
 
         [Test] public void Samovar_and_camera_lines_match_actual_behavior()
         {
+            SetupVenue(2, 500000);
             var samovar = Catalog.Get("samovar").NewData();
             Assert.AreEqual("Mood +2", ItemShop.BehaviorLine(samovar));
 
             var cam = Catalog.Get("camera").NewData();
             cam.id = 0;
-            Assert.AreEqual($"Protects only what it sees. Press {Keymap.Hint(KeyAct.RotateRight)} to turn it.", Zones.Note(null, cam));
+            Assert.AreEqual($"Protects only what it sees. Press {Keymap.Hint(KeyAct.RotateRight)} to turn it.", Zones.Note(g, cam));
         }
 
         [Test] public void Decor_and_zone_lines_show_exact_mood_and_stay_effects()
