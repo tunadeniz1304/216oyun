@@ -19,7 +19,7 @@ namespace Casino.Tycoon
         // 11.2 yüksek pot
         public const int PotStake = 6000, PotWinCash = 14000, PotWinHeat = 6, PotFailReputation = -4, PotFailHeat = 4;
         public const float PotChance = .6f;
-        public const int CapCash = 3500, CapHeat = 2, CutReputation = -3;
+        public const int CapCash = 1500, CapHeat = 2, CutReputation = -3;
 
         // 11.3 son uzlaşma
         public const int BribeCost = 5000, BribeWinCash = 16000, BribeWinReputation = 3, BribeFailHeat = 12, BribeFailReputation = -3;
@@ -331,6 +331,9 @@ namespace Casino.Tycoon
 
         public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
 
+        public override int Cost(string key) => key == "vip" ? BackdoorCost : 0;
+        public override string WhyNot(string key) => key == "vip" && G.Cash < BackdoorCost ? "Not enough cash" : null;
+
         public override StatChange[] Effects(string key) => key == "vip"
             ? new[]
             {
@@ -377,6 +380,9 @@ namespace Casino.Tycoon
         int Stolen => StaffEventTuning.ByTier(DualCrisisTuning.ThiefLoss, Tier);
 
         public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
+
+        public override int Cost(string key) => key == "police" ? Stolen : 0;
+        public override string WhyNot(string key) => key == "police" && G.Cash < Stolen ? "Not enough cash" : null;
 
         public override StatChange[] Effects(string key) => key == "police"
             ? new[]

@@ -233,9 +233,15 @@ namespace Casino.Tycoon
         /// İlk tık sorar, ikincisi yapar. true: şimdi soruldu. Tutar değiştiyse (faizsiz süre bitti) yeniden sorulur.
         bool Ask((Lender, bool, int) what)
         {
-            if (asked == what) { asked = null; return false; }
-            Sfx.Play("click");
+            if (asked == what)
+            {
+                if (!ConfirmGate.Ready(("loan", what))) return true;
+                asked = null;
+                ConfirmGate.Clear();
+                return false;
+            }
             asked = what;
+            ConfirmGate.Arm(("loan", what));
             Fill();
             return true;
         }

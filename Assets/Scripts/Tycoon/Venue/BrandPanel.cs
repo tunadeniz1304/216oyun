@@ -111,7 +111,19 @@ namespace Casino.Tycoon
                 var b = Choice("br-colour", options[i].name);
                 bool plain = i == 0 && options[0].colour == Pal.LightGray; // mekânın kendi hâli renk değil, sözle yazılır
                 if (plain) { b.AddToClassList("br-word"); b.Add(Hud.Text(options[i].name, "br-text")); }
-                else TycoonHud.Box("br-ink", b).style.backgroundColor = Palette.Get(options[i].colour);
+                else
+                {
+                    var ink = TycoonHud.Box("br-ink", b);
+                    var col = Palette.Get(options[i].colour);
+                    ink.style.backgroundColor = col;
+                    if (i == now())
+                    {
+                        var tick = new Icon(Ico.Check, 16);
+                        float lum = col.r * 0.299f + col.g * 0.587f + col.b * 0.114f;
+                        tick.style.color = lum > 0.62f ? (Color)new Color32(0x16, 0x1E, 0x28, 255) : Color.white;
+                        ink.Add(tick);
+                    }
+                }
                 return b;
             }, after);
         }
