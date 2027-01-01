@@ -15,17 +15,40 @@ namespace Casino
         public int[] corners;
         public byte[] colours;
 
+        /// Önbellekte tutulacak en fazla model sayısı (~21 MiB'lık 150 modeli bellekte tutmamak için).
+        public const int MaxCached = 32;
         static readonly Dictionary<string, ModelFile> loaded = new();
+        static readonly LinkedList<string> order = new();
 
-        /// Resources/Models içinden okur. Bir kere okunan bellekte kalır.
+        /// Resources/Models içinden okur. Önbellek sınırını aşarsa en eski kullanılmayanı bırakır.
         public static ModelFile Get(string name)
         {
-            if (loaded.TryGetValue(name, out var m)) return m;
+            if (loaded.TryGetValue(name, out var m))
+            {
+                order.Remove(name);
+                order.AddLast(name);
+                return m;
+            }
             var file = Resources.Load<TextAsset>("Models/" + name);
             if (!file) { Debug.LogError("Model yok: " + name); return null; }
             var parsed = Read(file.bytes);
             Resources.UnloadAsset(file);
-            return loaded[name] = parsed;
+            if (loaded.Count >= MaxCached && order.First != null)
+            {
+                var oldest = order.First.Value;
+                order.RemoveFirst();
+                loaded.Remove(oldest);
+            }
+            loaded[name] = parsed;
+            order.AddLast(name);
+            return parsed;
+        }
+
+        /// Önbellekteki tüm ayrıştırılmış modelleri serbest bırakır.
+        public static void ClearCache()
+        {
+            loaded.Clear();
+            order.Clear();
         }
 
         public static ModelFile Read(byte[] data)
