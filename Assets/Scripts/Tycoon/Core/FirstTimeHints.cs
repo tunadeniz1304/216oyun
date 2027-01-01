@@ -163,7 +163,7 @@ namespace Casino.Tycoon
             close.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); sys.Dismiss(); });
 
             box.Add(text = Hud.Text("", "fth-text"));
-            var ok = Hud.Btn(null, "Got it", () => { Sfx.Play("click"); sys.Dismiss(); }, null, "btn fth-ok");
+            var ok = Hud.Btn(null, "Got it", () => sys.Dismiss(), null, "btn fth-ok");
             box.Add(ok);
 
             ShowHint(sys.Current);
