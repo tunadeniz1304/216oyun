@@ -330,7 +330,6 @@ namespace Casino.Tycoon
         int FloorGain => StaffEventTuning.ByTier(DualCrisisTuning.FloorCash, Tier);
 
         public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
-        public override bool OnCredit(string key) => true;
 
         public override StatChange[] Effects(string key) => key == "vip"
             ? new[]
@@ -378,7 +377,6 @@ namespace Casino.Tycoon
         int Stolen => StaffEventTuning.ByTier(DualCrisisTuning.ThiefLoss, Tier);
 
         public override bool CanHappen() => G.Venue != null && G.Venue.tier >= MinTier && GuestsToday;
-        public override bool OnCredit(string key) => true;
 
         public override StatChange[] Effects(string key) => key == "police"
             ? new[]

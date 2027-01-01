@@ -10,7 +10,24 @@ namespace Casino
     /// Kısa sesler. Çoğu kodla üretilir: eskiler burada, House Edge'in yenileri SoundKit içinde. Resources/Audio içinde aynı adla kayıt varsa onun yerine o çalar (#695).
     public class Sfx : MonoBehaviour
     {
-        static Sfx I; AudioSource src, placeSrc; readonly Dictionary<string, AudioClip> clips = new(); readonly Dictionary<string, System.Func<float[]>> pendingSynth = new(); public static bool Muted;
+        static Sfx I; AudioSource src, placeSrc; readonly Dictionary<string, AudioClip> clips = new(); readonly Dictionary<string, System.Func<float[]>> pendingSynth = new();
+        static bool muted;
+        public static bool Muted
+        {
+            get => muted;
+            set
+            {
+                muted = value;
+                if (value && I) I.StopAll();
+            }
+        }
+        void StopAll()
+        {
+            if (src) src.Stop();
+            if (placeSrc) placeSrc.Stop();
+            foreach (var s in places) if (s) s.Stop();
+            foreach (var s in hands) if (s) s.Stop();
+        }
         readonly List<(string sound, float at)> delayed = new();
         void Awake()
         {

@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         /// Açık notların anahtarları.
         public const string Guard = "guard", Camera = "camera", Vault = "vault";
         /// Notun altındaki tek cümle ipucu.
-        public const string Hint = "A bouncer, a vault room or a camera that sees the cash stops the next robber.";
+        public const string Hint = "A bouncer, a vault or a camera on the cash helps stop the next robber.";
 
         public override int Order => 55;
 
