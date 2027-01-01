@@ -872,6 +872,6 @@ Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.9
 - **45. gece küçük bayramdır** (9.4), 20. gece gibi. 30 ve 60 büyük bayramdır.
 - **13.1 denizci** 40. geceye kadar yağmurlu gecelerde gelebilir (eskiden 14), iyiliği oyun bitmeden döner.
 - **8.9 rakip ortaklığı:** konuşan, ayakta kalan rakiplerden en çok kazananın patronudur. Ortaklık için en az iki rakip gerekir.
-- **7.5 balyoz ekibi:** gidecek fedai yoksa haraç kadar para alıp giderler ($180 / $800 / $4.000). Ödeyince itibar ve ısı değişmez. Bu olay müşteri kavgası sayılmaz.
+- **7.5 balyoz ekibi:** gidecek fedai yoksa haraç kadar para alıp giderler ($180 / $800 / $2.200). Ödeyince itibar ve ısı değişmez. Bu olay müşteri kavgası sayılmaz.
 - **"Nothing left to buy."** isteğe bağlı oda (lokanta, mutfak, teras) satıştayken yazmaz.
 - Kapanış sahnesindeki ilk misafir, 1. gecenin gerçekten gelen ilk misafiridir. Kariyer sayfası Rıza'nın borcunun nasıl bittiğini yazar: elle ödeme, tek elde kazanma, kaçakçı ya da haciz.
