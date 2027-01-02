@@ -156,6 +156,7 @@ namespace Casino.Tycoon
         public static string GalaNameAt(int level) => GalaName + GalaSuffix[Mathf.Clamp(level, 0, LateGoalNumbers.GalaMaxLevel)];
 
         public static string MilestoneReason(int step) => $"House milestone {step + 1}";
+        public static string CoffeeMilestoneReason(int step) => $"Coffee house milestone {step + 1}";
         public static string ClubMilestoneReason(int step) => $"Club milestone {step + 1}";
 
         public override int Order => 70;
@@ -193,15 +194,16 @@ namespace Casino.Tycoon
 
         public static Goal GoalOf(int step, int tier) => tier == 1 ? new()
         {
+            key = $"coffee-late-{step + 1}",
             tier = 1,
             text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, 1))} profit",
             reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, 1))}, reputation +{LateGoalNumbers.CoffeeReputation}, Heat −{LateGoalNumbers.CoffeeHeatDrop}"
         } : tier < LateGoalNumbers.Tier ? new()
         {
             key = $"club-late-{step + 1}",
-            tier = LateGoalNumbers.MinTier,
-            text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, LateGoalNumbers.MinTier))} profit",
-            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.MinTier))}, reputation +{LateGoalNumbers.ClubReputation}, Heat −{LateGoalNumbers.ClubHeatDrop}"
+            tier = LateGoalNumbers.ClubTier,
+            text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, LateGoalNumbers.ClubTier))} profit",
+            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.ClubTier))}, reputation +{LateGoalNumbers.ClubReputation}, Heat −{LateGoalNumbers.ClubHeatDrop}"
         } : new()
         {
             key = $"late-{step + 1}",
@@ -212,7 +214,7 @@ namespace Casino.Tycoon
 
         public static Goal FinalGoalOf(int tier)
         {
-            tier = Mathf.Max(tier, LateGoalNumbers.MinTier);
+            tier = Mathf.Max(tier, LateGoalNumbers.ClubTier);
             return new()
             {
                 key = FinalKey,
@@ -233,7 +235,7 @@ namespace Casino.Tycoon
             return true;
         }
 
-        int TierForGala => CurrentTier >= LateGoalNumbers.MinTier ? CurrentTier : LateGoalNumbers.Tier;
+        int TierForGala => CurrentTier >= LateGoalNumbers.ClubTier ? CurrentTier : LateGoalNumbers.Tier;
         /// Kaçıncı gala kademesi? Kumarhane galaları sayısından gelir, kayda yeni alan eklemez (#1162).
         public int GalaLevel => LateGoalNumbers.GalaLevel(Data.galas);
         int FullFeeOf(bool grand) => LateGoalNumbers.GalaFeeFor(TierForGala, grand, GalaLevel);
@@ -290,7 +292,7 @@ namespace Casino.Tycoon
         public string WhyNotGala(bool grand = false)
         {
             if (GalaBooked) return "Already booked for tonight";
-            if (!CanShowGala) return CurrentTier == LateGoalNumbers.MinTier ? "Finish 5 quiet nights first" : $"Opens at venue {LateGoalNumbers.MinTier}";
+            if (!CanShowGala) return IsClub ? "Finish 5 quiet nights first" : $"Opens at venue {LateGoalNumbers.ClubTier}";
             if (G.Phase != Phase.Day) return "Only by day";
             if (BoatNight.Tonight) return "You are on the boat tonight";
             if (GalaWait > 0) return GalaWait == 1 ? "Ready tomorrow" : $"Ready in {GalaWait} nights";
@@ -417,17 +419,19 @@ namespace Casino.Tycoon
             {
                 int step = Data.coffeeStep;
                 int bonus = LateGoalNumbers.Bonus(step, 1);
-                string why = $"Coffee house milestone {step + 1}";
+                string why = CoffeeMilestoneReason(step);
                 Data.coffeeStep++;
                 Data.coffeeEarned = 0;
                 G.Add(Stat.Cash, bonus, why);
                 G.Add(Stat.Reputation, LateGoalNumbers.CoffeeReputation, why);
                 G.Add(Stat.Heat, -LateGoalNumbers.CoffeeHeatDrop, why);
                 G.Core.today.solved.Add("Goal: " + done.text);
-                Reached?.Invoke(done);
+                G.Core.today.good.Add($"Coffee house milestone {step + 1} done: +{Lang.Money(bonus)}, reputation +{LateGoalNumbers.CoffeeReputation}, Heat −{LateGoalNumbers.CoffeeHeatDrop}.");
                 G.Find<Goals>()?.Announce(done);
+                Reached?.Invoke(done);
+                return; // yoksa kumarhanenin ödülü de gelir (#1377)
             }
-            else if (tier < LateGoalNumbers.Tier)
+            if (tier < LateGoalNumbers.Tier)
             {
                 int step = Data.clubStep;
                 int bonus = LateGoalNumbers.Bonus(step, LateGoalNumbers.ClubTier);

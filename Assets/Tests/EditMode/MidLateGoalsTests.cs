@@ -68,6 +68,14 @@ namespace Casino.Tests
             g.Set(Stat.Trust, 85, "test");
         }
 
+        void OpenCoffeeHouse(int night)
+        {
+            g = Game.Open(Game.FindSystems());
+            g.NewGame(1);
+            g.MoveIn(VenueDefs.Of(1).Make(), 0);
+            g.Core.night = night;
+        }
+
         void ClearCards()
         {
             var e = g.Find<Events>();
@@ -107,18 +115,18 @@ namespace Casino.Tests
 
         // ---------- 1. ve 2. mekân açılış kuralları ----------
         [Test]
-        public void Back_room_never_opens_late_goals_even_on_night_60()
+        public void Coffee_house_opens_profit_goals_after_its_two_goals_but_never_the_final_or_gala()
         {
-            g = Game.Open(Game.FindSystems());
-            g.NewGame(1);
-            g.MoveIn(VenueDefs.Of(1).Make(), 0);
-            g.Core.night = Tuning.Nights;
+            OpenCoffeeHouse(Tuning.Nights);
             Goals.Force(VenueDefs.FirstRenovation);
+            Assert.IsFalse(Late.Active, "iki sabit hedef bitmeden açılmaz");
+            Assert.IsNull(Late.Current);
             Goals.Force(VenueDefs.SecondTable);
 
-            Assert.IsFalse(Goals.AllowsLateGoals(1, Tuning.Nights));
-            Assert.IsFalse(Late.Active);
-            Assert.IsNull(Late.Current);
+            Assert.IsTrue(Goals.AllowsLateGoals(1, Tuning.Nights));
+            Assert.IsTrue(Late.Active);
+            Assert.AreEqual(1, Late.Current.tier);
+            Assert.AreEqual("Opens at venue 2", Late.WhyNotGala());
             Assert.IsFalse(Late.FinalActive);
             Assert.IsNull(Late.FinalGoal);
             Assert.IsFalse(Late.CanShowGala);
@@ -156,6 +164,52 @@ namespace Casino.Tests
             g.Core.night = LateGoalNumbers.OpenNight;
             Assert.IsTrue(Late.Active);
             Assert.IsTrue(Late.FinalActive);
+        }
+
+        /// 1. mekân hedefi yalnız kendi ödülünü verir; kumarhanenin ödülü, sayacı ve yarı fiyat galası yerinde kalır (#1377).
+        [Test]
+        public void Coffee_house_milestone_pays_only_its_own_reward()
+        {
+            OpenCoffeeHouse(5);
+            Goals.Force(VenueDefs.FirstRenovation);
+            Goals.Force(VenueDefs.SecondTable);
+            var announced = new List<string>();
+            Goals.Reached += x => announced.Add(x.key);
+
+            for (int step = 0; step < 4; step++)
+            {
+                g.Set(Stat.Heat, 50, "test");
+                g.Set(Stat.Reputation, 30, "test");
+                int cash = g.Cash, lines = g.Core.today.lines.Count;
+                var goal = Late.Current;
+                StringAssert.Contains(Lang.Money(LateGoalNumbers.Bonus(step, 1)), goal.reward);
+                Assert.IsTrue(Late.ForceStep());
+
+                Assert.AreEqual(cash + LateGoalNumbers.Bonus(step, 1), g.Cash, $"{step + 1}. hedef");
+                Assert.AreEqual(50 - LateGoalNumbers.CoffeeHeatDrop, g.Get(Stat.Heat), .01f);
+                Assert.AreEqual(30 + LateGoalNumbers.CoffeeReputation, g.Get(Stat.Reputation), .01f);
+                Assert.IsTrue(g.Core.today.lines.Skip(lines).All(l => l.why == LateGoals.CoffeeMilestoneReason(step)));
+                Assert.AreEqual(step + 1, Late.TierStep);
+                Assert.AreEqual(step + 1, Late.Step);
+                Assert.AreEqual($"coffee-late-{step + 1}", announced.Last());
+            }
+            Assert.AreEqual(4, announced.Count, "her hedef bir kez duyurulur");
+            Assert.AreEqual(0, Late.Data.step);
+            Assert.IsFalse(Late.Data.galaHalf);
+        }
+
+        /// Hedef kartındaki sayılar o mekânın gerçekten istediği ve ödediği sayılardır (#1377).
+        [Test]
+        public void Goal_card_shows_the_numbers_of_its_own_venue([Values(1, 2, 3)] int tier)
+        {
+            for (int step = 0; step < 5; step++)
+            {
+                var goal = LateGoals.GoalOf(step, tier);
+                Assert.AreEqual(tier, goal.tier);
+                Assert.AreEqual($"Earn {Lang.Money(LateGoalNumbers.Target(step, tier))} profit", goal.text);
+                StringAssert.StartsWith(Lang.Money(LateGoalNumbers.Bonus(step, tier)) + ",", goal.reward);
+                StringAssert.EndsWith($"late-{step + 1}", goal.key);
+            }
         }
 
         // ---------- 2. mekân ara hedef temposu ve ödülleri ----------
