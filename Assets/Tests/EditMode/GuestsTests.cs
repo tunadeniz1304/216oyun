@@ -141,7 +141,7 @@ namespace Casino.Tests
             float repBefore = g.Get(Stat.Reputation), trustBefore = g.Get(Stat.Trust);
             x.wallet = x.budget / 5; sim.SendAway(x);
             Assert.AreEqual(repBefore - GuestTuning.HurtReputation, g.Get(Stat.Reputation));
-            Assert.AreEqual(trustBefore - GuestTuning.HurtTrust, g.Get(Stat.Trust));
+            Assert.AreEqual(trustBefore, g.Get(Stat.Trust), "orta güvene dokunmaz (#1379)");
             Assert.AreEqual(-GuestTuning.HurtReputation, Hurt(g));
         }
 
@@ -172,12 +172,12 @@ namespace Casino.Tests
             Assert.Greater(sim.Guests.Count(a => a.kind == GuestType.Tourist), GuestTuning.HurtMost); Assert.AreEqual(-GuestTuning.HurtMost, Hurt(g));
         }
 
-        /// Turist cezası gecede bir kez güvene dokunur, itibar sınırına kadar kesilir (#1379): eskiden üçü de güveni götürüyor, güven dibe iniyordu.
-        [Test] public void Burned_tourists_cost_trust_only_once_a_night()
+        /// Turist cezası yalnız yüksek güveni aşağı çeker (#1379): her güvende kesilince güven dibe iniyordu.
+        [TestCase(20, 0), TestCase(50, 0), TestCase(90, GuestTuning.HurtMost)] public void Burned_tourists_only_pull_down_high_trust(int trust, int lost)
         {
-            var g = Tourists(out var sim); sim.Arrived += a => { a.wallet = 0; sim.SendAway(a); }; Run(g, 60);
-            Assert.AreEqual(-GuestTuning.HurtMost, Hurt(g), "itibar cezası sınıra kadar sürer");
-            Assert.AreEqual(-GuestTuning.HurtTrust * GuestTuning.HurtTrustMost, g.Core.today.lines.Where(l => l.why == "Tourists felt burned").Sum(l => l.amount));
+            var g = Tourists(out var sim); g.Set(Stat.Trust, trust, "test"); sim.Arrived += a => { a.wallet = 0; sim.SendAway(a); }; Run(g, 60);
+            Assert.AreEqual(-GuestTuning.HurtMost, Hurt(g), "itibar cezası her güvende sürer");
+            Assert.AreEqual(-lost * GuestTuning.HurtTrust, g.Core.today.lines.Where(l => l.why == "Tourists felt burned").Sum(l => l.amount));
         }
 
         [Test] public void Skipping_gives_the_same_guest_memory()
