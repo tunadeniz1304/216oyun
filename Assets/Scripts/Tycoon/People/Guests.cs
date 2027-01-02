@@ -19,7 +19,7 @@ namespace Casino.Tycoon
         public const float FriendMood = 60;
         /// Gelişinden sonra bu kadar saniye içinde bütçesinin bu kadarını kaybeden turist kötü söz yayar.
         public const float FastSeconds = 36, FastLoss = .4f;
-        public const int HurtReputation = 1, HurtTrust = 1, HurtMost = 3;
+        public const int HurtReputation = 1, HurtTrust = 1, HurtTrustMost = 1, HurtMost = 3;
         /// Açık duran her sevilen oyun türü o tipi bu kadar çeker (#893). Tip başına tavan vardır, aynı türden ikinci masa saymaz.
         public const float CallPerGame = .04f, CallMost = .2f;
         /// Raporda oyunun kısa adı: "Tourists came for the wheel."
@@ -177,7 +177,7 @@ namespace Casino.Tycoon
             if (sim.Time - g.arrive > GuestTuning.FastSeconds || -g.Net < g.budget * GuestTuning.FastLoss) return;
             hurt++;
             G.Add(Stat.Reputation, -GuestTuning.HurtReputation, "Tourist lost too fast");
-            G.Add(Stat.Trust, -GuestTuning.HurtTrust, "Tourists felt burned");
+            if (hurt <= GuestTuning.HurtTrustMost) G.Add(Stat.Trust, -GuestTuning.HurtTrust, "Tourists felt burned");
         }
 
         // ---------- rakip patron (#833) ----------

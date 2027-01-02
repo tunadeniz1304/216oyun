@@ -235,6 +235,8 @@ namespace Casino.EditorTools
             Row("Son kasa, ortanca (%10-%90)", $"${N(Pick(all.Select(r => r.cash), .5))} (${N(Pick(all.Select(r => r.cash), .1))} - ${N(Pick(all.Select(r => r.cash), .9))})");
             Row("Bittiği gece, ortanca", N(Pick(all.Select(r => r.nights), .5)));
             Row("Sonda itibar / ısı / güven", $"{all.Average(r => r.reputation):0} / {all.Average(r => r.heat):0} / {all.Average(r => r.trust):0}");
+            Row("Güven, gece 15 / 30 / 45 / 60 (ortanca, %10-%90)", string.Join(" / ", new[] { 15, 30, 45, 60 }.Select(k => all.Where(r => r.curve.Count >= k).Select(r => (int)Math.Round(r.curve[k - 1].trust)).ToList()).Select(x => x.Count > 0 ? $"{N(Pick(x, .5))} ({N(Pick(x, .1))}-{N(Pick(x, .9))})" : "-")));
+            Row("Sonda güven 34 altı / 95 ve üstü", $"{Share(all.Count(r => r.trust < Tuning.TrustLow), n)} / {Share(all.Count(r => r.trust >= 95), n)}");
             foreach (var tier in all.SelectMany(r => r.bought.Keys).Distinct().GroupBy(k => k[0]).OrderBy(x => x.Key))
                 Row($"{tier.Key}. mekânda alınan yeni eşya ve oyun", string.Join(", ", tier.Select(k => (k, n: all.Count(r => r.bought.ContainsKey(k)))).OrderByDescending(x => x.n).ThenBy(x => x.k, StringComparer.Ordinal).Select(x => $"{PackName(x.k[2..])} {Share(x.n, n)}")));
             t.AppendLine().AppendLine("| Mekân | Oyun | Masa-gece | Masa başına gece geliri | Fiyatını kaç gecede çıkarır | Mekândaki oyun kazancının payı |").AppendLine("| --- | --- | --- | --- | --- | --- |");
