@@ -62,7 +62,7 @@ Dengeli bot şehrin bir numarası olduğunda ortanca 49. gecede. Panelde "Every 
 **Yer:** `Economy/Goals.cs`. **Yapıldı (#543):** bu üç hedef var.
 
 ### 7. Para birikiyor, harcanacak yer yok (M)
-Kumarhanede gecede yaklaşık $10.600 kâr kalıyor. En pahalı masa $3.000, en pahalı oda $6.000. Dengeli botun oyun sonundaki ortanca kasası $128.584 (eski ölçüm; bugünkü sayılar [DENGE](DENGE.md) #1365).
+Kumarhanede gecede yaklaşık $10.600 kâr kalıyor. En pahalı masa $3.000, en pahalı oda $6.000. Dengeli botun oyun sonundaki ortanca kasası $128.584 (eski ölçüm; bugünkü sayılar [DENGE](DENGE.md) #1377).
 
 **Öneri:** Bir iki büyük alım: salonu genişletme, ünlü şarkıcı gecesi, rakibi satın alma.
 **Bir kısmı yapıldı (#650):** gala ve ünlü gecesi var. Kasa yine de birikiyor ([DENGE](DENGE.md)).
@@ -76,7 +76,7 @@ Kumarhanede gecede yaklaşık $10.600 kâr kalıyor. En pahalı masa $3.000, en 
 ## Kaybetmek ve tekrar
 
 ### 9. Tek baskın bütün oyunu bitirebiliyor (M)
-Atlatılamayan baskından sonra yalnız "Main menu" var, yeniden başlayan 1. geceye dönüyor. Dengeli botun oyunlarının %7'si, açgözlününkilerin %53'ü baskınla bitiyor (#1365; yazıldığında %10 ve %42).
+Atlatılamayan baskından sonra yalnız "Main menu" var, yeniden başlayan 1. geceye dönüyor. Dengeli botun oyunlarının %3'ü, açgözlününkilerin %77'si baskınla bitiyor (#1377; yazıldığında %10 ve %42).
 
 **Öneri:** Son ekrana "Try again": bulunduğu mekâna taşındığı sabahtan devam. Bir oyunda bir kez.
 **Yer:** `Core/Saves.cs`, `Core/CareerPage.cs`.
@@ -87,7 +87,7 @@ Dengeli bot oyun başına ortalama 173 olay görüyor. Bunların %44'ü üç iko
 **Öneri:** Bu üçü kumarhanede seyrekleşsin ya da personel çoğunu kendisi halletsin. Bakımlı makinede de küçük bir arıza şansı olsun.
 
 ### 11. Yeni oyuncuya sert olabilir (ölçülmeli)
-Dikkatsiz bot 30 oyunun hepsini kaybetti, ortanca 13. gecede. Temkinli bot ise artık her oyunda 2. mekâna geçiyor (#1365; yazıldığında %40'ı hiç göremiyordu). Gerçek oyuncuda böyle mi, ancak elle oynayınca belli olur.
+Dikkatsiz bot 30 oyunun 29'unu kaybetti. Temkinli bot ise artık her oyunda 2. mekâna geçiyor (#1377; yazıldığında %40'ı hiç göremiyordu). Gerçek oyuncuda böyle mi, ancak elle oynayınca belli olur.
 
 ## Teslimden önce küçük düzeltmeler
 

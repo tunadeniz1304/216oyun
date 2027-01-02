@@ -2,9 +2,46 @@
 
 Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), [#688](https://github.com/tunadeniz1304/216oyun/issues/688) ve son ölçüm [#696](https://github.com/tunadeniz1304/216oyun/issues/696). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri, gala gecesini, parselleri, oda basamaklarını, afişi ve gece hamlelerini de oynuyor.
 
-## Geçerli ölçüm: beş oyuncu tipi (#1365)
+## Geçerli ölçüm: çift ödül düzeldi (#1377)
 
-1 Ocak 2027. Bot başına 30 oyun, 60 gece, tohumlar 0-29; main `0b778b11e` (#1364 içinde) ve #1365. **Oyuncu tipleri için geçerli tablo budur.** Aşağıdaki bölümler ve [EKSIKLER](EKSIKLER.md) kendi günlerinin ölçümüdür, oradaki başka sayılar bununla çelişmez, eskimiştir.
+2 Ocak 2027. Bot başına 30 oyun, 60 gece, tohumlar 0-29; main `39c662990` ve #1377. **Oyuncu tipleri için geçerli tablo budur.** Aşağıdaki bölümler ve [EKSIKLER](EKSIKLER.md) kendi günlerinin ölçümüdür.
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %97, gece 18 | %100, gece 19 | %100, gece 18 | %97, gece 14 | %7 |
+| 3. mekâna geçen | %97, gece 34 | %100, gece 34 | %93, gece 32 | %20 | %0 |
+| Şehrin bir numarası olan | %23 | %33 | %33 | %20 | %0 |
+| 60 geceyi bitiren | %87 | %97 | %97 | %23 | %3 |
+| Baskınla biten | %13 | %3 | %3 | %77 | %80 |
+| Hacizle biten | %0 | %0 | %0 | %0 | %17 |
+| Gece başına kâr, 1. mekân | $665 | $849 | $868 | $1.293 | $140 |
+| Gece başına kâr, 2. mekân | $2.446 | $3.072 | $2.888 | $6.285 | -$159 |
+| Gece başına kâr, 3. mekân | $3.859 | $5.349 | $6.265 | $10.574 | - |
+| Son kasa, ortanca | $38.604 | $41.308 | $40.718 | $4.670 | $178 |
+| Sonda müşteri güveni | 6 | 3 | 4 | 8 | 24 |
+
+### Kaymanın sebebi
+
+#1365'in bulduğu erken geçişin sebebi #1337'ydi (PR #1345). 1. mekâna kâr hedefi eklenirken `LateGoals.CompleteCurrent` içinde bir `return` unutulmuş: her hedef kendi ödülüne ek olarak kumarhanenin ödülünü de veriyordu (ilkinde $250 yerine $2.750). Ödül ve hedef sayılarının hiçbiri değişmedi.
+
+| Dengeli bot | 30 Aralık (#1234) | Çift ödülle (#1365) | Düzelince (#1377) | Hedef |
+| --- | --- | --- | --- | --- |
+| 2. mekâna geçiş | gece 19 | gece 10 | gece 18 | 15-25 |
+| 3. mekâna geçiş | gece 37 | gece 26 | gece 32 | 35-45 |
+| Gece başına kâr, 1. mekân | $843 | $2.192 | $868 | - |
+
+### Hedefin dışında kalanlar
+
+- **3. mekâna geçiş** üç gece erken. #1131'de de 33'tü, eski bir sapma.
+- **Açgözlü fazla baskın yiyor:** %77, hedef %20-35. Fazla para bunu örtüyormuş, sebebi bulunamadı. Denenenler (açgözlü, aynı tohumlar):
+  - 30 Aralık main'i (`7a5247c9d`) %50; #1288 sonrası (`2ac47aa98`) %50; 31 Aralık sonu (`b9a9c126b`) %90. Artış bu son ikisinin arasında.
+  - Kaçakçı teklifi (13.4) açıkken %78, kapalıyken %70 (60'ar oyun). Fark şanstan da çıkabilir, tek başına açıklamıyor.
+  - 1. mekân hedeflerinin itibarı kapalıyken 2. mekâna geçiş 14'ten 26. geceye kaydı, baskın %70'te kaldı.
+- **Müşteri güveni dibe yapışıyor:** dengeli botta oyun sonunda 4, #1234'te 93'tü. #1277 güvenin 100'e yapışmasını önlemek için kazancı yarıya indirdi ve "Tourists felt burned" cezasını ekledi. Kumarhanede balinalı gece bu arada %21'den %1'e indi (güven düşükken balina gelmez). Güven sayıları geri alınıp denenmedi.
+
+## Eski ölçüm: beş oyuncu tipi (#1365)
+
+1 Ocak 2027. Bot başına 30 oyun, 60 gece, tohumlar 0-29; main `0b778b11e` (#1364 içinde) ve #1365. Bu tablo çift ödül hatasıyla ölçüldü, geçerli tablo yukarıda (#1377).
 
 | Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
 | --- | --- | --- | --- | --- | --- |
@@ -25,7 +62,7 @@ Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 
 - **3. mekâna geçiş erken:** hedef 35-45, dengeli 26'da.
 - **Açgözlü fazla baskın yiyor:** %53, hedef %20-35. #1234'te %37 idi. Son kasası dengelininkinin 0,03 katı, hedef 1-2 katı.
 - **Borçsuz temkinli** oyunların %13'ünü baskınla bitiriyor.
-- **Bunlar #1365'ten gelmiyor.** Aynı botlar aynı main'de #1365 olmadan da ölçüldü (aşağıda). Değişim 30 Aralık ile 1 Ocak arasında birleşen işlerden. Hangisinden geldiği araştırılmadı, bu iş hiçbir gelir sayısını değiştirmedi.
+- **Bunlar #1365'ten gelmiyor.** Aynı botlar aynı main'de #1365 olmadan da ölçüldü (aşağıda). Değişim 30 Aralık ile 1 Ocak arasında birleşen işlerden. Erken geçişin sebebi #1377'de bulundu, bu iş hiçbir gelir sayısını değiştirmedi.
 
 ### #1365'in etkisi
 
