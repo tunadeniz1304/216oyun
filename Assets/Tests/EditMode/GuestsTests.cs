@@ -172,6 +172,14 @@ namespace Casino.Tests
             Assert.Greater(sim.Guests.Count(a => a.kind == GuestType.Tourist), GuestTuning.HurtMost); Assert.AreEqual(-GuestTuning.HurtMost, Hurt(g));
         }
 
+        /// Turist cezası gecede bir kez güvene dokunur, itibar sınırına kadar kesilir (#1379): eskiden üçü de güveni götürüyor, güven dibe iniyordu.
+        [Test] public void Burned_tourists_cost_trust_only_once_a_night()
+        {
+            var g = Tourists(out var sim); sim.Arrived += a => { a.wallet = 0; sim.SendAway(a); }; Run(g, 60);
+            Assert.AreEqual(-GuestTuning.HurtMost, Hurt(g), "itibar cezası sınıra kadar sürer");
+            Assert.AreEqual(-GuestTuning.HurtTrust * GuestTuning.HurtTrustMost, g.Core.today.lines.Where(l => l.why == "Tourists felt burned").Sum(l => l.amount));
+        }
+
         [Test] public void Skipping_gives_the_same_guest_memory()
         {
             var a = Hall(9, "barbut", 0); Make.PlayNight(a); var one = JsonUtility.ToJson(Memory(a)); var b = Hall(9, "barbut", 0); b.SkipNight(); Assert.AreEqual(one, JsonUtility.ToJson(Memory(b))); Assert.AreNotEqual(JsonUtility.ToJson(new Guests.Save()), one);
